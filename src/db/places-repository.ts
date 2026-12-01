@@ -1,6 +1,6 @@
 /** Acesso à tabela `places` (locais salvos). */
 
-import type { SQLiteDatabase } from 'expo-sqlite';
+import type { DatabaseConnection } from '@/db/connection';
 
 import {
   isUniquePlaceType,
@@ -93,7 +93,7 @@ const SELECT_PLACES = 'SELECT * FROM places';
 const ORDER_PLACES = `ORDER BY CASE tipo WHEN 'casa' THEN 0 WHEN 'trabalho' THEN 1 ELSE 2 END,
   nome COLLATE NOCASE`;
 
-export function createPlacesRepository(db: SQLiteDatabase) {
+export function createPlacesRepository(db: DatabaseConnection) {
   async function assertTypeAvailable(tipo: PlaceType, exceptId?: number) {
     if (!isUniquePlaceType(tipo)) return;
     const existing = await db.getFirstAsync<{ id: number }>(
@@ -111,7 +111,7 @@ export function createPlacesRepository(db: SQLiteDatabase) {
   return {
     /** Todos os locais: Casa, Trabalho e depois os outros em ordem alfabética. */
     async listar(): Promise<Place[]> {
-      const rows = await db.getAllAsync<PlaceRow>(`${SELECT_PLACES} ${ORDER_PLACES}`);
+      const rows = await db.getAllAsync<PlaceRow>(`${SELECT_PLACES} ${ORDER_PLACES}`, []);
       return rows.map(toPlace);
     },
 
