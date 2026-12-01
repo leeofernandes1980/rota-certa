@@ -21,6 +21,7 @@ Também registrar os deslocamentos e mostrar quanto ele gasta com transporte por
 - Componentes reutilizáveis em src/components; sem código fora de tela dentro de src/app
 - Suporte a modo claro e escuro usando src/constants/theme.ts
 - Antes de concluir qualquer tarefa: rodar `npx tsc --noEmit` e `npx expo lint` sem erros
+- Toda lógica nova em src/lib e src/db deve vir com testes no repositório; rodar npm test antes de concluir.
 - No terminal do Windows (PowerShell) use npm.cmd e npx.cmd
 
 ## Git e GitHub — fluxo obrigatório
