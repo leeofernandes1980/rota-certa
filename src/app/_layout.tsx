@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 
 import AppTabs from '@/components/app-tabs';
 import { useColorScheme } from '@/hooks/use-color-scheme';
+import { SettingsProvider } from '@/hooks/use-settings';
 import { useTheme } from '@/hooks/use-theme';
 
 SplashScreen.preventAutoHideAsync();
@@ -30,7 +31,9 @@ export default function RootLayout() {
           text: theme.text,
         },
       }}>
-      <AppTabs />
+      <SettingsProvider>
+        <AppTabs />
+      </SettingsProvider>
     </ThemeProvider>
   );
 }
