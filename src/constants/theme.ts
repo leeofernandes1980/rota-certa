@@ -14,6 +14,10 @@ export const Colors = {
     backgroundElement: '#F0F0F3',
     backgroundSelected: '#E0E1E6',
     textSecondary: '#60646C',
+    /** Cor principal da marca (verde-petróleo). */
+    primary: '#0E7C66',
+    /** Fundo suave da cor principal (ex.: indicador da aba selecionada). */
+    primarySoft: '#D3EEE7',
   },
   dark: {
     text: '#ffffff',
@@ -21,6 +25,9 @@ export const Colors = {
     backgroundElement: '#212225',
     backgroundSelected: '#2E3135',
     textSecondary: '#B0B4BA',
+    /** Verde-petróleo clareado para manter contraste sobre fundo escuro. */
+    primary: '#34C3A0',
+    primarySoft: '#0F3A31',
   },
 } as const;
 
