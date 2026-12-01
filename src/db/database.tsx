@@ -7,13 +7,8 @@
  * que já foi publicada: aparelhos com versões antigas rodam só as que faltam.
  */
 
-import {
-  SQLiteProvider,
-  type SQLiteDatabase,
-  type SQLiteOpenOptions,
-  type SQLiteProviderProps,
-} from 'expo-sqlite';
-import { createElement, type PropsWithChildren } from 'react';
+import { SQLiteProvider, type SQLiteDatabase, type SQLiteOpenOptions } from 'expo-sqlite';
+import type { PropsWithChildren } from 'react';
 
 export const DATABASE_NAME = 'rotacerta.db';
 
@@ -70,12 +65,12 @@ export async function migrateDbIfNeeded(db: SQLiteDatabase): Promise<void> {
 
 /** Abre o banco, aplica as migrações e só então mostra o conteúdo. */
 export function DatabaseProvider({ children }: PropsWithChildren) {
-  // createElement em vez de JSX para este arquivo continuar .ts. Os filhos vão como argumento;
-  // a tipagem do SQLiteProvider exige `children` nas props, daí a conversão de tipo.
-  const props: Omit<SQLiteProviderProps, 'children'> = {
-    databaseName: DATABASE_NAME,
-    options: DATABASE_OPTIONS,
-    onInit: migrateDbIfNeeded,
-  };
-  return createElement(SQLiteProvider, props as SQLiteProviderProps, children);
+  return (
+    <SQLiteProvider
+      databaseName={DATABASE_NAME}
+      options={DATABASE_OPTIONS}
+      onInit={migrateDbIfNeeded}>
+      {children}
+    </SQLiteProvider>
+  );
 }
