@@ -55,3 +55,6 @@ Ao pedir autorização, mostre: branch atual, lista dos commits que vão subir
 2. Commitar na branch da fase
 3. Me perguntar: "Posso fazer push da branch X e abrir PR para main?"
 4. Após o merge autorizado: voltar para main e rodar `git pull`
+5. Após o merge confirmado e o git pull, comparar a branch da fase com a main
+   (git diff main feat/fase-N-...) e, se não houver diferença, apagar a branch local
+   com git branch -D sem perguntar.
