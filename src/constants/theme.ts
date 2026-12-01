@@ -18,6 +18,8 @@ export const Colors = {
     primary: '#0E7C66',
     /** Fundo suave da cor principal (ex.: indicador da aba selecionada). */
     primarySoft: '#D3EEE7',
+    /** Mensagens de erro e ações destrutivas. */
+    danger: '#B3261E',
   },
   dark: {
     text: '#ffffff',
@@ -28,6 +30,7 @@ export const Colors = {
     /** Verde-petróleo clareado para manter contraste sobre fundo escuro. */
     primary: '#34C3A0',
     primarySoft: '#0F3A31',
+    danger: '#F2B8B5',
   },
 } as const;
 
