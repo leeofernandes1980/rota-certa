@@ -7,6 +7,8 @@ import { useTheme } from '@/hooks/use-theme';
 export type SegmentedOption<T extends string> = {
   value: T;
   label: string;
+  /** Opção visível, mas que não pode ser escolhida. */
+  disabled?: boolean;
 };
 
 export type SegmentedControlProps<T extends string> = {
@@ -33,11 +35,13 @@ export function SegmentedControl<T extends string>({
       style={[styles.container, { backgroundColor: theme.backgroundSelected }]}>
       {options.map((option) => {
         const selected = option.value === value;
+        const disabled = !!option.disabled && !selected;
         return (
           <Pressable
             key={option.value}
             accessibilityRole="radio"
-            accessibilityState={{ checked: selected }}
+            accessibilityState={{ checked: selected, disabled }}
+            disabled={disabled}
             onPress={() => {
               if (!selected) onChange(option.value);
             }}
@@ -45,6 +49,7 @@ export function SegmentedControl<T extends string>({
               styles.segment,
               selected && { backgroundColor: theme.background },
               pressed && !selected && styles.pressed,
+              disabled && styles.disabled,
             ]}>
             <ThemedText
               type={selected ? 'smallBold' : 'small'}
@@ -76,5 +81,8 @@ const styles = StyleSheet.create({
   },
   pressed: {
     opacity: 0.6,
+  },
+  disabled: {
+    opacity: 0.35,
   },
 });
