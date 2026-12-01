@@ -34,7 +34,13 @@
           "imageWidth": 76
         }
       ],
-      "expo-sqlite"
+      "expo-sqlite",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "O Rota Certa usa sua localização para calcular rotas a partir de onde você está."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,
