@@ -1,8 +1,7 @@
-import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
 
-import AppTabs from '@/components/app-tabs';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { SettingsProvider } from '@/hooks/use-settings';
 import { useTheme } from '@/hooks/use-theme';
@@ -15,7 +14,6 @@ export default function RootLayout() {
   const baseTheme = colorScheme === 'dark' ? DarkTheme : DefaultTheme;
 
   useEffect(() => {
-    // Nada para carregar por enquanto: esconde o splash assim que o layout monta.
     SplashScreen.hideAsync();
   }, []);
 
@@ -32,7 +30,9 @@ export default function RootLayout() {
         },
       }}>
       <SettingsProvider>
-        <AppTabs />
+        <Stack>
+          <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'Início' }} />
+        </Stack>
       </SettingsProvider>
     </ThemeProvider>
   );
