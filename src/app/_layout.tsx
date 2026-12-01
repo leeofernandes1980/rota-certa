@@ -1,7 +1,21 @@
-import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
+import {
+  DarkTheme,
+  DefaultTheme,
+  Stack,
+  ThemeProvider,
+  useRouter,
+  type ErrorBoundaryProps,
+} from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
+import { Platform } from 'react-native';
 
+import { Button } from '@/components/button';
+import { EmptyState } from '@/components/empty-state';
+import { HeaderButton } from '@/components/header-button';
+import { Screen } from '@/components/screen';
+import { ThemedText } from '@/components/themed-text';
+import { DatabaseProvider } from '@/db/database';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { SettingsProvider } from '@/hooks/use-settings';
 import { useTheme } from '@/hooks/use-theme';
@@ -12,10 +26,6 @@ export default function RootLayout() {
   const colorScheme = useColorScheme();
   const theme = useTheme();
   const baseTheme = colorScheme === 'dark' ? DarkTheme : DefaultTheme;
-
-  useEffect(() => {
-    SplashScreen.hideAsync();
-  }, []);
 
   return (
     <ThemeProvider
@@ -29,11 +39,59 @@ export default function RootLayout() {
           text: theme.text,
         },
       }}>
-      <SettingsProvider>
-        <Stack>
-          <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'Início' }} />
-        </Stack>
-      </SettingsProvider>
+      <DatabaseProvider>
+        <SettingsProvider>
+          <RootStack />
+        </SettingsProvider>
+      </DatabaseProvider>
     </ThemeProvider>
+  );
+}
+
+/** Stack raiz: as abas e, por cima delas, os modais. Só monta depois que o banco abre. */
+function RootStack() {
+  const router = useRouter();
+
+  useEffect(() => {
+    SplashScreen.hideAsync();
+  }, []);
+
+  // No iOS o modal também fecha arrastando para baixo; o "Cancelar" deixa isso explícito.
+  // No Android, o botão/gesto de voltar fecha o modal.
+  const modalOptions = {
+    presentation: 'modal',
+    headerLeft:
+      Platform.OS === 'ios'
+        ? () => <HeaderButton title="Cancelar" onPress={() => router.back()} />
+        : undefined,
+  } as const;
+
+  return (
+    <Stack>
+      <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'Início' }} />
+      <Stack.Screen name="local/novo" options={{ ...modalOptions, title: 'Novo local' }} />
+      <Stack.Screen name="local/[id]" options={{ ...modalOptions, title: 'Editar local' }} />
+    </Stack>
+  );
+}
+
+/** Mostrado se algo falhar ao abrir o app (ex.: o banco de dados). */
+export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+  useEffect(() => {
+    SplashScreen.hideAsync();
+  }, []);
+
+  return (
+    <Screen>
+      <EmptyState
+        icon="warning"
+        title="Algo deu errado"
+        description="Não foi possível abrir o Rota Certa. Tente de novo; se continuar, feche e abra o app.">
+        <Button title="Tentar de novo" onPress={() => void retry()} />
+      </EmptyState>
+      <ThemedText type="small" themeColor="textSecondary" style={{ textAlign: 'center' }}>
+        {error.message}
+      </ThemedText>
+    </Screen>
   );
 }
