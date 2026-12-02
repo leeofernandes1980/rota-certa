@@ -128,6 +128,19 @@ export function situacaoDoPico(
   return sentido === cidade.picos[periodo].sentidoCongestionado ? 'no-sentido' : 'contrafluxo';
 }
 
+/**
+ * Sentido em que o trânsito é mais intenso no pico do horário, ou `null` (fora do pico ou sem
+ * cidade configurada).
+ */
+export function sentidoCongestionado(
+  minutos: number,
+  cidade: Cidade | null,
+  transito: TrafficSettings
+): SentidoViagem | null {
+  const periodo = periodoDoPico(minutos, transito);
+  return cidade && periodo ? cidade.picos[periodo].sentidoCongestionado : null;
+}
+
 /** Fator que multiplica a duração sem trânsito em cada situação. */
 export function fatorDaSituacao(situacao: SituacaoPico, transito: TrafficSettings): number {
   switch (situacao) {

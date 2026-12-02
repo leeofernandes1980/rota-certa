@@ -18,7 +18,7 @@ import {
   routeTargetName,
   type RouteTarget,
 } from '@/lib/route-endpoints';
-import { cidadeDaViagem, isHorarioDePico } from '@/lib/transito';
+import { cidadeDaViagem, sentidoCongestionado, situacaoDoPico } from '@/lib/transito';
 
 type RotaParams = {
   origem?: string;
@@ -65,8 +65,8 @@ function RouteView({ origem, destino }: { origem: RouteTarget; destino: RouteTar
   const destinoNome = routeTargetName(destino);
   const trajeto =
     route.origem && route.destino ? { origem: route.origem, destino: route.destino } : null;
-  const corredores =
-    route.status === 'ready' ? corredoresDaRota(route.rota.ruas, cidadeDaViagem(trajeto)) : [];
+  const cidade = cidadeDaViagem(trajeto);
+  const corredores = route.status === 'ready' ? corredoresDaRota(route.rota.ruas, cidade) : [];
 
   function compare() {
     if (route.status !== 'ready') return;
@@ -101,7 +101,8 @@ function RouteView({ origem, destino }: { origem: RouteTarget; destino: RouteTar
         destinoNome={destinoNome}
         state={route}
         corredores={corredores}
-        emPico={isHorarioDePico(currentMinute, settings.traffic)}
+        situacao={situacaoDoPico(currentMinute, trajeto, settings.traffic)}
+        sentidoCongestionado={sentidoCongestionado(currentMinute, cidade, settings.traffic)}
         onRetry={route.retry}
         onCompare={compare}
       />

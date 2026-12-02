@@ -5,6 +5,7 @@ import {
   fatorDaSituacao,
   isHorarioDePico,
   minutosDoDia,
+  sentidoCongestionado,
   periodoDoPico,
   sentidoDaViagem,
   SITUACAO_LABELS,
@@ -166,6 +167,17 @@ describe('situacaoDoPico', () => {
       picos: { manha: MANAUS.picos.tarde, tarde: MANAUS.picos.manha },
     };
     expect(situacaoDoPico(hora('07:30'), BAIRRO_CENTRO, traffic, [invertida])).toBe('contrafluxo');
+  });
+});
+
+describe('sentidoCongestionado', () => {
+  test.each([
+    ['07:30', MANAUS, 'centro'],
+    ['18:00', MANAUS, 'bairro'],
+    ['12:00', MANAUS, null],
+    ['07:30', null, null],
+  ] as const)('%s → %p', (horario, cidade, sentido) => {
+    expect(sentidoCongestionado(hora(horario), cidade, traffic)).toBe(sentido);
   });
 });
 

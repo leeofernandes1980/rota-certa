@@ -31,7 +31,12 @@ import {
 } from '@/lib/route-endpoints';
 import { formatarDistancia } from '@/lib/routing';
 import { formatTimeHHMM, type SettingsPatch } from '@/lib/settings';
-import { cidadeDaViagem, SITUACAO_LABELS, situacaoDoPico } from '@/lib/transito';
+import {
+  cidadeDaViagem,
+  sentidoCongestionado,
+  SITUACAO_LABELS,
+  situacaoDoPico,
+} from '@/lib/transito';
 
 export default function CompararScreen() {
   const router = useRouter();
@@ -121,7 +126,11 @@ function ComparisonView({ rota }: { rota: ComparisonRoute }) {
         </View>
       </ThemedView>
 
-      <CorridorNotice corredores={corredores} emPico={situacao !== 'fora-do-pico'} />
+      <CorridorNotice
+        corredores={corredores}
+        situacao={situacao}
+        sentidoCongestionado={sentidoCongestionado(partidaMinutos, cidade, settings.traffic)}
+      />
 
       <SectionCard title="Partida">
         <DeparturePicker value={partida} onChange={setPartida} currentMinute={currentMinute} />

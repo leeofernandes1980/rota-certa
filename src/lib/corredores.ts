@@ -3,8 +3,9 @@
  * (src/constants/cidades.ts). Lógica pura.
  */
 
-import type { Cidade, CorredorCritico } from '@/constants/cidades';
+import type { Cidade, CorredorCritico, SentidoViagem } from '@/constants/cidades';
 import { withoutAccents } from '@/lib/address';
+import type { SituacaoPico } from '@/lib/transito';
 
 /** Abreviações comuns em nomes de vias, por extenso. */
 const ABREVIACOES: Record<string, string> = {
@@ -63,23 +64,39 @@ function enumerar(itens: readonly string[]): string {
     : `${itens.slice(0, -1).join(', ')} e ${itens[itens.length - 1]}`;
 }
 
+const SENTIDO_LABELS: Record<SentidoViagem, string> = {
+  centro: 'bairro→centro',
+  bairro: 'centro→bairro',
+};
+
 /**
- * Aviso dos corredores no caminho, ou `null` se não houver nenhum. No pico é uma frase completa;
- * fora dele, uma menção curta.
+ * Aviso dos corredores no caminho, ou `null` se não houver nenhum.
+ * - Fora do pico: menção curta.
+ * - No pico, no sentido do congestionamento ou sem sentido definido: o corredor tem trânsito
+ *   intenso no pico.
+ * - No contrafluxo: o trânsito intenso é no sentido oposto (`sentidoCongestionado`).
  */
 export function avisoDeCorredores(
   corredores: readonly CorredorCritico[],
-  emPico: boolean
+  situacao: SituacaoPico,
+  sentidoCongestionado: SentidoViagem | null
 ): string | null {
   if (corredores.length === 0) return null;
 
   const fontes = enumerar([...new Set(corredores.map(({ fonte }) => fonte.curta))]);
-  if (!emPico) {
+  if (situacao === 'fora-do-pico') {
     const nomes = enumerar(corredores.map(({ nome }) => nome));
     return `No caminho: ${nomes}, com trânsito intenso no pico (fonte: ${fontes})`;
   }
 
   const trecho = enumerar(corredores.map(({ nome }) => `pela ${nome}`));
+  if (situacao === 'contrafluxo' && sentidoCongestionado) {
+    return (
+      `Sua rota passa ${trecho}. Neste horário o trânsito intenso é no sentido ` +
+      `${SENTIDO_LABELS[sentidoCongestionado]}; você está no contrafluxo (fonte: ${fontes}).`
+    );
+  }
+
   const corredor = corredores.length > 1 ? 'corredores' : 'corredor';
   return `Sua rota passa ${trecho}, ${corredor} com trânsito intenso no pico (fonte: ${fontes}).`;
 }

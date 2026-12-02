@@ -105,34 +105,55 @@ describe('avisoDeCorredores', () => {
   );
 
   test('no pico, um corredor', () => {
-    expect(avisoDeCorredores(um, true)).toBe(
+    expect(avisoDeCorredores(um, 'no-sentido', 'bairro')).toBe(
       'Sua rota passa pela Av. Djalma Batista, corredor com trânsito intenso no pico (fonte: SEINFRA/AM).'
     );
   });
 
   test('no pico, vários corredores', () => {
-    expect(avisoDeCorredores(varios, true)).toBe(
+    expect(avisoDeCorredores(varios, 'no-sentido', 'bairro')).toBe(
       'Sua rota passa pela Av. Governador José Lindoso, pela Av. Torquato Tapajós e pela Av. Constantino Nery, corredores com trânsito intenso no pico (fonte: SEINFRA/AM).'
     );
   });
 
+  test('sem sentido definido, o mesmo texto do pico', () => {
+    expect(avisoDeCorredores(um, 'sem-sentido', 'centro')).toBe(
+      'Sua rota passa pela Av. Djalma Batista, corredor com trânsito intenso no pico (fonte: SEINFRA/AM).'
+    );
+  });
+
+  test('no contrafluxo, diz que o trânsito intenso é no sentido oposto', () => {
+    const constantino = corredoresPorId(['constantino-nery'], MANAUS);
+    // T1 → Amazonas Shopping às 07:30.
+    expect(avisoDeCorredores(constantino, 'contrafluxo', 'centro')).toBe(
+      'Sua rota passa pela Av. Constantino Nery. Neste horário o trânsito intenso é no sentido bairro→centro; você está no contrafluxo (fonte: SEINFRA/AM).'
+    );
+    // Amazonas Shopping → T1 às 18:00.
+    expect(avisoDeCorredores(constantino, 'contrafluxo', 'bairro')).toBe(
+      'Sua rota passa pela Av. Constantino Nery. Neste horário o trânsito intenso é no sentido centro→bairro; você está no contrafluxo (fonte: SEINFRA/AM).'
+    );
+    expect(avisoDeCorredores(varios, 'contrafluxo', 'centro')).toBe(
+      'Sua rota passa pela Av. Governador José Lindoso, pela Av. Torquato Tapajós e pela Av. Constantino Nery. Neste horário o trânsito intenso é no sentido bairro→centro; você está no contrafluxo (fonte: SEINFRA/AM).'
+    );
+  });
+
   test('fora do pico, menção curta', () => {
-    expect(avisoDeCorredores(um, false)).toBe(
+    expect(avisoDeCorredores(um, 'fora-do-pico', null)).toBe(
       'No caminho: Av. Djalma Batista, com trânsito intenso no pico (fonte: SEINFRA/AM)'
     );
-    expect(avisoDeCorredores(varios, false)).toBe(
+    expect(avisoDeCorredores(varios, 'fora-do-pico', null)).toBe(
       'No caminho: Av. Governador José Lindoso, Av. Torquato Tapajós e Av. Constantino Nery, com trânsito intenso no pico (fonte: SEINFRA/AM)'
     );
   });
 
   test('cita todas as fontes', () => {
-    expect(avisoDeCorredores([um[0], { ...varios[0], fonte: FONTE_OSM }], true)).toContain(
+    expect(avisoDeCorredores([um[0], { ...varios[0], fonte: FONTE_OSM }], 'no-sentido', 'bairro')).toContain(
       '(fonte: SEINFRA/AM e OpenStreetMap)'
     );
   });
 
   test('sem corredores, sem aviso', () => {
-    expect(avisoDeCorredores([], true)).toBeNull();
-    expect(avisoDeCorredores([], false)).toBeNull();
+    expect(avisoDeCorredores([], 'no-sentido', 'bairro')).toBeNull();
+    expect(avisoDeCorredores([], 'fora-do-pico', null)).toBeNull();
   });
 });
