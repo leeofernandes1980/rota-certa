@@ -113,3 +113,11 @@ Dados de endereços e rotas © colaboradores do [OpenStreetMap](https://www.open
 ## Documentação do projeto
 
 O [PROJETO.md](PROJETO.md) reúne o contexto, as regras de código e o fluxo de Git do projeto.
+
+## Autor
+
+[Izael Alencar Fernandes (Leeo)](https://github.com/leeofernandes1980)
+
+## Licença
+
+Este projeto é distribuído sob a licença MIT. Consulte o arquivo [LICENSE](LICENSE).
