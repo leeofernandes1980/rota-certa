@@ -9,9 +9,13 @@
     "scheme": "rotacerta",
     "userInterfaceStyle": "automatic",
     "ios": {
+      "bundleIdentifier": "com.leeofernandes.rotacerta",
+      "buildNumber": "1",
       "icon": "./assets/expo.icon"
     },
     "android": {
+      "package": "com.leeofernandes.rotacerta",
+      "versionCode": 1,
       "adaptiveIcon": {
         "backgroundColor": "#0E7C66",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
@@ -48,7 +52,9 @@
         {
           "android": {
             "manifestQueries": {
-              "package": ["solucoes.zeno.sinetram"]
+              "package": [
+                "solucoes.zeno.sinetram"
+              ]
             }
           }
         }
