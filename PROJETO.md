@@ -34,6 +34,27 @@ erros com mensagem em português.
   plugin `react-native-maps` do app.json (veja a doc do SDK 58: sdk/map-view).
 - Atribuição obrigatória: "© colaboradores do OpenStreetMap" onde aparecem endereços ou rotas.
 
+## Comparador — premissas (estimativas ajustáveis)
+A comparação (src/lib/comparador.ts) parte só da rota de carro (distância e duração sem
+trânsito) e dos Ajustes. Os números abaixo são estimativas, não dados reais; ficam em
+constantes nomeadas para serem calibrados (ou trocados por dados de verdade) depois.
+
+- **Trânsito**: duração sem trânsito × fator do horário (pico 1,6; fora do pico 1,15; picos
+  06:30–08:30 e 17:00–19:30, com o início dentro do pico e o fim fora). Tudo editável em Ajustes.
+- **Ônibus**: sem dados de linhas, o trajeto leva **1,5×** o tempo do carro com trânsito, por
+  causa das paradas (`FATOR_PARADAS_ONIBUS`), mais caminhada e espera no ponto. Custa uma
+  tarifa; com baldeação pode haver outra (o app avisa).
+- **Moto por app**: sofre só **40%** do atraso do trânsito (`ATRASO_TRANSITO_MOTO`):
+  duração × (1 + (fator − 1) × 0,4).
+- **Apps**: bandeirada + km × R$/km + minutos (com trânsito) × R$/min, com corrida mínima. O
+  preço aparece como faixa de **−10% a +25%** (`FAIXA_APP`), pela tarifa dinâmica, sem ficar
+  abaixo da corrida mínima.
+- **Classificação**: custo e tempo normalizados de 0 a 1 e combinados pela preferência
+  Economia ↔ Rapidez (0 = só economia, 1 = só rapidez). Empates (no centavo e no minuto) dão
+  o selo a todos os empatados.
+- **Projeção mensal**: custo da viagem × 2 (ida e volta, com a volta igual à ida) × dias por
+  mês (padrão 22).
+
 ## Regras de código
 - Siga o AGENTS.md e consulte a documentação versionada do Expo antes de usar qualquer API
 - Interface 100% em português do Brasil; valores em R$ formatados com Intl (pt-BR)

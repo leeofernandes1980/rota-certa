@@ -9,7 +9,12 @@ import { ROUTE_SUMMARY_OVERLAP, RouteSummary } from '@/components/route-summary'
 import { Screen } from '@/components/screen';
 import { useRoute } from '@/hooks/use-route';
 import { useTheme } from '@/hooks/use-theme';
-import { parseRouteTarget, routeTargetName, type RouteTarget } from '@/lib/route-endpoints';
+import {
+  buildComparisonParams,
+  parseRouteTarget,
+  routeTargetName,
+  type RouteTarget,
+} from '@/lib/route-endpoints';
 
 type RotaParams = {
   origem?: string;
@@ -47,10 +52,26 @@ export default function RotaScreen() {
 }
 
 function RouteView({ origem, destino }: { origem: RouteTarget; destino: RouteTarget }) {
+  const router = useRouter();
   const theme = useTheme();
   const route = useRoute(origem, destino);
   const origemNome = routeTargetName(origem);
   const destinoNome = routeTargetName(destino);
+
+  function compare() {
+    if (route.status !== 'ready') return;
+    // `navigate` volta para as abas (já na pilha, embaixo desta tela) e abre Comparar,
+    // em vez de empilhar uma segunda cópia das abas.
+    router.navigate({
+      pathname: '/comparar',
+      params: buildComparisonParams({
+        origemNome,
+        destinoNome,
+        distanciaMetros: route.rota.distanciaMetros,
+        duracaoSegundos: route.rota.duracaoSegundos,
+      }),
+    });
+  }
 
   return (
     <View style={[styles.container, { backgroundColor: theme.background }]}>
@@ -61,12 +82,14 @@ function RouteView({ origem, destino }: { origem: RouteTarget; destino: RouteTar
         destinoNome={destinoNome}
         coordenadas={route.status === 'ready' ? route.rota.coordenadas : null}
         bottomInset={ROUTE_SUMMARY_OVERLAP}
+        style={styles.map}
       />
       <RouteSummary
         origemNome={origemNome}
         destinoNome={destinoNome}
         state={route}
         onRetry={route.retry}
+        onCompare={compare}
       />
     </View>
   );
@@ -75,5 +98,9 @@ function RouteView({ origem, destino }: { origem: RouteTarget; destino: RouteTar
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+  },
+  map: {
+    // Com fonte grande o cartão cresce; o mapa nunca fica com menos de 40% da altura.
+    minHeight: '40%',
   },
 });

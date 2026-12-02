@@ -7,6 +7,7 @@ import { Screen } from '@/components/screen';
 import { SectionCard } from '@/components/section-card';
 import { SegmentedControl } from '@/components/segmented-control';
 import { ThemedText } from '@/components/themed-text';
+import { TimeField } from '@/components/time-field';
 import { Spacing } from '@/constants/theme';
 import { useSettings } from '@/hooks/use-settings';
 import { useTheme } from '@/hooks/use-theme';
@@ -16,10 +17,12 @@ import {
   getNumericSetting,
   isElectric,
   numericPatch,
-  validateField,
+  validateChange,
   type EngineType,
   type NumericKey,
+  type PeakTimeKey,
   type SettingsGroup,
+  type SettingsPatch,
 } from '@/lib/settings';
 
 const ENGINE_OPTIONS = ENGINE_TYPES.map((value) => ({ value, label: ENGINE_LABELS[value] }));
@@ -27,6 +30,11 @@ const ENGINE_OPTIONS = ENGINE_TYPES.map((value) => ({ value, label: ENGINE_LABEL
 const RIDE_APP_SECTIONS = [
   { group: 'rideCar', title: 'App de corrida (carro)' },
   { group: 'rideMoto', title: 'Moto por app' },
+] as const;
+
+const PEAK_WINDOWS = [
+  { title: 'Pico da manhã', start: 'morningPeakStart', end: 'morningPeakEnd' },
+  { title: 'Pico da tarde', start: 'eveningPeakStart', end: 'eveningPeakEnd' },
 ] as const;
 
 export default function AjustesScreen() {
@@ -43,22 +51,31 @@ export default function AjustesScreen() {
     );
   }
 
-  async function save<G extends SettingsGroup>(group: G, key: NumericKey<G>, value: number) {
-    const error = validateField(group, key, value);
+  /** Valida a alteração junto com os outros ajustes (ex.: início e fim do pico) e salva. */
+  async function save(patch: SettingsPatch) {
+    const error = validateChange(settings, patch);
     if (error) return error;
     try {
-      await updateSettings(numericPatch(group, key, value));
+      await updateSettings(patch);
       return null;
     } catch {
       return 'Não foi possível salvar. Tente novamente.';
     }
   }
 
-  /** Liga um NumberField a um campo dos ajustes. */
+  /** Liga um NumberField a um campo numérico dos ajustes. */
   function bind<G extends SettingsGroup>(group: G, key: NumericKey<G>) {
     return {
       value: getNumericSetting(settings, group, key),
-      onCommit: (value: number) => save(group, key, value),
+      onCommit: (value: number) => save(numericPatch(group, key, value)),
+    };
+  }
+
+  /** Liga um TimeField a um horário de pico. */
+  function bindTime(key: PeakTimeKey) {
+    return {
+      value: settings.traffic[key],
+      onCommit: (value: string) => save({ traffic: { [key]: value } }),
     };
   }
 
@@ -128,6 +145,12 @@ export default function AjustesScreen() {
             decimals={2}
             {...bind('car', 'parkingPerTrip')}
           />
+          <NumberField
+            label="Tempo para estacionar e caminhar"
+            suffix="min"
+            decimals={0}
+            {...bind('car', 'parkingWalkMinutes')}
+          />
         </SectionCard>
 
         <SectionCard title="Ônibus">
@@ -137,6 +160,12 @@ export default function AjustesScreen() {
             suffix="min"
             decimals={0}
             {...bind('bus', 'waitMinutes')}
+          />
+          <NumberField
+            label="Caminhada até o ponto e do ponto ao destino"
+            suffix="min"
+            decimals={0}
+            {...bind('bus', 'walkMinutes')}
           />
         </SectionCard>
 
@@ -163,14 +192,50 @@ export default function AjustesScreen() {
               decimals={2}
               {...bind(group, 'minimumFare')}
             />
+            <NumberField
+              label="Espera pelo motorista"
+              suffix="min"
+              decimals={0}
+              {...bind(group, 'waitMinutes')}
+            />
           </SectionCard>
         ))}
+
+        <SectionCard
+          title="Trânsito"
+          description="O tempo da rota é calculado sem trânsito e multiplicado por estes fatores.">
+          <NumberField
+            label="Fator no horário de pico"
+            suffix="×"
+            decimals={2}
+            {...bind('traffic', 'peakFactor')}
+          />
+          <NumberField
+            label="Fator fora do pico"
+            suffix="×"
+            decimals={2}
+            {...bind('traffic', 'offPeakFactor')}
+          />
+          {PEAK_WINDOWS.map(({ title, start, end }) => (
+            <View key={title} style={styles.group}>
+              <ThemedText type="smallBold">{title}</ThemedText>
+              <View style={styles.timeRow}>
+                <View style={styles.timeField}>
+                  <TimeField label="Início" {...bindTime(start)} />
+                </View>
+                <View style={styles.timeField}>
+                  <TimeField label="Fim" {...bindTime(end)} />
+                </View>
+              </View>
+            </View>
+          ))}
+        </SectionCard>
       </View>
 
       <Button title="Restaurar padrões" variant="outline" onPress={confirmReset} />
 
       <ThemedText type="small" themeColor="textSecondary" style={styles.footer}>
-        Os valores de app de corrida são estimativas; ajuste conforme sua cidade.
+        Os valores de app de corrida e de trânsito são estimativas; ajuste conforme sua cidade.
       </ThemedText>
     </Screen>
   );
@@ -189,6 +254,16 @@ const styles = StyleSheet.create({
   },
   group: {
     gap: Spacing.one,
+  },
+  timeRow: {
+    flexDirection: 'row',
+    // Com fonte grande os dois campos não cabem lado a lado: um vai para baixo do outro.
+    flexWrap: 'wrap',
+    gap: Spacing.three,
+  },
+  timeField: {
+    flexGrow: 1,
+    flexBasis: 140,
   },
   footer: {
     textAlign: 'center',

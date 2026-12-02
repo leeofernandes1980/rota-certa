@@ -170,3 +170,54 @@ export function parseRouteTarget(
 export function routeTargetName(target: RouteTarget): string {
   return target.tipo === 'atual' ? CURRENT_LOCATION_LABEL : target.nome;
 }
+
+// ---------------------------------------------------------------------------
+// Parâmetros da tela Comparar
+// ---------------------------------------------------------------------------
+
+/** Rota que a tela Comparar recebe: nomes dos pontos, distância e duração sem trânsito. */
+export type ComparisonRoute = {
+  origemNome: string;
+  destinoNome: string;
+  distanciaMetros: number;
+  duracaoSegundos: number;
+};
+
+/** Parâmetros da aba `/comparar` (tudo em texto, como na URL). */
+export type ComparisonParams = {
+  origemNome: string;
+  destinoNome: string;
+  distancia: string;
+  duracao: string;
+};
+
+export function buildComparisonParams(route: ComparisonRoute): ComparisonParams {
+  return {
+    origemNome: route.origemNome,
+    destinoNome: route.destinoNome,
+    distancia: String(Math.round(route.distanciaMetros)),
+    duracao: String(Math.round(route.duracaoSegundos)),
+  };
+}
+
+function parseNonNegative(text: string | undefined): number | null {
+  if (!text) return null;
+  const value = parseNumber(text);
+  return Number.isFinite(value) && value >= 0 ? value : null;
+}
+
+/** Lê a rota dos parâmetros da aba Comparar, ou `null` se não houver rota (ou for inválida). */
+export function parseComparisonParams(
+  params: Partial<Record<keyof ComparisonParams, string>>
+): ComparisonRoute | null {
+  const distanciaMetros = parseNonNegative(params.distancia);
+  const duracaoSegundos = parseNonNegative(params.duracao);
+  if (distanciaMetros === null || duracaoSegundos === null) return null;
+
+  return {
+    origemNome: params.origemNome?.replace(/\s+/g, ' ').trim() || 'Origem',
+    destinoNome: params.destinoNome?.replace(/\s+/g, ' ').trim() || 'Destino',
+    distanciaMetros,
+    duracaoSegundos,
+  };
+}
