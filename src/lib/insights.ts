@@ -56,8 +56,11 @@ export type ResumoMes = {
   economiaCentavos: number;
   /** Só os modos usados, do maior gasto para o menor. */
   porModo: GastoPorModo[];
-  /** Modo com mais viagens (empate: maior gasto; depois, a ordem dos modos). */
-  modoMaisUsado: TripMode | null;
+  /**
+   * Modos com mais viagens. Em empate, todos os empatados, do maior gasto para o menor (e
+   * depois na ordem dos modos). Vazio sem viagens.
+   */
+  modosMaisUsados: TripMode[];
 };
 
 export function resumirMes(viagens: readonly ViagemAnalisada[], mes: MesRef): ResumoMes {
@@ -76,12 +79,10 @@ export function resumirMes(viagens: readonly ViagemAnalisada[], mes: MesRef): Re
   }).filter((item) => item.viagens > 0);
 
   const ordemDoModo = (modo: TripMode) => TRIP_MODES.indexOf(modo);
-  const maisUsado = [...porModo].sort(
-    (a, b) =>
-      b.viagens - a.viagens ||
-      b.totalCentavos - a.totalCentavos ||
-      ordemDoModo(a.modo) - ordemDoModo(b.modo)
-  )[0];
+  porModo.sort(
+    (a, b) => b.totalCentavos - a.totalCentavos || ordemDoModo(a.modo) - ordemDoModo(b.modo)
+  );
+  const maisViagens = Math.max(0, ...porModo.map((item) => item.viagens));
 
   return {
     mes,
@@ -89,10 +90,10 @@ export function resumirMes(viagens: readonly ViagemAnalisada[], mes: MesRef): Re
     viagens: doMes.length,
     mediaCentavos: doMes.length > 0 ? Math.round(totalCentavos / doMes.length) : null,
     economiaCentavos: doMes.reduce((total, viagem) => total + viagem.economiaEstimadaCentavos, 0),
-    porModo: porModo.sort(
-      (a, b) => b.totalCentavos - a.totalCentavos || ordemDoModo(a.modo) - ordemDoModo(b.modo)
-    ),
-    modoMaisUsado: maisUsado?.modo ?? null,
+    porModo,
+    modosMaisUsados: porModo
+      .filter((item) => item.viagens > 0 && item.viagens === maisViagens)
+      .map((item) => item.modo),
   };
 }
 
@@ -230,6 +231,30 @@ function plural(quantidade: number, singular: string, pluralForm: string): strin
   return `${quantidade} ${quantidade === 1 ? singular : pluralForm}`;
 }
 
+/** "a", "a e b", "a, b e c". */
+function listarEmPortugues(itens: readonly string[]): string {
+  if (itens.length <= 1) return itens[0] ?? '';
+  return `${itens.slice(0, -1).join(', ')} e ${itens[itens.length - 1]}`;
+}
+
+/**
+ * "Seu modo mais usado neste mês é o ônibus (12 viagens)." Em empate, cita todos:
+ * "Seus modos mais usados em dezembro foram o carro por app e o carro próprio (2 viagens cada)."
+ */
+function fraseModosMaisUsados(resumo: ResumoMes, emAndamento: boolean): string | null {
+  const modos = resumo.modosMaisUsados;
+  if (modos.length === 0) return null;
+
+  const viagens = resumo.porModo.find((item) => item.modo === modos[0])?.viagens ?? 0;
+  const nomes = listarEmPortugues(modos.map((modo) => MODO_COM_ARTIGO[modo]));
+  const quando = emAndamento ? 'neste mês' : `em ${nomeDoMes(resumo.mes)}`;
+
+  if (modos.length === 1) {
+    return `Seu modo mais usado ${quando} ${emAndamento ? 'é' : 'foi'} ${nomes} (${plural(viagens, 'viagem', 'viagens')}).`;
+  }
+  return `Seus modos mais usados ${quando} ${emAndamento ? 'são' : 'foram'} ${nomes} (${plural(viagens, 'viagem', 'viagens')} cada).`;
+}
+
 function fraseComparacao(comparacao: ComparacaoMensal): string | null {
   const nome = nomeDoMes(comparacao.mesAnterior);
   const referencia = comparacao.parcial ? `no mesmo período de ${nome}` : `em ${nome}`;
@@ -269,12 +294,8 @@ export function frasesDeInsight(
     frases.push(`No ritmo atual, o mês deve fechar em ${formatarCentavos(projecao)}.`);
   }
 
-  if (resumo.modoMaisUsado) {
-    const quantidade = resumo.porModo.find((item) => item.modo === resumo.modoMaisUsado)?.viagens ?? 0;
-    frases.push(
-      `Seu modo mais usado ${emAndamento ? 'neste mês é' : `em ${nomeDoMes(mes)} foi`} ${MODO_COM_ARTIGO[resumo.modoMaisUsado]} (${plural(quantidade, 'viagem', 'viagens')}).`
-    );
-  }
+  const fraseModos = fraseModosMaisUsados(resumo, emAndamento);
+  if (fraseModos) frases.push(fraseModos);
 
   if (resumo.economiaCentavos > 0) {
     frases.push(

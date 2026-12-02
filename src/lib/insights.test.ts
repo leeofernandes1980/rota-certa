@@ -58,21 +58,33 @@ describe('resumirMes', () => {
   });
 
   test('modo mais usado é o de mais viagens', () => {
-    expect(resumirMes(viagens, DEZ).modoMaisUsado).toBe('onibus');
+    expect(resumirMes(viagens, DEZ).modosMaisUsados).toEqual(['onibus']);
   });
 
-  test('empate de viagens: vence o de maior gasto; depois, a ordem dos modos', () => {
+  test('empate de viagens: todos os empatados, do maior gasto para o menor', () => {
     const empate = [
       viagem(new Date(2026, 11, 2), 'onibus', 500),
       viagem(new Date(2026, 11, 3), 'app_moto', 1_500),
     ];
-    expect(resumirMes(empate, DEZ).modoMaisUsado).toBe('app_moto');
+    expect(resumirMes(empate, DEZ).modosMaisUsados).toEqual(['app_moto', 'onibus']);
 
+    // Mesmo gasto: a ordem dos modos desempata a ordem da lista.
     const empateTotal = [
       viagem(new Date(2026, 11, 2), 'app_moto', 1_000),
       viagem(new Date(2026, 11, 3), 'carro', 1_000),
     ];
-    expect(resumirMes(empateTotal, DEZ).modoMaisUsado).toBe('carro');
+    expect(resumirMes(empateTotal, DEZ).modosMaisUsados).toEqual(['carro', 'app_moto']);
+  });
+
+  test('quem tem menos viagens não entra no empate', () => {
+    const lista = [
+      viagem(new Date(2026, 11, 2), 'carro', 650),
+      viagem(new Date(2026, 11, 3), 'carro', 650),
+      viagem(new Date(2026, 11, 4), 'app_carro', 2_000),
+      viagem(new Date(2026, 11, 5), 'app_carro', 2_000),
+      viagem(new Date(2026, 11, 6), 'onibus', 500),
+    ];
+    expect(resumirMes(lista, DEZ).modosMaisUsados).toEqual(['app_carro', 'carro']);
   });
 
   test('mês vazio', () => {
@@ -83,7 +95,7 @@ describe('resumirMes', () => {
       mediaCentavos: null,
       economiaCentavos: 0,
       porModo: [],
-      modoMaisUsado: null,
+      modosMaisUsados: [],
     });
   });
 
@@ -290,6 +302,32 @@ describe('frasesDeInsight', () => {
     ];
     expect(frasesDeInsight(iguais, NOV, new Date(2026, 11, 10))[0]).toBe(
       'Você gastou o mesmo que em outubro.'
+    );
+  });
+
+  test('empate de 2 modos: cita os dois, com "cada"', () => {
+    const viagens = [
+      viagem(new Date(2026, 11, 2), 'app_carro', 2_000),
+      viagem(new Date(2026, 11, 3), 'app_carro', 2_000),
+      viagem(new Date(2026, 11, 4), 'carro', 650),
+      viagem(new Date(2026, 11, 5), 'carro', 650),
+    ];
+    expect(frasesDeInsight(viagens, DEZ, new Date(2027, 0, 10))).toContain(
+      'Seus modos mais usados em dezembro foram o carro por app e o carro próprio (2 viagens cada).'
+    );
+    expect(frasesDeInsight(viagens, DEZ, new Date(2026, 11, 10))).toContain(
+      'Seus modos mais usados neste mês são o carro por app e o carro próprio (2 viagens cada).'
+    );
+  });
+
+  test('empate de 3 modos: "a, b e c"', () => {
+    const viagens = [
+      viagem(new Date(2026, 11, 2), 'app_moto', 1_500),
+      viagem(new Date(2026, 11, 3), 'onibus', 500),
+      viagem(new Date(2026, 11, 4), 'carro', 650),
+    ];
+    expect(frasesDeInsight(viagens, DEZ, new Date(2027, 0, 10))).toContain(
+      'Seus modos mais usados em dezembro foram a moto por app, o carro próprio e o ônibus (1 viagem cada).'
     );
   });
 
