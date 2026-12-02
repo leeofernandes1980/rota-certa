@@ -40,8 +40,8 @@ erros com mensagem em português.
   - "Previsão em tempo real" abre o app da cidade (em Manaus, o Cadê Meu Ônibus). No Android, pelo
     pacote, com expo-intent-launcher (incluído no Expo Go); se não der, a Play Store. O Android 11+
     só deixa abrir pacotes declarados em `manifestQueries` (expo-build-properties, no app.json),
-    o que vale no app compilado. O Expo Go usa o manifesto dele: se o pacote não estiver visível
-    ali, o botão abre a Play Store mesmo com o app instalado. No iOS o app não publica um link
+    o que vale no app compilado. No Expo Go (Android), testado em 02/12/2026, o botão abriu o
+    Cadê Meu Ônibus instalado. No iOS o app não publica um link
     próprio: o botão abre a App Store, que mostra "Abrir" se ele estiver instalado.
 - Atribuição obrigatória: "© colaboradores do OpenStreetMap" onde aparecem endereços ou rotas.
 
@@ -141,6 +141,25 @@ acerto vem de **erros que se compensam**: a caminhada do modelo é maior que a d
 3 min) e a viagem é menor (7 a 10 contra 13 min). É um único exemplo, sem o horário do teste
 registrado: serve de referência, não calibra o fator 1,5 das paradas.
 
+**Coleta de 02/12/2026** (mesmo trajeto, depois da mudança; porta a porta):
+
+| Horário | Google Maps | Cadê Meu Ônibus | Modelo |
+| --- | --- | --- | --- |
+| Fora do pico (~15h) | 16 min | 13 min (1 a pé + linha 540 + 2 a pé) | 20,5 min |
+| Pico da tarde (~18h) | 17 min (linha 652) | 13 a 15 min | 23,3 min |
+
+Nesse dia o modelo ficou de 4,5 a 10 min acima, e mais longe no pico.
+- **O pico quase não afetou o ônibus neste trajeto** (1 min no Google). Hipótese: a faixa azul
+  (BRS) da Av. Constantino Nery (estudo SEINFRA/AM, p. 59). O modelo aplica ao ônibus o fator
+  cheio do carro.
+- **Em pontos com várias linhas** (como o T1), a espera real é menor que metade do intervalo de
+  uma linha só. O usuário deve informar em Ajustes o intervalo efetivo (de quanto em quanto tempo
+  passa algum ônibus que serve), não o de uma linha.
+
+**Ideia futura (não implementada):** ônibus em trecho com BRS sofre só parte do atraso do pico,
+como a moto (`ATRASO_TRANSITO_MOTO`). Fica para depois porque o estudo não quantifica o efeito da
+faixa e aponta falta de fiscalização (p. 58).
+
 ### Fontes
 - **"Estudo de Mobilidade Urbana – Manaus/AM", SEINFRA/AM (Secretaria de Estado de Infraestrutura do Amazonas), Departamento de Mobilidade, REV00, agosto de 2025**:
   - p. 3 (prefácio): Djalma Batista, Constantino Nery, Torquato Tapajós e Governador José Lindoso
@@ -148,9 +167,12 @@ registrado: serve de referência, não calibra o fator 1,5 das paradas.
   - p. 52: tráfego especialmente intenso na Djalma Batista, Constantino Nery e Torquato Tapajós
     nos picos, usualmente entre 7h e 9h e entre 17h e 19h; de manhã, mais pronunciado no sentido
     bairro-centro e, no fim da tarde, no sentido centro-bairro.
+  - p. 58: falta de fiscalização das faixas exclusivas de ônibus.
+  - p. 59: faixa azul (BRS) na Av. Constantino Nery.
   - O PDF não fica no repositório.
 - **OpenStreetMap** (© colaboradores): coordenada do centro e nomes das vias.
-- **Google Maps**: só como comparação manual na validação acima; nenhum dado dele entra no app.
+- **Google Maps** e **Cadê Meu Ônibus**: só como comparação manual na validação acima; nenhum
+  dado deles entra no app.
 - Spike de dados de ônibus: [docs/spikes/onibus-osm.md](docs/spikes/onibus-osm.md) (não há dados
   abertos de linhas e paradas utilizáveis).
 
