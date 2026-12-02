@@ -60,9 +60,9 @@ function RouteView({ origem, destino }: { origem: RouteTarget; destino: RouteTar
 
   function compare() {
     if (route.status !== 'ready') return;
-    // `navigate` volta para as abas (já na pilha, embaixo desta tela) e abre Comparar,
-    // em vez de empilhar uma segunda cópia das abas.
-    router.navigate({
+    // `dismissTo` fecha esta tela e abre Comparar nas abas que já estão na pilha. Com
+    // `navigate`, o Stack empilharia uma segunda cópia das abas por cima desta tela.
+    router.dismissTo({
       pathname: '/comparar',
       params: buildComparisonParams({
         origemNome,
