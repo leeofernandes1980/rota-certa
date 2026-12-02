@@ -195,6 +195,40 @@ describe('calcularOpcoes', () => {
     expect(carro.observacao?.replace(/ /g, ' ')).toBe('Inclui R$ 8,00 de estacionamento.');
   });
 
+  test('cada modo soma só os próprios tempos fixos', () => {
+    // Sem trânsito e com um valor diferente (potência de 2) para cada tempo fixo: qualquer
+    // mistura entre os modos mudaria a soma e o teste falharia.
+    const ajustes = mergeSettings(DEFAULT_SETTINGS, {
+      traffic: { offPeakFactor: 1 },
+      car: { parkingWalkMinutes: 1 },
+      bus: { walkMinutes: 2, waitMinutes: 4 },
+      rideCar: { waitMinutes: 8 },
+      rideMoto: { waitMinutes: 16 },
+    });
+    const opcoes = porModo(calcularOpcoes(entrada('12:00', ajustes)));
+
+    expect(opcoes.carro.tempoSegundos).toBe(1_200 + 1 * 60); // + estacionar
+    expect(opcoes.onibus.tempoSegundos).toBe(1_200 * 1.5 + (2 + 4) * 60); // + caminhada + espera
+    expect(opcoes.app.tempoSegundos).toBe(1_200 + 8 * 60); // + espera do motorista (carro)
+    expect(opcoes.moto.tempoSegundos).toBe(1_200 + 16 * 60); // + espera do motorista (moto)
+  });
+
+  test.each([
+    ['estacionar (carro)', { car: { parkingWalkMinutes: 10 } }, 'carro'],
+    ['caminhada (ônibus)', { bus: { walkMinutes: 15 } }, 'onibus'],
+    ['espera no ponto (ônibus)', { bus: { waitMinutes: 20 } }, 'onibus'],
+    ['espera do motorista (carro por app)', { rideCar: { waitMinutes: 10 } }, 'app'],
+    ['espera do motorista (moto)', { rideMoto: { waitMinutes: 10 } }, 'moto'],
+  ] as const)('mudar %s em +5 min só muda o tempo de %s', (_nome, patch, modoAfetado) => {
+    const antes = porModo(calcularOpcoes(entrada('07:30')));
+    const depois = porModo(calcularOpcoes(entrada('07:30', mergeSettings(DEFAULT_SETTINGS, patch))));
+
+    for (const modo of ['carro', 'onibus', 'app', 'moto'] as const) {
+      const diferenca = depois[modo].tempoSegundos - antes[modo].tempoSegundos;
+      expect(diferenca).toBeCloseTo(modo === modoAfetado ? 5 * 60 : 0);
+    }
+  });
+
   test('usa os tempos de caminhada e espera dos ajustes', () => {
     const ajustes = mergeSettings(DEFAULT_SETTINGS, {
       car: { parkingWalkMinutes: 0 },
