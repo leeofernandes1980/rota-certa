@@ -4,9 +4,11 @@
  * Lógica pura.
  *
  * Premissas (estimativas ajustáveis, documentadas também no PROJETO.md):
- * - Trânsito: a duração sem trânsito é multiplicada pelo fator do horário (pico ou fora dele).
+ * - Trânsito: a duração sem trânsito é multiplicada pelo fator do horário e do sentido da viagem
+ *   (pico, contrafluxo ou fora do pico; veja src/lib/transito.ts).
  * - Ônibus: sem dados de linhas, o trajeto leva 1,5× o tempo do carro com trânsito, por causa
- *   das paradas (`FATOR_PARADAS_ONIBUS`), mais caminhada e espera no ponto. Custa uma tarifa.
+ *   das paradas (`FATOR_PARADAS_ONIBUS`), mais a caminhada e a espera no ponto. A espera é
+ *   metade do intervalo entre ônibus (`FRACAO_ESPERA_ONIBUS`). Custa uma tarifa.
  * - Moto por app: sofre só 40% do atraso do trânsito, por passar entre os carros
  *   (`ATRASO_TRANSITO_MOTO`).
  * - Apps: o preço é uma estimativa (bandeirada + km + minuto, com corrida mínima) e aparece
@@ -16,15 +18,9 @@
  */
 
 import { centavos, formatarReais } from '@/lib/currency';
-import {
-  isElectric,
-  MINUTES_PER_DAY,
-  storedTimeToMinutes,
-  type CarSettings,
-  type RideAppRates,
-  type Settings,
-  type TrafficSettings,
-} from '@/lib/settings';
+import type { Trajeto } from '@/lib/geo';
+import { isElectric, type CarSettings, type RideAppRates, type Settings } from '@/lib/settings';
+import { fatorDaSituacao, situacaoDoPico } from '@/lib/transito';
 
 // ---------------------------------------------------------------------------
 // Premissas
@@ -81,6 +77,11 @@ export type EntradaComparacao = {
   /** Horário de partida, em minutos desde a meia-noite. */
   partidaMinutos: number;
   ajustes: Settings;
+  /**
+   * Origem e destino, para saber o sentido da viagem no pico. Sem eles (ou fora das cidades
+   * configuradas), o pico usa o fator cheio.
+   */
+  trajeto?: Trajeto | null;
 };
 
 export type OpcaoTransporte = {
@@ -100,39 +101,6 @@ export type OpcaoClassificada = OpcaoTransporte & {
   pontuacao: number;
   selos: Selo[];
 };
-
-// ---------------------------------------------------------------------------
-// Trânsito
-// ---------------------------------------------------------------------------
-
-/** Minutos desde a meia-noite de uma data (no fuso do aparelho). */
-export function minutosDoDia(data: Date): number {
-  return data.getHours() * 60 + data.getMinutes();
-}
-
-function normalizarMinutos(minutos: number): number {
-  return ((Math.floor(minutos) % MINUTES_PER_DAY) + MINUTES_PER_DAY) % MINUTES_PER_DAY;
-}
-
-/** Se o horário está num pico. O início do pico conta como pico; o fim, não. */
-export function isHorarioDePico(minutos: number, transito: TrafficSettings): boolean {
-  const horario = normalizarMinutos(minutos);
-  const janelas = [
-    [transito.morningPeakStart, transito.morningPeakEnd],
-    [transito.eveningPeakStart, transito.eveningPeakEnd],
-  ];
-  return janelas.some(([inicio, fim]) => {
-    const start = storedTimeToMinutes(inicio);
-    const end = storedTimeToMinutes(fim);
-    return start !== null && end !== null && horario >= start && horario < end;
-  });
-}
-
-/** Fator de trânsito do horário: o do pico ou o de fora do pico. */
-export function fatorTransito(minutos: number, ajustes: Pick<Settings, 'traffic'>): number {
-  const { traffic } = ajustes;
-  return isHorarioDePico(minutos, traffic) ? traffic.peakFactor : traffic.offPeakFactor;
-}
 
 // ---------------------------------------------------------------------------
 // Cada modo
@@ -184,9 +152,10 @@ function opcaoApp(
 
 /** Custo e tempo de cada modo, na ordem de `MODOS`. */
 export function calcularOpcoes(entrada: EntradaComparacao): OpcaoTransporte[] {
-  const { distanciaMetros, duracaoBaseSegundos, partidaMinutos, ajustes } = entrada;
+  const { distanciaMetros, duracaoBaseSegundos, partidaMinutos, ajustes, trajeto } = entrada;
   const km = distanciaMetros / 1000;
-  const fator = fatorTransito(partidaMinutos, ajustes);
+  const situacao = situacaoDoPico(partidaMinutos, trajeto ?? null, ajustes.traffic);
+  const fator = fatorDaSituacao(situacao, ajustes.traffic);
   const carroComTransito = duracaoBaseSegundos * fator;
 
   const custoDoCarro = custoCarro(km, ajustes.car);

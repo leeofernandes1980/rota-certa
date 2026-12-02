@@ -34,9 +34,19 @@ export default function NovaViagemScreen() {
         destinoNome: params.destinoNome,
         distancia: params.distancia,
         duracao: params.duracao,
+        origem: params.origem,
+        destino: params.destino,
         partida: params.partida,
       }),
-    [params.origemNome, params.destinoNome, params.distancia, params.duracao, params.partida]
+    [
+      params.origemNome,
+      params.destinoNome,
+      params.distancia,
+      params.duracao,
+      params.origem,
+      params.destino,
+      params.partida,
+    ]
   );
 
   if (!dados) {
@@ -66,6 +76,7 @@ function NovaViagem({ rota, partidaMinutos }: { rota: ComparisonRoute; partidaMi
     duracaoBaseSegundos: rota.duracaoSegundos,
     partidaMinutos,
     ajustes: settings,
+    trajeto: rota.trajeto,
   });
   // Mesma ordem e mesmo "Melhor equilíbrio" da tela Comparar (mesmos ajustes e preferência).
   const classificadas = classificarOpcoes(opcoes, settings.comparison.preference);

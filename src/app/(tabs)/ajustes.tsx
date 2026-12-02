@@ -213,6 +213,13 @@ export default function AjustesScreen() {
             {...bind('traffic', 'peakFactor')}
           />
           <NumberField
+            label="Fator no contrafluxo"
+            suffix="×"
+            decimals={2}
+            help="No pico, para quem vai no sentido contrário ao do congestionamento."
+            {...bind('traffic', 'contraflowFactor')}
+          />
+          <NumberField
             label="Fator fora do pico"
             suffix="×"
             decimals={2}

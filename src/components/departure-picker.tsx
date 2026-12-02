@@ -7,8 +7,8 @@ import { ChoiceChips, type ChoiceChip } from '@/components/choice-chips';
 import { Spacing } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useTheme } from '@/hooks/use-theme';
-import { minutosDoDia } from '@/lib/comparador';
 import { formatTimeHHMM } from '@/lib/settings';
+import { minutosDoDia } from '@/lib/transito';
 
 /** Horário de partida: agora (acompanha o relógio) ou um horário fixo. */
 export type Partida = { tipo: 'agora' } | { tipo: 'horario'; minutos: number };

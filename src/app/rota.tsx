@@ -69,6 +69,8 @@ function RouteView({ origem, destino }: { origem: RouteTarget; destino: RouteTar
         destinoNome,
         distanciaMetros: route.rota.distanciaMetros,
         duracaoSegundos: route.rota.duracaoSegundos,
+        trajeto:
+          route.origem && route.destino ? { origem: route.origem, destino: route.destino } : null,
       }),
     });
   }

@@ -8,10 +8,7 @@ import {
   duracaoMoto,
   economiaMensal,
   esperaOnibus,
-  fatorTransito,
   fraseEconomia,
-  isHorarioDePico,
-  minutosDoDia,
   OBSERVACAO_ONIBUS,
   projetarMes,
   type EntradaComparacao,
@@ -56,47 +53,6 @@ function opcao(modo: Modo, custo: number, minutos: number): OpcaoTransporte {
     observacao: null,
   };
 }
-
-describe('trânsito', () => {
-  test.each([
-    ['06:59', false],
-    ['07:00', true],
-    ['07:30', true],
-    ['08:59', true],
-    ['09:00', false],
-    ['12:00', false],
-    ['16:59', false],
-    ['17:00', true],
-    ['18:59', true],
-    ['19:00', false],
-    ['00:00', false],
-  ])('%s está no pico? %p', (horario, pico) => {
-    expect(isHorarioDePico(hora(horario), DEFAULT_SETTINGS.traffic)).toBe(pico);
-  });
-
-  test('fatorTransito usa o fator do pico ou o de fora do pico', () => {
-    expect(fatorTransito(hora('06:59'), DEFAULT_SETTINGS)).toBe(1.15);
-    expect(fatorTransito(hora('07:00'), DEFAULT_SETTINGS)).toBe(1.6);
-    expect(fatorTransito(hora('09:00'), DEFAULT_SETTINGS)).toBe(1.15);
-  });
-
-  test('segue os horários e fatores dos ajustes', () => {
-    const ajustes = mergeSettings(DEFAULT_SETTINGS, {
-      traffic: { peakFactor: 2, offPeakFactor: 1, morningPeakStart: '05:00' },
-    });
-    expect(fatorTransito(hora('05:00'), ajustes)).toBe(2);
-    expect(fatorTransito(hora('12:00'), ajustes)).toBe(1);
-  });
-
-  test('horário fora de 0–1439 dá a volta no dia', () => {
-    expect(isHorarioDePico(hora('07:00') + 24 * 60, DEFAULT_SETTINGS.traffic)).toBe(true);
-    expect(isHorarioDePico(-1, DEFAULT_SETTINGS.traffic)).toBe(false); // 23:59
-  });
-
-  test('minutosDoDia', () => {
-    expect(minutosDoDia(new Date(2026, 11, 2, 7, 45))).toBe(465);
-  });
-});
 
 describe('fórmulas de cada modo', () => {
   test('carro a combustível: km ÷ consumo × preço + estacionamento', () => {
@@ -171,6 +127,33 @@ describe('calcularOpcoes', () => {
     // Moto: 20 min × (1 + 0,6 × 0,4) = 24,8 min
     expect(opcoes.moto.custo).toBeCloseTo(2 + 10 + 24.8 * 0.15);
     expect(opcoes.moto.tempoSegundos).toBeCloseTo(300 + 1_488);
+  });
+
+  test('no pico, o sentido da viagem escolhe o fator (Torquato Tapajós ↔ Centro)', () => {
+    const bairro = { latitude: -3.04, longitude: -60.0255 };
+    const centro = { latitude: -3.1302, longitude: -60.0235 };
+    const carro = (partida: string, trajeto: EntradaComparacao['trajeto']) =>
+      porModo(calcularOpcoes({ ...entrada(partida), trajeto })).carro.tempoSegundos - 300;
+    const indo = { origem: bairro, destino: centro };
+    const voltando = { origem: centro, destino: bairro };
+
+    expect(carro('07:30', indo)).toBeCloseTo(1_200 * 1.6);
+    expect(carro('07:30', voltando)).toBeCloseTo(1_200 * 1.25);
+    expect(carro('18:00', indo)).toBeCloseTo(1_200 * 1.25);
+    expect(carro('18:00', voltando)).toBeCloseTo(1_200 * 1.6);
+    expect(carro('12:00', indo)).toBeCloseTo(1_200 * 1.15);
+    expect(carro('07:30', null)).toBeCloseTo(1_200 * 1.6);
+  });
+
+  test('o contrafluxo vale para todos os modos', () => {
+    const trajeto = {
+      origem: { latitude: -3.1302, longitude: -60.0235 },
+      destino: { latitude: -3.04, longitude: -60.0255 },
+    };
+    const opcoes = porModo(calcularOpcoes({ ...entrada('07:30'), trajeto }));
+    expect(opcoes.onibus.tempoSegundos).toBeCloseTo(810 + 1_200 * 1.25 * 1.5);
+    expect(opcoes.app.tempoSegundos).toBeCloseTo(300 + 1_200 * 1.25);
+    expect(opcoes.moto.tempoSegundos).toBeCloseTo(300 + 1_200 * (1 + 0.25 * 0.4));
   });
 
   test('pico deixa tudo mais lento que fora do pico, exceto custos fixos', () => {

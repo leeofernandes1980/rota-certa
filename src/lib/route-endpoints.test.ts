@@ -173,6 +173,10 @@ describe('buildComparisonParams / parseComparisonParams', () => {
     destinoNome: 'Teatro Amazonas',
     distanciaMetros: 12_436.7,
     duracaoSegundos: 1_142.3,
+    trajeto: {
+      origem: { latitude: -3.0940123, longitude: -60.0225 },
+      destino: { latitude: -3.1302835, longitude: -60.0234054 },
+    },
   };
 
   test('ida e volta (números arredondados ao inteiro)', () => {
@@ -182,11 +186,31 @@ describe('buildComparisonParams / parseComparisonParams', () => {
       destinoNome: 'Teatro Amazonas',
       distancia: '12437',
       duracao: '1142',
+      origem: '-3.0940123,-60.0225',
+      destino: '-3.1302835,-60.0234054',
     });
     expect(parseComparisonParams(params)).toEqual({
       ...rota,
       distanciaMetros: 12_437,
       duracaoSegundos: 1_142,
+    });
+  });
+
+  test('sem coordenadas, a rota continua válida e os parâmetros vão vazios', () => {
+    const params = buildComparisonParams({ ...rota, trajeto: null });
+    expect(params).toMatchObject({ origem: '', destino: '' });
+    expect(parseComparisonParams(params)?.trajeto).toBeNull();
+    expect(parseComparisonParams({ distancia: '100', duracao: '60' })?.trajeto).toBeNull();
+  });
+
+  test.each([
+    ['só a origem', { origem: '-3.1,-60', destino: '' }],
+    ['latitude fora da faixa', { origem: '-3.1,-60', destino: '95,-60' }],
+    ['texto', { origem: 'atual', destino: '-3.1,-60' }],
+  ])('coordenadas inválidas (%s) não derrubam a rota', (_caso, pontos) => {
+    expect(parseComparisonParams({ distancia: '100', duracao: '60', ...pontos })).toMatchObject({
+      distanciaMetros: 100,
+      trajeto: null,
     });
   });
 
@@ -216,6 +240,10 @@ describe('buildRegisterTripParams / parseRegisterTripParams', () => {
     destinoNome: 'Arena da Amazônia',
     distanciaMetros: 9_800,
     duracaoSegundos: 900,
+    trajeto: {
+      origem: { latitude: -3.04, longitude: -60.0255 },
+      destino: { latitude: -3.0833, longitude: -60.0281 },
+    },
   };
 
   test('ida e volta com o horário de partida', () => {

@@ -4,6 +4,7 @@
  */
 
 import { formatCoordinates, type Coordinates } from '@/lib/address';
+import { isValidCoordinates, type Trajeto } from '@/lib/geo';
 import type { Place, PlaceType } from '@/lib/places';
 
 export const CURRENT_LOCATION_LABEL = 'Minha localização';
@@ -109,9 +110,13 @@ export type RouteParams = {
 
 const CURRENT_PARAM = 'atual';
 
+function coordinatesToParam({ latitude, longitude }: Coordinates): string {
+  return `${latitude},${longitude}`;
+}
+
 function toParam(endpoint: Endpoint, info: EndpointInfo): string {
   if (endpoint.tipo === 'atual' || !info.coordenadas) return CURRENT_PARAM;
-  return `${info.coordenadas.latitude},${info.coordenadas.longitude}`;
+  return coordinatesToParam(info.coordenadas);
 }
 
 /** Monta os parâmetros da tela da rota, ou `null` se algum ponto não existir mais. */
@@ -136,34 +141,25 @@ function parseNumber(text: string): number {
   return text.trim() === '' ? Number.NaN : Number(text);
 }
 
+/** Lê "latitude,longitude". `null` se o valor for inválido. */
+function parseCoordinates(value: string | undefined): Coordinates | null {
+  const parts = value?.split(',') ?? [];
+  if (parts.length !== 2) return null;
+  const coordinates = { latitude: parseNumber(parts[0]), longitude: parseNumber(parts[1]) };
+  return isValidCoordinates(coordinates) ? coordinates : null;
+}
+
 /** Lê um ponto dos parâmetros da tela da rota. `null` se o valor for inválido. */
 export function parseRouteTarget(
   value: string | undefined,
   nome: string | undefined
 ): RouteTarget | null {
   if (value === CURRENT_PARAM) return { tipo: 'atual' };
-  if (!value) return null;
-
-  const parts = value.split(',');
-  if (parts.length !== 2) return null;
-  const latitude = parseNumber(parts[0]);
-  const longitude = parseNumber(parts[1]);
-  if (
-    !Number.isFinite(latitude) ||
-    !Number.isFinite(longitude) ||
-    Math.abs(latitude) > 90 ||
-    Math.abs(longitude) > 180
-  ) {
-    return null;
-  }
+  const coordinates = parseCoordinates(value);
+  if (!coordinates) return null;
 
   const label = nome?.replace(/\s+/g, ' ').trim();
-  return {
-    tipo: 'ponto',
-    nome: label || formatCoordinates({ latitude, longitude }),
-    latitude,
-    longitude,
-  };
+  return { tipo: 'ponto', nome: label || formatCoordinates(coordinates), ...coordinates };
 }
 
 /** Nome do ponto para exibir na tela da rota. */
@@ -175,12 +171,17 @@ export function routeTargetName(target: RouteTarget): string {
 // Parâmetros da tela Comparar
 // ---------------------------------------------------------------------------
 
-/** Rota que a tela Comparar recebe: nomes dos pontos, distância e duração sem trânsito. */
+/** Rota que a tela Comparar recebe: os pontos, a distância e a duração sem trânsito. */
 export type ComparisonRoute = {
   origemNome: string;
   destinoNome: string;
   distanciaMetros: number;
   duracaoSegundos: number;
+  /**
+   * Coordenadas da origem e do destino, ou `null` se não vieram. Servem só para esta comparação:
+   * as viagens registradas guardam os nomes, nunca as coordenadas.
+   */
+  trajeto: Trajeto | null;
 };
 
 /** Parâmetros da aba `/comparar` (tudo em texto, como na URL). */
@@ -189,6 +190,9 @@ export type ComparisonParams = {
   destinoNome: string;
   distancia: string;
   duracao: string;
+  /** "latitude,longitude", ou vazio se a coordenada não for conhecida. */
+  origem: string;
+  destino: string;
 };
 
 export function buildComparisonParams(route: ComparisonRoute): ComparisonParams {
@@ -197,6 +201,9 @@ export function buildComparisonParams(route: ComparisonRoute): ComparisonParams 
     destinoNome: route.destinoNome,
     distancia: String(Math.round(route.distanciaMetros)),
     duracao: String(Math.round(route.duracaoSegundos)),
+    // Vazio (em vez de ausente) para não sobrar o valor da comparação anterior na mesma aba.
+    origem: route.trajeto ? coordinatesToParam(route.trajeto.origem) : '',
+    destino: route.trajeto ? coordinatesToParam(route.trajeto.destino) : '',
   };
 }
 
@@ -236,10 +243,13 @@ export function parseComparisonParams(
   const duracaoSegundos = parseNonNegative(params.duracao);
   if (distanciaMetros === null || duracaoSegundos === null) return null;
 
+  const origem = parseCoordinates(params.origem);
+  const destino = parseCoordinates(params.destino);
   return {
     origemNome: params.origemNome?.replace(/\s+/g, ' ').trim() || 'Origem',
     destinoNome: params.destinoNome?.replace(/\s+/g, ' ').trim() || 'Destino',
     distanciaMetros,
     duracaoSegundos,
+    trajeto: origem && destino ? { origem, destino } : null,
   };
 }
