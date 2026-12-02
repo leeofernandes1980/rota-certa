@@ -44,7 +44,7 @@ export function cleanText(value: string | null | undefined): string | null {
   return text ? text : null;
 }
 
-function withoutAccents(text: string): string {
+export function withoutAccents(text: string): string {
   return text.normalize('NFD').replace(/[̀-ͯ]/g, '');
 }
 

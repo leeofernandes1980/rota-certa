@@ -177,6 +177,7 @@ describe('buildComparisonParams / parseComparisonParams', () => {
       origem: { latitude: -3.0940123, longitude: -60.0225 },
       destino: { latitude: -3.1302835, longitude: -60.0234054 },
     },
+    corredores: ['djalma-batista', 'constantino-nery'],
   };
 
   test('ida e volta (números arredondados ao inteiro)', () => {
@@ -188,6 +189,7 @@ describe('buildComparisonParams / parseComparisonParams', () => {
       duracao: '1142',
       origem: '-3.0940123,-60.0225',
       destino: '-3.1302835,-60.0234054',
+      corredores: 'djalma-batista,constantino-nery',
     });
     expect(parseComparisonParams(params)).toEqual({
       ...rota,
@@ -212,6 +214,13 @@ describe('buildComparisonParams / parseComparisonParams', () => {
       distanciaMetros: 100,
       trajeto: null,
     });
+  });
+
+  test('sem corredores, o parâmetro vai vazio e volta como lista vazia', () => {
+    const params = buildComparisonParams({ ...rota, corredores: [] });
+    expect(params.corredores).toBe('');
+    expect(parseComparisonParams(params)?.corredores).toEqual([]);
+    expect(parseComparisonParams({ distancia: '100', duracao: '60' })?.corredores).toEqual([]);
   });
 
   test('sem parâmetros (aba aberta direto) não há rota', () => {
@@ -244,6 +253,7 @@ describe('buildRegisterTripParams / parseRegisterTripParams', () => {
       origem: { latitude: -3.04, longitude: -60.0255 },
       destino: { latitude: -3.0833, longitude: -60.0281 },
     },
+    corredores: [],
   };
 
   test('ida e volta com o horário de partida', () => {

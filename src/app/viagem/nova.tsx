@@ -36,6 +36,7 @@ export default function NovaViagemScreen() {
         duracao: params.duracao,
         origem: params.origem,
         destino: params.destino,
+        corredores: params.corredores,
         partida: params.partida,
       }),
     [
@@ -45,6 +46,7 @@ export default function NovaViagemScreen() {
       params.duracao,
       params.origem,
       params.destino,
+      params.corredores,
       params.partida,
     ]
   );

@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
+import { CorridorNotice } from '@/components/corridor-notice';
 import { CostChart } from '@/components/cost-chart';
 import { DeparturePicker, type Partida } from '@/components/departure-picker';
 import { EmptyState } from '@/components/empty-state';
@@ -20,6 +21,7 @@ import { useCurrentMinute } from '@/hooks/use-current-minute';
 import { useSettings } from '@/hooks/use-settings';
 import { useTheme } from '@/hooks/use-theme';
 import { calcularOpcoes, classificarOpcoes } from '@/lib/comparador';
+import { corredoresPorId } from '@/lib/corredores';
 import {
   buildRegisterTripParams,
   parseComparisonParams,
@@ -28,7 +30,7 @@ import {
 } from '@/lib/route-endpoints';
 import { formatarDistancia } from '@/lib/routing';
 import { formatTimeHHMM, type SettingsPatch } from '@/lib/settings';
-import { SITUACAO_LABELS, situacaoDoPico } from '@/lib/transito';
+import { cidadeDaViagem, SITUACAO_LABELS, situacaoDoPico } from '@/lib/transito';
 
 export default function CompararScreen() {
   const router = useRouter();
@@ -42,6 +44,7 @@ export default function CompararScreen() {
         duracao: params.duracao,
         origem: params.origem,
         destino: params.destino,
+        corredores: params.corredores,
       }),
     [
       params.origemNome,
@@ -50,6 +53,7 @@ export default function CompararScreen() {
       params.duracao,
       params.origem,
       params.destino,
+      params.corredores,
     ]
   );
 
@@ -89,6 +93,7 @@ function ComparisonView({ rota }: { rota: ComparisonRoute }) {
   });
   const classificadas = classificarOpcoes(opcoes, preferencia);
   const situacao = situacaoDoPico(partidaMinutos, rota.trajeto, settings.traffic);
+  const corredores = corredoresPorId(rota.corredores, cidadeDaViagem(rota.trajeto));
   const partidaTexto =
     partida.tipo === 'agora'
       ? `Partida agora (${formatTimeHHMM(currentMinute)})`
@@ -113,6 +118,8 @@ function ComparisonView({ rota }: { rota: ComparisonRoute }) {
           <Fact icon="car" text={SITUACAO_LABELS[situacao]} />
         </View>
       </ThemedView>
+
+      <CorridorNotice corredores={corredores} emPico={situacao !== 'fora-do-pico'} />
 
       <SectionCard title="Partida">
         <DeparturePicker value={partida} onChange={setPartida} currentMinute={currentMinute} />

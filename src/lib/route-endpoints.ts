@@ -182,6 +182,8 @@ export type ComparisonRoute = {
    * as viagens registradas guardam os nomes, nunca as coordenadas.
    */
   trajeto: Trajeto | null;
+  /** Ids dos corredores críticos por onde a rota passa. */
+  corredores: string[];
 };
 
 /** Parâmetros da aba `/comparar` (tudo em texto, como na URL). */
@@ -193,6 +195,8 @@ export type ComparisonParams = {
   /** "latitude,longitude", ou vazio se a coordenada não for conhecida. */
   origem: string;
   destino: string;
+  /** Ids separados por vírgula, ou vazio. */
+  corredores: string;
 };
 
 export function buildComparisonParams(route: ComparisonRoute): ComparisonParams {
@@ -204,6 +208,7 @@ export function buildComparisonParams(route: ComparisonRoute): ComparisonParams 
     // Vazio (em vez de ausente) para não sobrar o valor da comparação anterior na mesma aba.
     origem: route.trajeto ? coordinatesToParam(route.trajeto.origem) : '',
     destino: route.trajeto ? coordinatesToParam(route.trajeto.destino) : '',
+    corredores: route.corredores.join(','),
   };
 }
 
@@ -251,5 +256,6 @@ export function parseComparisonParams(
     distanciaMetros,
     duracaoSegundos,
     trajeto: origem && destino ? { origem, destino } : null,
+    corredores: params.corredores?.split(',').filter(Boolean) ?? [],
   };
 }

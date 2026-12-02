@@ -1,0 +1,129 @@
+import { FONTE_OSM, MANAUS } from '@/constants/cidades';
+import {
+  avisoDeCorredores,
+  corredoresDaRota,
+  corredoresPorId,
+  normalizarVia,
+} from '@/lib/corredores';
+
+describe('normalizarVia', () => {
+  test.each([
+    'Avenida Djalma Batista',
+    'Av. Djalma Batista',
+    'Av Djalma Batista',
+    'AV. DJALMA BATISTA',
+    'avenida djalma batista',
+    'Av.Djalma Batista',
+    ' Avenida  Djalma   Batista ',
+    'Djalma Batista',
+  ])('"%s" → "djalma batista"', (nome) => {
+    expect(normalizarVia(nome)).toBe('djalma batista');
+  });
+
+  test.each([
+    ['Avenida Torquato Tapajós', 'torquato tapajos'],
+    ['AV TORQUATO TAPAJOS', 'torquato tapajos'],
+    ['Av. Torquato Tapajós', 'torquato tapajos'], // acento combinado (NFD)
+    ['Avenida Governador José Lindoso', 'governador jose lindoso'],
+    ['Av. Gov. José Lindôso', 'governador jose lindoso'],
+    ['Avenida Prof. Nilton Lins', 'professor nilton lins'],
+  ])('"%s" → "%s"', (nome, esperado) => {
+    expect(normalizarVia(nome)).toBe(esperado);
+  });
+
+  test('só tira o prefixo de avenida; os outros tipos de via ficam', () => {
+    expect(normalizarVia('Rua Djalma Batista')).toBe('rua djalma batista');
+    expect(normalizarVia('Viaduto Miguel Arraes')).toBe('viaduto miguel arraes');
+    expect(normalizarVia('Avenida')).toBe('avenida');
+    expect(normalizarVia('')).toBe('');
+  });
+});
+
+describe('corredoresDaRota', () => {
+  const nomes = (ruas: string[]) => corredoresDaRota(ruas, MANAUS).map(({ nome }) => nome);
+
+  test('nomes como o OSRM devolve, na ordem da rota e sem repetir', () => {
+    // Rota real da zona norte ao Centro.
+    expect(
+      nomes([
+        'Rua Taraguá',
+        'Rua Pascoal R Mazzilli',
+        'Avenida Max Teixeira',
+        'Avenida Torquato Tapajós',
+        'Avenida Constantino Nery',
+        'Avenida Epaminondas',
+        'Rua 10 de Julho',
+      ])
+    ).toEqual(['Av. Max Teixeira', 'Av. Torquato Tapajós', 'Av. Constantino Nery']);
+    expect(nomes(['Avenida Djalma Batista', 'Av. DJALMA BATISTA'])).toEqual(['Av. Djalma Batista']);
+  });
+
+  test('grafia alternativa do mapa', () => {
+    expect(nomes(['Avenida Max Texeira'])).toEqual(['Av. Max Teixeira']);
+  });
+
+  test('não confunde vias parecidas', () => {
+    expect(
+      nomes([
+        'Rua Djalma Batista',
+        'Avenida das Flores',
+        'Avenida das Torres',
+        'Avenida Dona Amine Lindoso',
+        'Passarela Constantino Nery',
+        '',
+      ])
+    ).toEqual([]);
+  });
+
+  test('sem cidade configurada não há corredores', () => {
+    expect(corredoresDaRota(['Avenida Djalma Batista'], null)).toEqual([]);
+  });
+});
+
+describe('corredoresPorId', () => {
+  test('mantém a ordem e ignora ids desconhecidos', () => {
+    expect(
+      corredoresPorId(['max-teixeira', 'inexistente', '', 'djalma-batista'], MANAUS).map(
+        ({ nome }) => nome
+      )
+    ).toEqual(['Av. Max Teixeira', 'Av. Djalma Batista']);
+    expect(corredoresPorId(['max-teixeira'], null)).toEqual([]);
+  });
+});
+
+describe('avisoDeCorredores', () => {
+  const um = corredoresPorId(['djalma-batista'], MANAUS);
+  const varios = corredoresPorId(['max-teixeira', 'torquato-tapajos', 'constantino-nery'], MANAUS);
+
+  test('no pico, um corredor', () => {
+    expect(avisoDeCorredores(um, true)).toBe(
+      'Sua rota passa pela Av. Djalma Batista, corredor com trânsito intenso no pico (fonte: SEINFRA/AM).'
+    );
+  });
+
+  test('no pico, vários corredores', () => {
+    expect(avisoDeCorredores(varios, true)).toBe(
+      'Sua rota passa pela Av. Max Teixeira, pela Av. Torquato Tapajós e pela Av. Constantino Nery, corredores com trânsito intenso no pico (fonte: SEINFRA/AM).'
+    );
+  });
+
+  test('fora do pico, menção curta', () => {
+    expect(avisoDeCorredores(um, false)).toBe(
+      'No caminho: Av. Djalma Batista, com trânsito intenso no pico (fonte: SEINFRA/AM)'
+    );
+    expect(avisoDeCorredores(varios, false)).toBe(
+      'No caminho: Av. Max Teixeira, Av. Torquato Tapajós e Av. Constantino Nery, com trânsito intenso no pico (fonte: SEINFRA/AM)'
+    );
+  });
+
+  test('cita todas as fontes', () => {
+    expect(avisoDeCorredores([um[0], { ...varios[0], fonte: FONTE_OSM }], true)).toContain(
+      '(fonte: SEINFRA/AM e OpenStreetMap)'
+    );
+  });
+
+  test('sem corredores, sem aviso', () => {
+    expect(avisoDeCorredores([], true)).toBeNull();
+    expect(avisoDeCorredores([], false)).toBeNull();
+  });
+});

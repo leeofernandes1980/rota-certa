@@ -11,23 +11,26 @@ import { useTheme } from '@/hooks/use-theme';
 export type NoticeProps = {
   message: string;
   icon?: IconName;
+  /** `danger` (padrão): erros. `info`: avisos que não são erro, na cor principal. */
+  tone?: 'danger' | 'info';
   /** Ação opcional (ex.: "Abrir configurações"). */
   action?: { label: string; onPress: () => void };
 };
 
 /** Aviso em destaque, com ícone e ação opcional. */
-export function Notice({ message, icon, action }: NoticeProps) {
+export function Notice({ message, icon, tone = 'danger', action }: NoticeProps) {
   const theme = useTheme();
+  const accent = tone === 'danger' ? theme.danger : theme.primary;
 
   return (
     <ThemedView
       type="backgroundElement"
       accessibilityLiveRegion="polite"
-      style={[styles.container, { borderColor: theme.danger }]}>
+      style={[styles.container, { borderColor: accent }]}>
       <View style={styles.row}>
         {icon ? (
           <FirstLineAligned>
-            <Icon name={icon} color={theme.danger} size={20} />
+            <Icon name={icon} color={accent} size={20} />
           </FirstLineAligned>
         ) : null}
         <ThemedText type="small" style={styles.message}>

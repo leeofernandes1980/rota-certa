@@ -2,12 +2,14 @@ import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/button';
+import { CorridorNotice } from '@/components/corridor-notice';
 import { EndpointRow } from '@/components/endpoint-row';
 import { FirstLineAligned } from '@/components/first-line-aligned';
-import { Icon } from '@/components/icon';
+import { InfoHint } from '@/components/info-hint';
 import { Notice } from '@/components/notice';
 import { Skeleton } from '@/components/skeleton';
 import { ThemedText } from '@/components/themed-text';
+import type { CorredorCritico } from '@/constants/cidades';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
 import type { RouteState } from '@/hooks/use-route';
 import { useTheme } from '@/hooks/use-theme';
@@ -21,6 +23,10 @@ export type RouteSummaryProps = {
   origemNome: string;
   destinoNome: string;
   state: RouteState;
+  /** Corredores críticos por onde a rota passa. */
+  corredores: readonly CorredorCritico[];
+  /** Se agora é horário de pico. */
+  emPico: boolean;
   onRetry: () => void;
   /** Abre a comparação de custo e tempo com a rota pronta. */
   onCompare: () => void;
@@ -38,6 +44,8 @@ export function RouteSummary({
   origemNome,
   destinoNome,
   state,
+  corredores,
+  emPico,
   onRetry,
   onCompare,
 }: RouteSummaryProps) {
@@ -73,14 +81,8 @@ export function RouteSummary({
                   accessibilityPrefix="Tempo estimado de carro"
                 />
               </View>
-              <View style={styles.hint}>
-                <FirstLineAligned>
-                  <Icon name="info" color={theme.textSecondary} size={14} />
-                </FirstLineAligned>
-                <ThemedText type="small" themeColor="textSecondary" style={styles.hintText}>
-                  Tempo sem considerar o trânsito
-                </ThemedText>
-              </View>
+              <InfoHint text="Tempo sem considerar o trânsito" />
+              <CorridorNotice corredores={corredores} emPico={emPico} />
             </>
           ) : state.status === 'error' ? (
             <Notice icon="warning" message={state.message} />

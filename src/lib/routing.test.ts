@@ -63,7 +63,7 @@ describe('buildOsrmUrl', () => {
   test('usa a ordem longitude,latitude do OSRM', () => {
     expect(buildOsrmUrl(TEATRO, PONTA_NEGRA)).toBe(
       'https://router.project-osrm.org/route/v1/driving/' +
-        '-60.02346,-3.13021;-60.10217,-3.06283?overview=full&geometries=geojson'
+        '-60.02346,-3.13021;-60.10217,-3.06283?overview=full&geometries=geojson&steps=true'
     );
   });
 
@@ -86,6 +86,49 @@ describe('parseOsrmResponse', () => {
       { latitude: -3.1, longitude: -60.05 },
       { latitude: -3.06283, longitude: -60.10217 },
     ]);
+  });
+
+  test('lê os nomes das ruas dos passos, na ordem e sem repetir', () => {
+    // Formato real: passos sem nome nas alças e a chegada com distância zero.
+    const passo = (name: unknown, distance: unknown) => ({ name, distance, mode: 'driving' });
+    const rota = parseOsrmResponse({
+      ...OSRM_OK,
+      routes: [
+        {
+          ...OSRM_OK.routes[0],
+          legs: [
+            {
+              steps: [
+                passo('Avenida Constantino Nery', 262),
+                passo('Avenida Constantino Nery', 3_541),
+                passo('Avenida Darcy Vargas', 494),
+                passo('', 26),
+                passo('Avenida das Torres; Rua Saporo', 80),
+                passo('  ', 10),
+                passo(null, 10),
+                passo('Rua sem distância', 'x'),
+                passo('Rua da chegada', 0),
+                null,
+              ],
+            },
+            { steps: 'x' },
+            null,
+            { steps: [passo('Avenida Constantino Nery', 46), passo('Rua 10 de Julho', 424)] },
+          ],
+        },
+      ],
+    });
+    expect(rota.ruas).toEqual([
+      'Avenida Constantino Nery',
+      'Avenida Darcy Vargas',
+      'Avenida das Torres',
+      'Rua Saporo',
+      'Rua 10 de Julho',
+    ]);
+  });
+
+  test('resposta sem passos continua sendo uma rota válida', () => {
+    expect(parseOsrmResponse(OSRM_OK).ruas).toEqual([]);
   });
 
   test('descarta pontos inválidos do traçado', () => {
