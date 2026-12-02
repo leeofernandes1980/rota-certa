@@ -41,3 +41,6 @@ example
 # generated native folders
 /ios
 /android
+
+# dados de terceiros sem licença para redistribuir (catálogo do Cittamobi)
+linhas_onibus_manaus.csv
