@@ -28,6 +28,37 @@ const MIGRATIONS: readonly Migration[] = [
       CREATE UNIQUE INDEX places_tipo_unico ON places (tipo) WHERE tipo IN ('casa', 'trabalho');
     `);
   },
+
+  // Versão 2: viagens registradas (histórico de gastos).
+  // - Dinheiro em centavos INTEIROS, garantido pelo próprio banco com typeof(...) = 'integer'.
+  // - Origem e destino só por nome (cópia no momento do registro); nenhuma coordenada.
+  // - `exemplo` marca os dados de demonstração, para apagá-los sem tocar nos reais.
+  async (db) => {
+    await db.execAsync(`
+      CREATE TABLE trips (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        realizada_em TEXT NOT NULL,
+        origem_nome TEXT NOT NULL CHECK (length(origem_nome) > 0),
+        destino_nome TEXT NOT NULL CHECK (length(destino_nome) > 0),
+        distancia_m INTEGER NOT NULL CHECK (typeof(distancia_m) = 'integer' AND distancia_m >= 0),
+        modo TEXT NOT NULL CHECK (modo IN ('carro', 'onibus', 'app_carro', 'app_moto')),
+        custo_estimado_centavos INTEGER NOT NULL
+          CHECK (typeof(custo_estimado_centavos) = 'integer' AND custo_estimado_centavos >= 0),
+        custo_real_centavos INTEGER
+          CHECK (custo_real_centavos IS NULL
+            OR (typeof(custo_real_centavos) = 'integer' AND custo_real_centavos >= 0)),
+        duracao_estimada_s INTEGER NOT NULL
+          CHECK (typeof(duracao_estimada_s) = 'integer' AND duracao_estimada_s >= 0),
+        economia_estimada_centavos INTEGER NOT NULL
+          CHECK (typeof(economia_estimada_centavos) = 'integer' AND economia_estimada_centavos >= 0),
+        observacao TEXT,
+        exemplo INTEGER NOT NULL DEFAULT 0 CHECK (exemplo IN (0, 1)),
+        criado_em TEXT NOT NULL,
+        atualizado_em TEXT NOT NULL
+      );
+      CREATE INDEX trips_realizada_em ON trips (realizada_em);
+    `);
+  },
 ];
 
 export const DATABASE_VERSION = MIGRATIONS.length;

@@ -1,9 +1,17 @@
 /** Valores em reais formatados com Intl (pt-BR). Lógica pura. */
 
+import { parseDecimalBR } from '@/lib/settings';
+
 const BRL = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
 const TWO_DECIMALS = new Intl.NumberFormat('pt-BR', {
   minimumFractionDigits: 2,
   maximumFractionDigits: 2,
+});
+/** Sem separador de milhar: para campos de edição e CSV. */
+const TWO_DECIMALS_PLAIN = new Intl.NumberFormat('pt-BR', {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+  useGrouping: false,
 });
 
 /**
@@ -16,6 +24,26 @@ const TWO_DECIMALS = new Intl.NumberFormat('pt-BR', {
 export function centavos(valor: number): number {
   const texto = String(valor);
   return texto.includes('e') ? Math.round(valor * 100) : Math.round(Number(`${texto}e2`));
+}
+
+/**
+ * Valor em reais digitado pelo usuário → centavos inteiros. Aceita `"23,50"`, `"23.5"`,
+ * `"R$ 1.234,56"`. Retorna `null` se o texto não for um valor válido (ou for negativo).
+ */
+export function parseReaisParaCentavos(texto: string): number | null {
+  const valor = parseDecimalBR(texto.replace(/R\$/gi, ''));
+  if (valor === null || valor < 0) return null;
+  return centavos(valor);
+}
+
+/** Centavos → reais formatados (`2350` → `"R$ 23,50"`). */
+export function formatarCentavos(valorEmCentavos: number): string {
+  return formatarReais(valorEmCentavos / 100);
+}
+
+/** Centavos → texto para um campo de edição, sem "R$" (`2350` → `"23,50"`). */
+export function centavosParaTexto(valorEmCentavos: number): string {
+  return TWO_DECIMALS_PLAIN.format(valorEmCentavos / 100);
 }
 
 /** `12.3` → `"R$ 12,30"`; `1234.5` → `"R$ 1.234,50"` (o espaço após "R$" é inquebrável). */

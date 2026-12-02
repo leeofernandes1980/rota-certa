@@ -21,6 +21,7 @@ import { useSettings } from '@/hooks/use-settings';
 import { useTheme } from '@/hooks/use-theme';
 import { calcularOpcoes, classificarOpcoes, isHorarioDePico } from '@/lib/comparador';
 import {
+  buildRegisterTripParams,
   parseComparisonParams,
   type ComparisonParams,
   type ComparisonRoute,
@@ -60,6 +61,7 @@ export default function CompararScreen() {
 }
 
 function ComparisonView({ rota }: { rota: ComparisonRoute }) {
+  const router = useRouter();
   const { settings, updateSettings } = useSettings();
   const currentMinute = useCurrentMinute();
   const [partida, setPartida] = useState<Partida>({ tipo: 'agora' });
@@ -139,10 +141,13 @@ function ComparisonView({ rota }: { rota: ComparisonRoute }) {
 
       <Button
         title="Registrar esta viagem"
-        badge="Em breve"
-        variant="outline"
         icon="receipt"
-        disabled
+        onPress={() =>
+          router.push({
+            pathname: '/viagem/nova',
+            params: buildRegisterTripParams(rota, partidaMinutos),
+          })
+        }
       />
 
       <ThemedText type="small" themeColor="textSecondary" style={styles.footer}>

@@ -206,6 +206,28 @@ function parseNonNegative(text: string | undefined): number | null {
   return Number.isFinite(value) && value >= 0 ? value : null;
 }
 
+/** Parâmetros do modal "Registrar viagem": a rota comparada e o horário de partida usado. */
+export type RegisterTripParams = ComparisonParams & { partida: string };
+
+export function buildRegisterTripParams(
+  route: ComparisonRoute,
+  partidaMinutos: number
+): RegisterTripParams {
+  return { ...buildComparisonParams(route), partida: String(Math.round(partidaMinutos)) };
+}
+
+/** Lê os parâmetros do registro: a rota e a partida (minutos do dia), ou `null` se inválidos. */
+export function parseRegisterTripParams(
+  params: Partial<Record<keyof RegisterTripParams, string>>
+): { rota: ComparisonRoute; partidaMinutos: number } | null {
+  const rota = parseComparisonParams(params);
+  const partidaMinutos = parseNonNegative(params.partida);
+  if (!rota || partidaMinutos === null || !Number.isInteger(partidaMinutos) || partidaMinutos >= 1440) {
+    return null;
+  }
+  return { rota, partidaMinutos };
+}
+
 /** Lê a rota dos parâmetros da aba Comparar, ou `null` se não houver rota (ou for inválida). */
 export function parseComparisonParams(
   params: Partial<Record<keyof ComparisonParams, string>>

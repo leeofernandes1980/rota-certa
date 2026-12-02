@@ -18,6 +18,8 @@ export const Colors = {
     primary: '#0E7C66',
     /** Fundo suave da cor principal (ex.: indicador da aba selecionada). */
     primarySoft: '#D3EEE7',
+    /** Cor principal translúcida, para preencher sobre outras cores (ex.: barra parcial). */
+    primaryFaint: 'rgba(14, 124, 102, 0.3)',
     /** Mensagens de erro e ações destrutivas. */
     danger: '#B3261E',
     /**
@@ -37,6 +39,7 @@ export const Colors = {
     /** Verde-petróleo clareado para manter contraste sobre fundo escuro. */
     primary: '#34C3A0',
     primarySoft: '#0F3A31',
+    primaryFaint: 'rgba(52, 195, 160, 0.3)',
     danger: '#F2B8B5',
     /** Contraste 3,4:1 com `backgroundElement` no tema escuro. */
     trackInactive: '#70757E',

@@ -2,11 +2,13 @@ import type { Place } from '@/lib/places';
 import {
   availableEndpoint,
   buildComparisonParams,
+  buildRegisterTripParams,
   buildRouteParams,
   describeEndpoint,
   getDefaultOrigin,
   isSameEndpoint,
   parseComparisonParams,
+  parseRegisterTripParams,
   parseRouteTarget,
   routeTargetName,
   type Endpoint,
@@ -205,6 +207,29 @@ describe('buildComparisonParams / parseComparisonParams', () => {
     expect(
       parseComparisonParams({ origemNome: ' ', distancia: '100', duracao: '60' })
     ).toMatchObject({ origemNome: 'Origem', destinoNome: 'Destino' });
+  });
+});
+
+describe('buildRegisterTripParams / parseRegisterTripParams', () => {
+  const rota = {
+    origemNome: 'Casa',
+    destinoNome: 'Arena da Amazônia',
+    distanciaMetros: 9_800,
+    duracaoSegundos: 900,
+  };
+
+  test('ida e volta com o horário de partida', () => {
+    const params = buildRegisterTripParams(rota, 18 * 60);
+    expect(params.partida).toBe('1080');
+    expect(parseRegisterTripParams(params)).toEqual({ rota, partidaMinutos: 1080 });
+  });
+
+  test.each(['', '1440', '-5', '7.5', 'abc'])('partida inválida %p', (partida) => {
+    expect(parseRegisterTripParams({ ...buildComparisonParams(rota), partida })).toBeNull();
+  });
+
+  test('sem rota não há registro', () => {
+    expect(parseRegisterTripParams({ partida: '600' })).toBeNull();
   });
 });
 
