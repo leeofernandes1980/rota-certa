@@ -102,7 +102,9 @@ function NovaViagem({ rota, partidaMinutos }: { rota: ComparisonRoute; partidaMi
     router.back();
     showToast({
       message: 'Viagem registrada.',
-      action: { label: 'Ver histórico', onPress: () => router.navigate('/historico') },
+      // `dismissTo` volta para as abas existentes (fechando o modal, se ainda estiver na pilha).
+      // Com `navigate`, o Stack empilharia uma nova cópia das abas acima do modal.
+      action: { label: 'Ver histórico', onPress: () => router.dismissTo('/historico') },
     });
     return null;
   }
