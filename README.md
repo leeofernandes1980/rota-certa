@@ -12,16 +12,39 @@ mas o app funciona em qualquer cidade.
 - **Rota no mapa**: escolha a origem (sua localização ou um local salvo) e o destino (um
   local salvo ou um endereço buscado) e veja o caminho de carro no mapa, com distância e tempo
   estimado.
+- **Comparar opções**: custo e tempo porta a porta de carro próprio, ônibus, carro por app e
+  moto por app para a rota escolhida, considerando o horário de partida (pico ou fora do pico).
+  - Selos "Mais barato", "Mais rápido" e "Melhor equilíbrio", com um controle
+    Economia ↔ Rapidez que define o que pesa mais para você.
+  - Faixa de preço nos apps, por causa da tarifa dinâmica.
+  - Gráfico de custo por viagem e projeção mensal (ida e volta, dias por mês), com quanto você
+    economiza em relação à opção mais cara.
 - **Locais salvos**: casa, trabalho e outros endereços frequentes, cadastrados pela busca de
   endereço ou pela localização atual. Tocar num local oferece "Ir para cá" e "Editar".
 - **Ajustes**: dados do carro (motor, consumo, preço do combustível ou da energia,
-  estacionamento), tarifa e espera do ônibus e preços dos apps de corrida de carro e de moto.
-  Tudo fica salvo no aparelho.
-- Interface em português, com modo claro e escuro.
+  estacionamento), ônibus (tarifa, espera e caminhada), apps de corrida de carro e de moto
+  (preços e espera pelo motorista) e trânsito (fatores e horários de pico). Tudo fica salvo no
+  aparelho.
+- Interface em português, com modo claro e escuro e suporte a fontes grandes de acessibilidade.
 
 **Em desenvolvimento**
-- Comparação de custo e tempo entre carro próprio, ônibus, carro por app e moto por app.
-- Histórico de deslocamentos e gasto mensal com transporte.
+- Registro das viagens feitas, histórico e gasto mensal real com transporte.
+
+## Como as estimativas são calculadas
+
+O comparador parte da rota de carro (distância e tempo sem trânsito) e dos seus Ajustes. Os
+valores são **estimativas**, não preços nem horários reais:
+
+- O tempo sem trânsito é multiplicado por um fator do horário (pico ou fora do pico).
+- Ônibus: sem dados de linhas, o trajeto leva 1,5× o tempo do carro com trânsito (paradas),
+  mais caminhada e espera no ponto; custa uma tarifa.
+- Moto por app: sofre só 40% do atraso causado pelo trânsito.
+- Apps: bandeirada + km + minutos, com corrida mínima, mostrados como faixa de −10% a +25%.
+- Carro próprio: só combustível (ou energia) e estacionamento; não inclui IPVA, seguro,
+  manutenção e depreciação.
+
+Todas as premissas estão em `src/lib/comparador.ts` e no [PROJETO.md](PROJETO.md), e os
+fatores e tempos podem ser ajustados no app.
 
 ## Tecnologias
 
@@ -29,6 +52,8 @@ mas o app funciona em qualquer cidade.
 - [Expo Router](https://docs.expo.dev/router/introduction/): navegação por arquivos em `src/app`
 - expo-sqlite (locais salvos) e expo-sqlite/kv-store (ajustes)
 - react-native-maps (mapa) e expo-location (localização)
+- `@react-native-community/slider` e `@react-native-community/datetimepicker` (controles da
+  comparação)
 - Jest com jest-expo para os testes; GitHub Actions para a integração contínua
 
 ## Como rodar
@@ -67,7 +92,7 @@ src/
   constants/    tema (cores claras e escuras) e dados do app
   db/           banco SQLite: migrações e repositórios
   hooks/        hooks de React
-  lib/          regras de negócio puras e testadas (rotas, endereços, ajustes...)
+  lib/          regras de negócio puras e testadas (rotas, comparador, ajustes...)
 ```
 
 ## Serviços externos
@@ -76,9 +101,9 @@ O app usa APIs públicas e gratuitas, sem chave:
 
 - **[Nominatim](https://nominatim.org)** (OpenStreetMap): busca de endereços.
 - **[OSRM](https://project-osrm.org)**: cálculo de rotas de carro. O servidor público é de
-  demonstração, sem garantia de disponibilidade e sem dados de trânsito, por isso o tempo
-  mostrado não considera o trânsito. Em produção, o provedor de rotas pode ser trocado (veja
-  `src/lib/routing.ts`).
+  demonstração, sem garantia de disponibilidade e sem dados de trânsito: o tempo da rota é de
+  via livre, e o trânsito entra no comparador só como fator estimado por horário. Em produção,
+  o provedor de rotas pode ser trocado (veja `src/lib/routing.ts`).
 
 Para respeitar as políticas de uso, o app faz no máximo uma requisição por segundo a cada
 serviço, identifica-se no User-Agent e guarda os resultados em cache.
