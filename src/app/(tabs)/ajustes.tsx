@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ActivityIndicator, Alert, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
+import { DemoDataSection } from '@/components/demo-data-section';
 import { NumberField } from '@/components/number-field';
 import { Screen } from '@/components/screen';
 import { SectionCard } from '@/components/section-card';
@@ -237,6 +238,8 @@ export default function AjustesScreen() {
       <ThemedText type="small" themeColor="textSecondary" style={styles.footer}>
         Os valores de app de corrida e de trânsito são estimativas; ajuste conforme sua cidade.
       </ThemedText>
+
+      {__DEV__ ? <DemoDataSection /> : null}
     </Screen>
   );
 }
