@@ -69,6 +69,7 @@ function RootStack() {
   return (
     <Stack>
       <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'Início' }} />
+      <Stack.Screen name="rota" options={{ title: 'Rota' }} />
       <Stack.Screen name="local/novo" options={{ ...modalOptions, title: 'Novo local' }} />
       <Stack.Screen name="local/[id]" options={{ ...modalOptions, title: 'Editar local' }} />
     </Stack>

@@ -21,7 +21,7 @@ export function PlaceListItem({ place, onPress, divider = false }: PlaceListItem
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={`${place.nome}, ${place.endereco}`}
-      accessibilityHint="Abre o local para editar"
+      accessibilityHint="Mostra as opções: ir para cá ou editar"
       onPress={onPress}
       style={({ pressed }) => [
         styles.row,

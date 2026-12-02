@@ -1,0 +1,165 @@
+import type { Place } from '@/lib/places';
+import {
+  availableEndpoint,
+  buildRouteParams,
+  describeEndpoint,
+  getDefaultOrigin,
+  isSameEndpoint,
+  parseRouteTarget,
+  routeTargetName,
+  type Endpoint,
+} from '@/lib/route-endpoints';
+
+function place(id: number, overrides: Partial<Place> = {}): Place {
+  return {
+    id,
+    nome: `Local ${id}`,
+    tipo: 'outro',
+    endereco: `Rua ${id} - Centro, Manaus - AM`,
+    latitude: -3.1 - id / 100,
+    longitude: -60 - id / 100,
+    criadoEm: '2026-01-01T00:00:00.000Z',
+    atualizadoEm: '2026-01-01T00:00:00.000Z',
+    ...overrides,
+  };
+}
+
+const CASA = place(1, { nome: 'Casa', tipo: 'casa', latitude: -3.08, longitude: -60.01 });
+const ACADEMIA = place(2, { nome: 'Academia' });
+const PLACES = [CASA, ACADEMIA];
+
+const ATUAL: Endpoint = { tipo: 'atual' };
+const TEATRO: Endpoint = {
+  tipo: 'endereco',
+  nome: 'Teatro Amazonas',
+  endereco: 'Rua 10 de Julho - Centro, Manaus - AM',
+  latitude: -3.13021,
+  longitude: -60.02346,
+};
+
+describe('describeEndpoint', () => {
+  test('"Minha localização" não tem endereço nem coordenadas antes de localizar', () => {
+    expect(describeEndpoint(ATUAL, PLACES)).toEqual({
+      nome: 'Minha localização',
+      endereco: null,
+      coordenadas: null,
+      localTipo: null,
+    });
+  });
+
+  test('local salvo usa os dados atuais do local', () => {
+    expect(describeEndpoint({ tipo: 'local', localId: 1 }, PLACES)).toEqual({
+      nome: 'Casa',
+      endereco: CASA.endereco,
+      coordenadas: { latitude: -3.08, longitude: -60.01 },
+      localTipo: 'casa',
+    });
+  });
+
+  test('local excluído vira null', () => {
+    expect(describeEndpoint({ tipo: 'local', localId: 99 }, PLACES)).toBeNull();
+  });
+
+  test('endereço buscado', () => {
+    expect(describeEndpoint(TEATRO, PLACES)).toMatchObject({
+      nome: 'Teatro Amazonas',
+      coordenadas: { latitude: -3.13021, longitude: -60.02346 },
+      localTipo: null,
+    });
+  });
+});
+
+describe('availableEndpoint', () => {
+  test('mantém pontos que existem e descarta local excluído', () => {
+    expect(availableEndpoint(ATUAL, PLACES)).toBe(ATUAL);
+    expect(availableEndpoint({ tipo: 'local', localId: 2 }, PLACES)).toEqual({
+      tipo: 'local',
+      localId: 2,
+    });
+    expect(availableEndpoint({ tipo: 'local', localId: 99 }, PLACES)).toBeNull();
+    expect(availableEndpoint(null, PLACES)).toBeNull();
+  });
+});
+
+describe('getDefaultOrigin', () => {
+  test('com localização permitida (ou ainda não perguntada), é a localização atual', () => {
+    expect(getDefaultOrigin(PLACES, false)).toEqual({ tipo: 'atual' });
+    expect(getDefaultOrigin([], false)).toEqual({ tipo: 'atual' });
+  });
+
+  test('com localização negada, é o primeiro local salvo', () => {
+    expect(getDefaultOrigin(PLACES, true)).toEqual({ tipo: 'local', localId: 1 });
+  });
+
+  test('com localização negada e sem locais, não há origem', () => {
+    expect(getDefaultOrigin([], true)).toBeNull();
+  });
+});
+
+describe('isSameEndpoint', () => {
+  test('"Minha localização" só é igual a ela mesma', () => {
+    expect(isSameEndpoint(ATUAL, { tipo: 'atual' }, PLACES)).toBe(true);
+    expect(isSameEndpoint(ATUAL, { tipo: 'local', localId: 1 }, PLACES)).toBe(false);
+    expect(isSameEndpoint(TEATRO, ATUAL, PLACES)).toBe(false);
+  });
+
+  test('mesmo local salvo', () => {
+    expect(isSameEndpoint({ tipo: 'local', localId: 1 }, { tipo: 'local', localId: 1 }, PLACES)).toBe(
+      true
+    );
+    expect(isSameEndpoint({ tipo: 'local', localId: 1 }, { tipo: 'local', localId: 2 }, PLACES)).toBe(
+      false
+    );
+  });
+
+  test('endereço buscado nas mesmas coordenadas de um local salvo', () => {
+    const casaBuscada: Endpoint = { ...TEATRO, latitude: -3.080001, longitude: -60.010002 };
+    expect(isSameEndpoint(casaBuscada, { tipo: 'local', localId: 1 }, PLACES)).toBe(true);
+    expect(isSameEndpoint(TEATRO, { tipo: 'local', localId: 1 }, PLACES)).toBe(false);
+  });
+});
+
+describe('buildRouteParams / parseRouteTarget', () => {
+  test('monta os parâmetros com "atual" ou "latitude,longitude"', () => {
+    expect(buildRouteParams(ATUAL, { tipo: 'local', localId: 1 }, PLACES)).toEqual({
+      origem: 'atual',
+      origemNome: 'Minha localização',
+      destino: '-3.08,-60.01',
+      destinoNome: 'Casa',
+    });
+  });
+
+  test('ponto que não existe mais impede montar a rota', () => {
+    expect(buildRouteParams(ATUAL, { tipo: 'local', localId: 99 }, PLACES)).toBeNull();
+  });
+
+  test('ida e volta: os parâmetros lidos voltam aos mesmos pontos', () => {
+    const params = buildRouteParams(TEATRO, ATUAL, PLACES);
+    expect(params).not.toBeNull();
+    if (!params) return;
+
+    expect(parseRouteTarget(params.origem, params.origemNome)).toEqual({
+      tipo: 'ponto',
+      nome: 'Teatro Amazonas',
+      latitude: -3.13021,
+      longitude: -60.02346,
+    });
+    expect(parseRouteTarget(params.destino, params.destinoNome)).toEqual({ tipo: 'atual' });
+  });
+
+  test('sem nome, usa as coordenadas como nome', () => {
+    expect(parseRouteTarget('-3.1,-60', '  ')).toMatchObject({ nome: '-3.10000, -60.00000' });
+  });
+
+  test.each([undefined, '', 'abc', '-3.1', '-3.1,', ',-60', '1,2,3', '95,-60', '-3,190'])(
+    'valor inválido %p vira null',
+    (value) => {
+      expect(parseRouteTarget(value, 'X')).toBeNull();
+    }
+  );
+
+  test('routeTargetName', () => {
+    expect(routeTargetName({ tipo: 'atual' })).toBe('Minha localização');
+    expect(routeTargetName({ tipo: 'ponto', nome: 'Casa', latitude: 0, longitude: 0 })).toBe('Casa');
+  });
+});

@@ -1,6 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
+import { FirstLineAligned } from '@/components/first-line-aligned';
 import { Icon, type IconName } from '@/components/icon';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -24,7 +25,11 @@ export function Notice({ message, icon, action }: NoticeProps) {
       accessibilityLiveRegion="polite"
       style={[styles.container, { borderColor: theme.danger }]}>
       <View style={styles.row}>
-        {icon ? <Icon name={icon} color={theme.danger} size={20} /> : null}
+        {icon ? (
+          <FirstLineAligned>
+            <Icon name={icon} color={theme.danger} size={20} />
+          </FirstLineAligned>
+        ) : null}
         <ThemedText type="small" style={styles.message}>
           {message}
         </ThemedText>

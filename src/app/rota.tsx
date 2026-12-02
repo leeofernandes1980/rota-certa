@@ -1,0 +1,79 @@
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useMemo } from 'react';
+import { StyleSheet, View } from 'react-native';
+
+import { Button } from '@/components/button';
+import { EmptyState } from '@/components/empty-state';
+import { RouteMap } from '@/components/route-map';
+import { ROUTE_SUMMARY_OVERLAP, RouteSummary } from '@/components/route-summary';
+import { Screen } from '@/components/screen';
+import { useRoute } from '@/hooks/use-route';
+import { useTheme } from '@/hooks/use-theme';
+import { parseRouteTarget, routeTargetName, type RouteTarget } from '@/lib/route-endpoints';
+
+type RotaParams = {
+  origem?: string;
+  origemNome?: string;
+  destino?: string;
+  destinoNome?: string;
+};
+
+export default function RotaScreen() {
+  const router = useRouter();
+  const params = useLocalSearchParams<RotaParams>();
+  const origem = useMemo(
+    () => parseRouteTarget(params.origem, params.origemNome),
+    [params.origem, params.origemNome]
+  );
+  const destino = useMemo(
+    () => parseRouteTarget(params.destino, params.destinoNome),
+    [params.destino, params.destinoNome]
+  );
+
+  if (!origem || !destino) {
+    return (
+      <Screen variant="stack">
+        <EmptyState
+          icon="map"
+          title="Rota indisponível"
+          description="Não foi possível abrir esta rota. Volte e escolha a origem e o destino de novo.">
+          <Button title="Voltar" variant="outline" onPress={() => router.back()} />
+        </EmptyState>
+      </Screen>
+    );
+  }
+
+  return <RouteView origem={origem} destino={destino} />;
+}
+
+function RouteView({ origem, destino }: { origem: RouteTarget; destino: RouteTarget }) {
+  const theme = useTheme();
+  const route = useRoute(origem, destino);
+  const origemNome = routeTargetName(origem);
+  const destinoNome = routeTargetName(destino);
+
+  return (
+    <View style={[styles.container, { backgroundColor: theme.background }]}>
+      <RouteMap
+        origem={route.origem}
+        destino={route.destino}
+        origemNome={origemNome}
+        destinoNome={destinoNome}
+        coordenadas={route.status === 'ready' ? route.rota.coordenadas : null}
+        bottomInset={ROUTE_SUMMARY_OVERLAP}
+      />
+      <RouteSummary
+        origemNome={origemNome}
+        destinoNome={destinoNome}
+        state={route}
+        onRetry={route.retry}
+      />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+  },
+});

@@ -10,9 +10,29 @@ Também registrar os deslocamentos e mostrar quanto ele gasta com transporte por
 ## Stack
 - Expo SDK 58 + React Native + TypeScript (strict) + Expo Router (rotas em src/app)
 - Testes no Expo Go (não usar libs que exijam development build sem avisar antes)
+- Plataformas-alvo: Android e iOS. Web não é suportada (expo-sqlite exige wasm e o mapa usa
+  react-native-maps); não corrigir o bundle web sem pedido explícito.
 - Persistência: expo-sqlite (dados) e expo-sqlite/kv-store (configurações)
 - Mapa: react-native-maps | Localização: expo-location
 - Geocodificação: Nominatim (OpenStreetMap) | Rotas: OSRM — APIs gratuitas, sem chave
+
+## Serviços externos
+As APIs gratuitas são chamadas com as mesmas proteções (src/lib/http.ts): User-Agent do app,
+no máximo 1 requisição por segundo por serviço, tempo máximo de espera, cache em memória e
+erros com mensagem em português.
+
+- **Busca de endereço** (src/lib/geocoding.ts): Nominatim, só quando o usuário toca em "Buscar".
+- **Rotas** (src/lib/routing.ts): servidor público do OSRM (router.project-osrm.org).
+  - É um servidor de **demonstração**: sem garantia de disponibilidade, sem SLA e **sem dados de
+    trânsito** (o tempo é de via livre; o app avisa "Tempo sem considerar o trânsito").
+  - Serve ao portfólio. Em produção, troca-se o provedor: as telas só conhecem a interface
+    `RouteProvider`, então basta implementar outra (OpenRouteService, Mapbox, OSRM próprio) e
+    trocar `routeProvider` no fim de src/lib/routing.ts.
+  - Política de uso: https://github.com/Project-OSRM/osrm-backend/wiki/Demo-server
+- **Mapa**: react-native-maps, incluído no Expo Go (Google Maps no Android, Apple Maps no iOS),
+  sem chave para testar. Para publicar nas lojas com Google Maps, é preciso uma chave de API no
+  plugin `react-native-maps` do app.json (veja a doc do SDK 58: sdk/map-view).
+- Atribuição obrigatória: "© colaboradores do OpenStreetMap" onde aparecem endereços ou rotas.
 
 ## Regras de código
 - Siga o AGENTS.md e consulte a documentação versionada do Expo antes de usar qualquer API

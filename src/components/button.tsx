@@ -1,4 +1,4 @@
-import { ActivityIndicator, Pressable, StyleSheet, type PressableProps } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, View, type PressableProps } from 'react-native';
 
 import { Icon, type IconName } from '@/components/icon';
 import { ThemedText } from '@/components/themed-text';
@@ -15,6 +15,8 @@ export type ButtonProps = Omit<PressableProps, 'children' | 'style'> & {
   icon?: IconName;
   /** Mostra um indicador de carregamento e desabilita o botão. */
   loading?: boolean;
+  /** Selo curto ao lado do título (ex.: "Em breve"). */
+  badge?: string;
 };
 
 export function Button({
@@ -22,6 +24,7 @@ export function Button({
   variant = 'primary',
   icon,
   loading = false,
+  badge,
   disabled,
   ...rest
 }: ButtonProps) {
@@ -34,7 +37,7 @@ export function Button({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={title}
+      accessibilityLabel={badge ? `${title}, ${badge}` : title}
       accessibilityState={{ disabled: inactive, busy: loading }}
       disabled={inactive}
       style={({ pressed }) => [
@@ -52,6 +55,14 @@ export function Button({
       <ThemedText type="smallBold" style={[styles.title, { color: contentColor }]}>
         {title}
       </ThemedText>
+      {badge ? (
+        <View
+          style={[styles.badge, { backgroundColor: filled ? theme.background : theme.primarySoft }]}>
+          <ThemedText type="smallBold" style={[styles.badgeText, { color: accent }]}>
+            {badge}
+          </ThemedText>
+        </View>
+      ) : null}
     </Pressable>
   );
 }
@@ -75,5 +86,14 @@ const styles = StyleSheet.create({
   },
   dimmed: {
     opacity: 0.6,
+  },
+  badge: {
+    borderRadius: 999,
+    paddingHorizontal: Spacing.two,
+    paddingVertical: Spacing.half,
+  },
+  badgeText: {
+    fontSize: 12,
+    lineHeight: 16,
   },
 });

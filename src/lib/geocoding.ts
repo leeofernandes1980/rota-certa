@@ -15,6 +15,13 @@ import {
   type Coordinates,
   type NominatimAddress,
 } from '@/lib/address';
+import {
+  createMemoryCache,
+  createRateLimiter,
+  defaultFetch,
+  fetchWithTimeout,
+  type RequestOptions,
+} from '@/lib/http';
 
 export const NOMINATIM_SEARCH_URL = 'https://nominatim.openstreetmap.org/search';
 export const MIN_QUERY_LENGTH = 3;
@@ -158,43 +165,16 @@ export function parseSearchResponse(json: unknown): AddressSearchResult[] {
   return results;
 }
 
-export type GeocoderOptions = {
-  fetch?: (url: string, init: RequestInit) => Promise<Response>;
-  now?: () => number;
-  sleep?: (ms: number) => Promise<void>;
-  userAgent?: string;
-  /** Tempo máximo de espera pela resposta (padrão: 10 s). */
-  timeoutMs?: number;
-};
-
-const defaultSleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+/** Opções do buscador (o tempo máximo de espera padrão é 10 s). */
+export type GeocoderOptions = RequestOptions;
 
 /** Cria um buscador com fila de 1 requisição por segundo e cache em memória. */
 export function createGeocoder(options: GeocoderOptions = {}) {
-  const doFetch = options.fetch ?? ((url: string, init: RequestInit) => fetch(url, init));
-  const now = options.now ?? Date.now;
-  const sleep = options.sleep ?? defaultSleep;
+  const doFetch = options.fetch ?? defaultFetch;
   const userAgent = options.userAgent ?? USER_AGENT;
   const timeoutMs = options.timeoutMs ?? TIMEOUT_MS;
-
-  const cache = new Map<string, AddressSearchResult[]>();
-  let nextSlot = 0;
-
-  /** Reserva o próximo horário livre (1 por segundo), mesmo com buscas simultâneas. */
-  async function waitForTurn() {
-    const current = now();
-    const start = Math.max(current, nextSlot);
-    nextSlot = start + MIN_INTERVAL_MS;
-    if (start > current) await sleep(start - current);
-  }
-
-  function remember(url: string, results: AddressSearchResult[]) {
-    if (cache.size >= CACHE_LIMIT) {
-      const oldest = cache.keys().next().value;
-      if (oldest !== undefined) cache.delete(oldest);
-    }
-    cache.set(url, results);
-  }
+  const waitForTurn = createRateLimiter(MIN_INTERVAL_MS, options.now, options.sleep);
+  const cache = createMemoryCache<AddressSearchResult[]>(CACHE_LIMIT);
 
   async function search(query: string, near?: Coordinates | null): Promise<AddressSearchResult[]> {
     const text = query.replace(/\s+/g, ' ').trim();
@@ -206,19 +186,14 @@ export function createGeocoder(options: GeocoderOptions = {}) {
 
     await waitForTurn();
 
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeoutMs);
-    let response: Response;
-    try {
-      response = await doFetch(url, {
-        headers: { 'User-Agent': userAgent, Accept: 'application/json' },
-        signal: controller.signal,
-      });
-    } catch {
-      throw new GeocodingError(controller.signal.aborted ? 'timeout' : 'offline');
-    } finally {
-      clearTimeout(timer);
-    }
+    const outcome = await fetchWithTimeout(
+      doFetch,
+      url,
+      { headers: { 'User-Agent': userAgent, Accept: 'application/json' } },
+      timeoutMs
+    );
+    if (!outcome.ok) throw new GeocodingError(outcome.reason);
+    const { response } = outcome;
 
     if (response.status === 429) throw new GeocodingError('rate-limited');
     if (!response.ok) throw new GeocodingError('server');
@@ -231,7 +206,7 @@ export function createGeocoder(options: GeocoderOptions = {}) {
     }
 
     const results = parseSearchResponse(json);
-    remember(url, results);
+    cache.set(url, results);
     return results;
   }
 
