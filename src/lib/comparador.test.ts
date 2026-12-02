@@ -1,0 +1,349 @@
+import {
+  calcularOpcoes,
+  classificarOpcoes,
+  compararModos,
+  custoCarro,
+  custoCorrida,
+  duracaoMoto,
+  economiaMensal,
+  fatorTransito,
+  fraseEconomia,
+  isHorarioDePico,
+  minutosDoDia,
+  OBSERVACAO_ONIBUS,
+  projetarMes,
+  type EntradaComparacao,
+  type Modo,
+  type OpcaoTransporte,
+} from '@/lib/comparador';
+import { DEFAULT_SETTINGS, mergeSettings, type Settings } from '@/lib/settings';
+
+/** Minutos desde a meia-noite a partir de "HH:MM". */
+function hora(texto: string): number {
+  const [h, m] = texto.split(':').map(Number);
+  return h * 60 + m;
+}
+
+/** Rota de referência: 10 km e 20 min sem trânsito, com os ajustes padrão. */
+function entrada(partida: string, ajustes: Settings = DEFAULT_SETTINGS): EntradaComparacao {
+  return {
+    distanciaMetros: 10_000,
+    duracaoBaseSegundos: 1_200,
+    partidaMinutos: hora(partida),
+    ajustes,
+  };
+}
+
+function porModo<T extends { modo: Modo }>(lista: readonly T[]): Record<Modo, T> {
+  const buscar = (modo: Modo): T => {
+    const item = lista.find((candidato) => candidato.modo === modo);
+    if (!item) throw new Error(`Faltou o modo ${modo}`);
+    return item;
+  };
+  return { carro: buscar('carro'), onibus: buscar('onibus'), app: buscar('app'), moto: buscar('moto') };
+}
+
+/** Opção mínima para testar a classificação isoladamente. */
+function opcao(modo: Modo, custo: number, minutos: number): OpcaoTransporte {
+  return {
+    modo,
+    custo,
+    custoMinimo: custo,
+    custoMaximo: custo,
+    tempoSegundos: minutos * 60,
+    observacao: null,
+  };
+}
+
+describe('trânsito', () => {
+  test.each([
+    ['06:29', false],
+    ['06:30', true],
+    ['07:30', true],
+    ['08:29', true],
+    ['08:30', false],
+    ['12:00', false],
+    ['16:59', false],
+    ['17:00', true],
+    ['19:29', true],
+    ['19:30', false],
+    ['00:00', false],
+  ])('%s está no pico? %p', (horario, pico) => {
+    expect(isHorarioDePico(hora(horario), DEFAULT_SETTINGS.traffic)).toBe(pico);
+  });
+
+  test('fatorTransito usa o fator do pico ou o de fora do pico', () => {
+    expect(fatorTransito(hora('06:29'), DEFAULT_SETTINGS)).toBe(1.15);
+    expect(fatorTransito(hora('06:30'), DEFAULT_SETTINGS)).toBe(1.6);
+    expect(fatorTransito(hora('08:30'), DEFAULT_SETTINGS)).toBe(1.15);
+  });
+
+  test('segue os horários e fatores dos ajustes', () => {
+    const ajustes = mergeSettings(DEFAULT_SETTINGS, {
+      traffic: { peakFactor: 2, offPeakFactor: 1, morningPeakStart: '05:00' },
+    });
+    expect(fatorTransito(hora('05:00'), ajustes)).toBe(2);
+    expect(fatorTransito(hora('12:00'), ajustes)).toBe(1);
+  });
+
+  test('horário fora de 0–1439 dá a volta no dia', () => {
+    expect(isHorarioDePico(hora('07:00') + 24 * 60, DEFAULT_SETTINGS.traffic)).toBe(true);
+    expect(isHorarioDePico(-1, DEFAULT_SETTINGS.traffic)).toBe(false); // 23:59
+  });
+
+  test('minutosDoDia', () => {
+    expect(minutosDoDia(new Date(2026, 11, 2, 7, 45))).toBe(465);
+  });
+});
+
+describe('fórmulas de cada modo', () => {
+  test('carro a combustível: km ÷ consumo × preço + estacionamento', () => {
+    const carro = { ...DEFAULT_SETTINGS.car, fuelConsumption: 12, fuelPrice: 6, parkingPerTrip: 8 };
+    expect(custoCarro(18, carro)).toBeCloseTo(18 / 12 * 6 + 8);
+  });
+
+  test('carro elétrico: km ÷ km/kWh × R$/kWh + estacionamento', () => {
+    const carro = { ...DEFAULT_SETTINGS.car, engine: 'eletrico' as const, parkingPerTrip: 8 };
+    // 10 km ÷ 6 km/kWh × R$ 0,95 + R$ 8
+    expect(custoCarro(10, carro)).toBeCloseTo(10 / 6 * 0.95 + 8);
+  });
+
+  test('corrida: bandeirada + km + minutos', () => {
+    expect(custoCorrida(10, 23, DEFAULT_SETTINGS.rideCar)).toBeCloseTo(2.5 + 14 + 5.75);
+  });
+
+  test('corrida mínima', () => {
+    // 2,50 + 1 km × 1,40 + 2 min × 0,25 = 4,40 < mínima de 7,00
+    expect(custoCorrida(1, 2, DEFAULT_SETTINGS.rideCar)).toBe(7);
+  });
+
+  test('moto sofre só 40% do atraso do trânsito', () => {
+    expect(duracaoMoto(1_200, 1.6)).toBeCloseTo(1_200 * 1.24);
+    expect(duracaoMoto(1_200, 1)).toBe(1_200);
+  });
+});
+
+describe('calcularOpcoes', () => {
+  test('fora do pico (12:00, fator 1,15)', () => {
+    const opcoes = porModo(calcularOpcoes(entrada('12:00')));
+
+    // Carro: 10 km ÷ 10 km/l × R$ 6,50; 20 min × 1,15 + 5 min para estacionar
+    expect(opcoes.carro.custo).toBeCloseTo(6.5);
+    expect(opcoes.carro.custoMinimo).toBe(opcoes.carro.custo);
+    expect(opcoes.carro.custoMaximo).toBe(opcoes.carro.custo);
+    expect(opcoes.carro.tempoSegundos).toBeCloseTo(1_380 + 300);
+    expect(opcoes.carro.observacao).toBeNull();
+
+    // Ônibus: 1 tarifa; 10 min de caminhada + 15 de espera + 20 min × 1,15 × 1,5
+    expect(opcoes.onibus.custo).toBe(5);
+    expect(opcoes.onibus.tempoSegundos).toBeCloseTo(1_500 + 2_070);
+    expect(opcoes.onibus.observacao).toBe(OBSERVACAO_ONIBUS);
+
+    // App: 2,50 + 10 × 1,40 + 23 min × 0,25; faixa −10% / +25%; 5 min de espera
+    expect(opcoes.app.custo).toBeCloseTo(22.25);
+    expect(opcoes.app.custoMinimo).toBeCloseTo(22.25 * 0.9);
+    expect(opcoes.app.custoMaximo).toBeCloseTo(22.25 * 1.25);
+    expect(opcoes.app.tempoSegundos).toBeCloseTo(300 + 1_380);
+
+    // Moto: 20 min × (1 + 0,15 × 0,4) = 21,2 min; 2 + 10 × 1 + 21,2 × 0,15
+    expect(opcoes.moto.custo).toBeCloseTo(15.18);
+    expect(opcoes.moto.tempoSegundos).toBeCloseTo(300 + 1_272);
+  });
+
+  test('no pico (07:30, fator 1,6)', () => {
+    const opcoes = porModo(calcularOpcoes(entrada('07:30')));
+
+    expect(opcoes.carro.custo).toBeCloseTo(6.5); // o custo do carro não depende do trânsito
+    expect(opcoes.carro.tempoSegundos).toBeCloseTo(1_920 + 300);
+    expect(opcoes.onibus.tempoSegundos).toBeCloseTo(1_500 + 2_880);
+    expect(opcoes.app.custo).toBeCloseTo(2.5 + 14 + 32 * 0.25);
+    expect(opcoes.app.tempoSegundos).toBeCloseTo(300 + 1_920);
+    // Moto: 20 min × (1 + 0,6 × 0,4) = 24,8 min
+    expect(opcoes.moto.custo).toBeCloseTo(2 + 10 + 24.8 * 0.15);
+    expect(opcoes.moto.tempoSegundos).toBeCloseTo(300 + 1_488);
+  });
+
+  test('pico deixa tudo mais lento que fora do pico, exceto custos fixos', () => {
+    const pico = porModo(calcularOpcoes(entrada('18:00')));
+    const foraDoPico = porModo(calcularOpcoes(entrada('12:00')));
+    for (const modo of ['carro', 'onibus', 'app', 'moto'] as const) {
+      expect(pico[modo].tempoSegundos).toBeGreaterThan(foraDoPico[modo].tempoSegundos);
+    }
+    expect(pico.onibus.custo).toBe(foraDoPico.onibus.custo);
+    expect(pico.app.custo).toBeGreaterThan(foraDoPico.app.custo);
+  });
+
+  test('corrida mínima: a faixa não fica abaixo da mínima', () => {
+    // 1 km em 2 min: os apps cobram a corrida mínima
+    const opcoes = porModo(
+      calcularOpcoes({ ...entrada('12:00'), distanciaMetros: 1_000, duracaoBaseSegundos: 120 })
+    );
+    expect(opcoes.app.custo).toBe(7);
+    expect(opcoes.app.custoMinimo).toBe(7);
+    expect(opcoes.app.custoMaximo).toBeCloseTo(8.75);
+    expect(opcoes.moto.custo).toBe(6);
+    expect(opcoes.moto.custoMinimo).toBe(6);
+    expect(opcoes.moto.custoMaximo).toBeCloseTo(7.5);
+  });
+
+  test('motor elétrico com estacionamento', () => {
+    const ajustes = mergeSettings(DEFAULT_SETTINGS, {
+      car: { engine: 'eletrico', parkingPerTrip: 8 },
+    });
+    const { carro } = porModo(calcularOpcoes(entrada('12:00', ajustes)));
+    expect(carro.custo).toBeCloseTo(10 / 6 * 0.95 + 8);
+    expect(carro.observacao?.replace(/ /g, ' ')).toBe('Inclui R$ 8,00 de estacionamento.');
+  });
+
+  test('usa os tempos de caminhada e espera dos ajustes', () => {
+    const ajustes = mergeSettings(DEFAULT_SETTINGS, {
+      car: { parkingWalkMinutes: 0 },
+      bus: { walkMinutes: 0, waitMinutes: 0 },
+      rideCar: { waitMinutes: 0 },
+      rideMoto: { waitMinutes: 0 },
+      traffic: { offPeakFactor: 1 },
+    });
+    const opcoes = porModo(calcularOpcoes(entrada('12:00', ajustes)));
+    expect(opcoes.carro.tempoSegundos).toBe(1_200);
+    expect(opcoes.onibus.tempoSegundos).toBe(1_800);
+    expect(opcoes.app.tempoSegundos).toBe(1_200);
+    expect(opcoes.moto.tempoSegundos).toBe(1_200);
+  });
+});
+
+describe('classificarOpcoes', () => {
+  test('rota de referência fora do pico, preferência 0,5', () => {
+    // Custos: carro 6,50 | ônibus 5,00 | app 22,25 | moto 15,18
+    // Tempos: carro 28 min | ônibus 60 min | app 28 min | moto 26 min
+    const classificadas = compararModos(entrada('12:00'));
+
+    expect(classificadas.map((o) => o.modo)).toEqual(['carro', 'moto', 'onibus', 'app']);
+    const selos = Object.fromEntries(classificadas.map((o) => [o.modo, o.selos]));
+    expect(selos).toEqual({
+      carro: ['melhor-equilibrio'],
+      moto: ['mais-rapido'],
+      onibus: ['mais-barato'],
+      app: [],
+    });
+  });
+
+  test('preferência 0 = só economia: o melhor equilíbrio é o mais barato', () => {
+    const classificadas = classificarOpcoes(calcularOpcoes(entrada('12:00')), 0);
+    expect(classificadas[0].modo).toBe('onibus');
+    expect(classificadas[0].selos).toEqual(['mais-barato', 'melhor-equilibrio']);
+    expect(classificadas.map((o) => o.modo)).toEqual(['onibus', 'carro', 'moto', 'app']);
+  });
+
+  test('preferência 1 = só rapidez: o melhor equilíbrio é o mais rápido', () => {
+    const classificadas = classificarOpcoes(calcularOpcoes(entrada('12:00')), 1);
+    expect(classificadas[0].modo).toBe('moto');
+    expect(classificadas[0].selos).toEqual(['mais-rapido', 'melhor-equilibrio']);
+    expect(classificadas.at(-1)?.modo).toBe('onibus');
+  });
+
+  test('preferência fora de 0–1 é limitada', () => {
+    const opcoes = calcularOpcoes(entrada('12:00'));
+    expect(classificarOpcoes(opcoes, -3).map((o) => o.modo)).toEqual(
+      classificarOpcoes(opcoes, 0).map((o) => o.modo)
+    );
+    expect(classificarOpcoes(opcoes, 7).map((o) => o.modo)).toEqual(
+      classificarOpcoes(opcoes, 1).map((o) => o.modo)
+    );
+  });
+
+  test('empate no custo (no centavo): os dois são "Mais barato"', () => {
+    const classificadas = classificarOpcoes(
+      [opcao('carro', 5.001, 30), opcao('onibus', 5, 50), opcao('app', 20, 25)],
+      0.5
+    );
+    const baratos = classificadas.filter((o) => o.selos.includes('mais-barato'));
+    expect(baratos.map((o) => o.modo).sort()).toEqual(['carro', 'onibus']);
+  });
+
+  test('empate no tempo (no minuto exibido): os dois são "Mais rápido"', () => {
+    const classificadas = classificarOpcoes(
+      [
+        opcao('carro', 10, 25),
+        { ...opcao('moto', 12, 0), tempoSegundos: 25 * 60 + 20 },
+        opcao('onibus', 5, 60),
+      ],
+      0.5
+    );
+    const rapidos = classificadas.filter((o) => o.selos.includes('mais-rapido'));
+    expect(rapidos.map((o) => o.modo).sort()).toEqual(['carro', 'moto']);
+  });
+
+  test('empate no equilíbrio: os dois recebem o selo e a ordem segue custo, tempo e modo', () => {
+    // Pontuação 0,5 para os dois: um é o mais barato e o mais lento, o outro o contrário.
+    const classificadas = classificarOpcoes(
+      [opcao('app', 20, 10), opcao('onibus', 5, 40)],
+      0.5
+    );
+    expect(classificadas.map((o) => o.selos)).toEqual([
+      ['mais-barato', 'melhor-equilibrio'],
+      ['mais-rapido', 'melhor-equilibrio'],
+    ]);
+    // Desempate pelo menor custo.
+    expect(classificadas.map((o) => o.modo)).toEqual(['onibus', 'app']);
+  });
+
+  test('tudo igual: todos recebem os três selos, na ordem dos modos', () => {
+    const classificadas = classificarOpcoes(
+      [opcao('moto', 8, 20), opcao('carro', 8, 20), opcao('app', 8, 20)],
+      0.5
+    );
+    expect(classificadas.map((o) => o.modo)).toEqual(['carro', 'app', 'moto']);
+    for (const o of classificadas) {
+      expect(o.selos).toEqual(['mais-barato', 'mais-rapido', 'melhor-equilibrio']);
+    }
+  });
+
+  test('lista vazia', () => {
+    expect(classificarOpcoes([], 0.5)).toEqual([]);
+  });
+});
+
+describe('projeção mensal', () => {
+  const opcoes = calcularOpcoes(entrada('12:00'));
+
+  test('ida e volta × dias por mês', () => {
+    const mes = porModo(projetarMes(opcoes, { idaEVolta: true, diasPorMes: 22 }));
+    expect(mes.onibus.custo).toBeCloseTo(5 * 2 * 22);
+    expect(mes.carro.custo).toBeCloseTo(6.5 * 44);
+    expect(mes.app.custo).toBeCloseTo(22.25 * 44);
+    expect(mes.app.custoMinimo).toBeCloseTo(22.25 * 0.9 * 44);
+    expect(mes.app.custoMaximo).toBeCloseTo(22.25 * 1.25 * 44);
+  });
+
+  test('só ida', () => {
+    const mes = porModo(projetarMes(opcoes, { idaEVolta: false, diasPorMes: 20 }));
+    expect(mes.onibus.custo).toBeCloseTo(100);
+  });
+
+  test('economia do mais barato em relação ao mais caro', () => {
+    const economia = economiaMensal(projetarMes(opcoes, { idaEVolta: true, diasPorMes: 22 }));
+    expect(economia).not.toBeNull();
+    if (!economia) return;
+    expect(economia.modo).toBe('onibus');
+    expect(economia.comparadoA).toBe('app');
+    expect(economia.valor).toBeCloseTo(979 - 220);
+    expect(fraseEconomia(economia).replace(/ /g, ' ')).toBe(
+      'Indo de ônibus você economiza R$ 759,00/mês em relação ao carro por app.'
+    );
+  });
+
+  test('frase com moto como base usa "à"', () => {
+    expect(
+      fraseEconomia({ modo: 'carro', comparadoA: 'moto', valor: 10 }).replace(/ /g, ' ')
+    ).toBe('Indo de carro próprio você economiza R$ 10,00/mês em relação à moto por app.');
+  });
+
+  test('sem diferença não há economia', () => {
+    const iguais = projetarMes([opcao('carro', 5, 20), opcao('onibus', 5, 40)], {
+      idaEVolta: true,
+      diasPorMes: 22,
+    });
+    expect(economiaMensal(iguais)).toBeNull();
+    expect(economiaMensal([])).toBeNull();
+  });
+});
