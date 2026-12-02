@@ -23,7 +23,7 @@ export function PlaceShortcut({ tipo, place, onPress }: PlaceShortcutProps) {
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={place ? `${label}: ${place.nome}, ${place.endereco}` : addLabel}
-      accessibilityHint={place ? 'Abre o local para editar' : undefined}
+      accessibilityHint={place ? 'Mostra as opções: ir para cá ou editar' : undefined}
       onPress={onPress}
       style={({ pressed }) => [
         styles.card,

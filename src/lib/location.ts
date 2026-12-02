@@ -46,6 +46,25 @@ export type CurrentLocation = Coordinates & {
   endereco: string;
 };
 
+export type LocationPermission = {
+  status: 'granted' | 'denied' | 'undetermined';
+  /** Se o sistema ainda mostra o pedido de permissão (senão, só pelas configurações). */
+  canAskAgain: boolean;
+};
+
+/** Situação da permissão de localização, sem pedir nada ao usuário. */
+export async function getLocationPermission(): Promise<LocationPermission> {
+  const { granted, status, canAskAgain } = await Location.getForegroundPermissionsAsync();
+  return {
+    status: granted
+      ? 'granted'
+      : status === Location.PermissionStatus.DENIED
+        ? 'denied'
+        : 'undetermined',
+    canAskAgain,
+  };
+}
+
 /** Pede a permissão de localização em primeiro plano, se ainda não foi concedida. */
 export async function requestLocationPermission(): Promise<boolean> {
   const current = await Location.getForegroundPermissionsAsync();

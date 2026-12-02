@@ -1,0 +1,172 @@
+/**
+ * Origem e destino escolhidos na tela inicial e a passagem deles para a tela da rota.
+ * Lógica pura (sem React nem acesso à localização do aparelho).
+ */
+
+import { formatCoordinates, type Coordinates } from '@/lib/address';
+import type { Place, PlaceType } from '@/lib/places';
+
+export const CURRENT_LOCATION_LABEL = 'Minha localização';
+
+/**
+ * Ponto escolhido na tela inicial. Locais salvos guardam só o id, para refletir edições e
+ * exclusões feitas depois da escolha.
+ */
+export type Endpoint =
+  | { tipo: 'atual' }
+  | { tipo: 'local'; localId: number }
+  | { tipo: 'endereco'; nome: string; endereco: string; latitude: number; longitude: number };
+
+export type EndpointInfo = {
+  nome: string;
+  /** Endereço por extenso; `null` em "Minha localização", que só é descoberta na hora. */
+  endereco: string | null;
+  coordenadas: Coordinates | null;
+  /** Tipo do local salvo (para o ícone); `null` se não for um local salvo. */
+  localTipo: PlaceType | null;
+};
+
+/** Dados para exibir o ponto, ou `null` se ele era um local salvo que não existe mais. */
+export function describeEndpoint(endpoint: Endpoint, places: readonly Place[]): EndpointInfo | null {
+  switch (endpoint.tipo) {
+    case 'atual':
+      return { nome: CURRENT_LOCATION_LABEL, endereco: null, coordenadas: null, localTipo: null };
+    case 'local': {
+      const place = places.find((item) => item.id === endpoint.localId);
+      if (!place) return null;
+      return {
+        nome: place.nome,
+        endereco: place.endereco,
+        coordenadas: { latitude: place.latitude, longitude: place.longitude },
+        localTipo: place.tipo,
+      };
+    }
+    case 'endereco':
+      return {
+        nome: endpoint.nome,
+        endereco: endpoint.endereco,
+        coordenadas: { latitude: endpoint.latitude, longitude: endpoint.longitude },
+        localTipo: null,
+      };
+  }
+}
+
+/** O ponto escolhido, se ainda existir; `null` se não houver escolha ou o local foi excluído. */
+export function availableEndpoint(
+  endpoint: Endpoint | null,
+  places: readonly Place[]
+): Endpoint | null {
+  return endpoint && describeEndpoint(endpoint, places) ? endpoint : null;
+}
+
+/**
+ * Origem padrão: a localização atual. Se a permissão de localização foi negada, o primeiro
+ * local salvo (ou nenhum, se não houver locais).
+ */
+export function getDefaultOrigin(places: readonly Place[], locationDenied: boolean): Endpoint | null {
+  if (!locationDenied) return { tipo: 'atual' };
+  const first = places[0];
+  return first ? { tipo: 'local', localId: first.id } : null;
+}
+
+/** ~1 m: pontos mais próximos que isso são o mesmo lugar. */
+function sameCoordinates(a: Coordinates, b: Coordinates): boolean {
+  return (
+    a.latitude.toFixed(5) === b.latitude.toFixed(5) &&
+    a.longitude.toFixed(5) === b.longitude.toFixed(5)
+  );
+}
+
+/**
+ * Se os dois pontos são o mesmo lugar: ambos "Minha localização", o mesmo local salvo ou as
+ * mesmas coordenadas. "Minha localização" só é comparável com ela mesma.
+ */
+export function isSameEndpoint(a: Endpoint, b: Endpoint, places: readonly Place[]): boolean {
+  if (a.tipo === 'atual' || b.tipo === 'atual') return a.tipo === b.tipo;
+  if (a.tipo === 'local' && b.tipo === 'local' && a.localId === b.localId) return true;
+
+  const coordinatesA = describeEndpoint(a, places)?.coordenadas;
+  const coordinatesB = describeEndpoint(b, places)?.coordenadas;
+  return !!coordinatesA && !!coordinatesB && sameCoordinates(coordinatesA, coordinatesB);
+}
+
+// ---------------------------------------------------------------------------
+// Parâmetros da tela de rota
+// ---------------------------------------------------------------------------
+
+/** Ponto como a tela da rota recebe: a localização atual (obtida lá) ou um ponto fixo. */
+export type RouteTarget =
+  | { tipo: 'atual' }
+  | { tipo: 'ponto'; nome: string; latitude: number; longitude: number };
+
+/** Parâmetros da tela `/rota`: `origem`/`destino` valem `"atual"` ou `"latitude,longitude"`. */
+export type RouteParams = {
+  origem: string;
+  origemNome: string;
+  destino: string;
+  destinoNome: string;
+};
+
+const CURRENT_PARAM = 'atual';
+
+function toParam(endpoint: Endpoint, info: EndpointInfo): string {
+  if (endpoint.tipo === 'atual' || !info.coordenadas) return CURRENT_PARAM;
+  return `${info.coordenadas.latitude},${info.coordenadas.longitude}`;
+}
+
+/** Monta os parâmetros da tela da rota, ou `null` se algum ponto não existir mais. */
+export function buildRouteParams(
+  origem: Endpoint,
+  destino: Endpoint,
+  places: readonly Place[]
+): RouteParams | null {
+  const origemInfo = describeEndpoint(origem, places);
+  const destinoInfo = describeEndpoint(destino, places);
+  if (!origemInfo || !destinoInfo) return null;
+
+  return {
+    origem: toParam(origem, origemInfo),
+    origemNome: origemInfo.nome,
+    destino: toParam(destino, destinoInfo),
+    destinoNome: destinoInfo.nome,
+  };
+}
+
+function parseNumber(text: string): number {
+  return text.trim() === '' ? Number.NaN : Number(text);
+}
+
+/** Lê um ponto dos parâmetros da tela da rota. `null` se o valor for inválido. */
+export function parseRouteTarget(
+  value: string | undefined,
+  nome: string | undefined
+): RouteTarget | null {
+  if (value === CURRENT_PARAM) return { tipo: 'atual' };
+  if (!value) return null;
+
+  const parts = value.split(',');
+  if (parts.length !== 2) return null;
+  const latitude = parseNumber(parts[0]);
+  const longitude = parseNumber(parts[1]);
+  if (
+    !Number.isFinite(latitude) ||
+    !Number.isFinite(longitude) ||
+    Math.abs(latitude) > 90 ||
+    Math.abs(longitude) > 180
+  ) {
+    return null;
+  }
+
+  const label = nome?.replace(/\s+/g, ' ').trim();
+  return {
+    tipo: 'ponto',
+    nome: label || formatCoordinates({ latitude, longitude }),
+    latitude,
+    longitude,
+  };
+}
+
+/** Nome do ponto para exibir na tela da rota. */
+export function routeTargetName(target: RouteTarget): string {
+  return target.tipo === 'atual' ? CURRENT_LOCATION_LABEL : target.nome;
+}
