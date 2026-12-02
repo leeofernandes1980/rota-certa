@@ -209,7 +209,7 @@ describe('cidades configuradas', () => {
     }
   );
 
-  test('Manaus segue o estudo da SEINFRA/AM (2025)', () => {
+  test('Manaus segue o estudo da SEINFRA/AM (REV00, ago. 2025)', () => {
     expect(MANAUS.picos).toMatchObject({
       manha: { inicio: '07:00', fim: '09:00', sentidoCongestionado: 'centro' },
       tarde: { inicio: '17:00', fim: '19:00', sentidoCongestionado: 'bairro' },
@@ -219,7 +219,7 @@ describe('cidades configuradas', () => {
       'Av. Constantino Nery',
       'Av. Torquato Tapajós',
       'Av. Governador José Lindoso',
-      'Av. Max Teixeira',
     ]);
+    expect(MANAUS.picos.manha.fonte.completa).toContain('REV00, ago. 2025, p. 52');
   });
 });

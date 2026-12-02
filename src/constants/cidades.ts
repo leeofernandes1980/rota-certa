@@ -16,11 +16,18 @@ export type Fonte = {
   completa: string;
 };
 
-/** Estudo da Secretaria de Infraestrutura do Amazonas sobre a mobilidade em Manaus. */
-export const FONTE_SEINFRA_AM: Fonte = {
-  curta: 'SEINFRA/AM',
-  completa: 'Estudo de Mobilidade Urbana – Manaus/AM. SEINFRA/AM, 2025.',
-};
+/**
+ * Estudo de Mobilidade Urbana – Manaus/AM, da SEINFRA/AM (Secretaria de Estado de Infraestrutura
+ * do Amazonas), Departamento de Mobilidade, REV00, agosto de 2025, na página indicada.
+ */
+export function fonteSeinfraAm(paginas: string): Fonte {
+  return {
+    curta: 'SEINFRA/AM',
+    completa:
+      'Estudo de Mobilidade Urbana – Manaus/AM. SEINFRA/AM (Secretaria de Estado de ' +
+      `Infraestrutura do Amazonas), Departamento de Mobilidade, REV00, ago. 2025, ${paginas}.`,
+  };
+}
 
 export const FONTE_OSM: Fonte = {
   curta: 'OpenStreetMap',
@@ -87,13 +94,15 @@ export const MANAUS: Cidade = {
       inicio: '07:00',
       fim: '09:00',
       sentidoCongestionado: 'centro',
-      fonte: FONTE_SEINFRA_AM,
+      // "Usualmente entre 7h e 9h"; de manhã, mais congestionado no sentido bairro-centro.
+      fonte: fonteSeinfraAm('p. 52'),
     },
     tarde: {
       inicio: '17:00',
       fim: '19:00',
       sentidoCongestionado: 'bairro',
-      fonte: FONTE_SEINFRA_AM,
+      // "Entre 17h e 19h"; no fim da tarde, mais congestionado no sentido centro-bairro.
+      fonte: fonteSeinfraAm('p. 52'),
     },
   },
   corredores: [
@@ -101,35 +110,30 @@ export const MANAUS: Cidade = {
       id: 'djalma-batista',
       nome: 'Av. Djalma Batista',
       outrosNomes: [],
-      fonte: FONTE_SEINFRA_AM,
+      fonte: fonteSeinfraAm('p. 3 e p. 52'),
     },
     {
       id: 'constantino-nery',
       nome: 'Av. Constantino Nery',
       outrosNomes: [],
-      fonte: FONTE_SEINFRA_AM,
+      fonte: fonteSeinfraAm('p. 3 e p. 52'),
     },
     {
       id: 'torquato-tapajos',
       nome: 'Av. Torquato Tapajós',
       outrosNomes: [],
-      fonte: FONTE_SEINFRA_AM,
+      fonte: fonteSeinfraAm('p. 3 e p. 52'),
     },
     {
-      // O estudo cita o "Trecho das Flores". No mapa, o nome vale para a avenida inteira (não dá
-      // para separar o trecho) e "Avenida das Flores" é outra via, que não entra aqui.
+      // No mapa, o nome vale para a avenida inteira. "Avenida das Flores" é outra via e não
+      // entra aqui.
       id: 'governador-jose-lindoso',
       nome: 'Av. Governador José Lindoso',
       outrosNomes: [],
-      fonte: FONTE_SEINFRA_AM,
+      fonte: fonteSeinfraAm('p. 3'),
     },
-    {
-      id: 'max-teixeira',
-      nome: 'Av. Max Teixeira',
-      // Grafia alternativa registrada no OpenStreetMap.
-      outrosNomes: ['Max Texeira'],
-      fonte: FONTE_SEINFRA_AM,
-    },
+    // A Av. Max Teixeira aparece no estudo só como corredor da Zona Norte (p. 51) e na proposta
+    // de BRT/BRS (p. 66), não entre as vias de tráfego intenso no pico.
   ],
   appDeOnibus: {
     nome: 'Cadê Meu Ônibus',

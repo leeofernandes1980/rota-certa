@@ -54,12 +54,16 @@ describe('corredoresDaRota', () => {
         'Avenida Epaminondas',
         'Rua 10 de Julho',
       ])
-    ).toEqual(['Av. Max Teixeira', 'Av. Torquato Tapajós', 'Av. Constantino Nery']);
+    ).toEqual(['Av. Torquato Tapajós', 'Av. Constantino Nery']);
     expect(nomes(['Avenida Djalma Batista', 'Av. DJALMA BATISTA'])).toEqual(['Av. Djalma Batista']);
   });
 
-  test('grafia alternativa do mapa', () => {
-    expect(nomes(['Avenida Max Texeira'])).toEqual(['Av. Max Teixeira']);
+  test('Av. Governador José Lindoso com nome abreviado', () => {
+    expect(nomes(['Av. Gov. José Lindoso'])).toEqual(['Av. Governador José Lindoso']);
+  });
+
+  test('a Av. Max Teixeira não é corredor crítico no estudo', () => {
+    expect(nomes(['Avenida Max Teixeira', 'Avenida Max Texeira'])).toEqual([]);
   });
 
   test('não confunde vias parecidas', () => {
@@ -83,17 +87,22 @@ describe('corredoresDaRota', () => {
 describe('corredoresPorId', () => {
   test('mantém a ordem e ignora ids desconhecidos', () => {
     expect(
-      corredoresPorId(['max-teixeira', 'inexistente', '', 'djalma-batista'], MANAUS).map(
+      corredoresPorId(['torquato-tapajos', 'inexistente', '', 'djalma-batista'], MANAUS).map(
         ({ nome }) => nome
       )
-    ).toEqual(['Av. Max Teixeira', 'Av. Djalma Batista']);
-    expect(corredoresPorId(['max-teixeira'], null)).toEqual([]);
+    ).toEqual(['Av. Torquato Tapajós', 'Av. Djalma Batista']);
+    expect(corredoresPorId(['torquato-tapajos'], null)).toEqual([]);
+    // Id salvo antes da remoção da Max Teixeira é ignorado.
+    expect(corredoresPorId(['max-teixeira'], MANAUS)).toEqual([]);
   });
 });
 
 describe('avisoDeCorredores', () => {
   const um = corredoresPorId(['djalma-batista'], MANAUS);
-  const varios = corredoresPorId(['max-teixeira', 'torquato-tapajos', 'constantino-nery'], MANAUS);
+  const varios = corredoresPorId(
+    ['governador-jose-lindoso', 'torquato-tapajos', 'constantino-nery'],
+    MANAUS
+  );
 
   test('no pico, um corredor', () => {
     expect(avisoDeCorredores(um, true)).toBe(
@@ -103,7 +112,7 @@ describe('avisoDeCorredores', () => {
 
   test('no pico, vários corredores', () => {
     expect(avisoDeCorredores(varios, true)).toBe(
-      'Sua rota passa pela Av. Max Teixeira, pela Av. Torquato Tapajós e pela Av. Constantino Nery, corredores com trânsito intenso no pico (fonte: SEINFRA/AM).'
+      'Sua rota passa pela Av. Governador José Lindoso, pela Av. Torquato Tapajós e pela Av. Constantino Nery, corredores com trânsito intenso no pico (fonte: SEINFRA/AM).'
     );
   });
 
@@ -112,7 +121,7 @@ describe('avisoDeCorredores', () => {
       'No caminho: Av. Djalma Batista, com trânsito intenso no pico (fonte: SEINFRA/AM)'
     );
     expect(avisoDeCorredores(varios, false)).toBe(
-      'No caminho: Av. Max Teixeira, Av. Torquato Tapajós e Av. Constantino Nery, com trânsito intenso no pico (fonte: SEINFRA/AM)'
+      'No caminho: Av. Governador José Lindoso, Av. Torquato Tapajós e Av. Constantino Nery, com trânsito intenso no pico (fonte: SEINFRA/AM)'
     );
   });
 
