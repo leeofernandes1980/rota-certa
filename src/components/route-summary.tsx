@@ -3,6 +3,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/button';
 import { EndpointBadge } from '@/components/endpoint-badge';
+import { FirstLineAligned } from '@/components/first-line-aligned';
 import { Icon } from '@/components/icon';
 import { Notice } from '@/components/notice';
 import { Skeleton } from '@/components/skeleton';
@@ -62,8 +63,10 @@ export function RouteSummary({ origemNome, destinoNome, state, onRetry }: RouteS
               />
             </View>
             <View style={styles.hint}>
-              <Icon name="info" color={theme.textSecondary} size={14} />
-              <ThemedText type="small" themeColor="textSecondary">
+              <FirstLineAligned>
+                <Icon name="info" color={theme.textSecondary} size={14} />
+              </FirstLineAligned>
+              <ThemedText type="small" themeColor="textSecondary" style={styles.hintText}>
                 Tempo sem considerar o trânsito
               </ThemedText>
             </View>
@@ -94,8 +97,10 @@ export function RouteSummary({ origemNome, destinoNome, state, onRetry }: RouteS
               </View>
             </View>
             <View style={styles.hint} accessibilityLiveRegion="polite">
-              <ActivityIndicator size="small" color={theme.primary} />
-              <ThemedText type="small" themeColor="textSecondary">
+              <FirstLineAligned>
+                <ActivityIndicator size="small" color={theme.primary} />
+              </FirstLineAligned>
+              <ThemedText type="small" themeColor="textSecondary" style={styles.hintText}>
                 {state.status === 'locating' ? 'Obtendo sua localização…' : 'Calculando a rota…'}
               </ThemedText>
             </View>
@@ -190,8 +195,11 @@ const styles = StyleSheet.create({
   },
   hint: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'flex-start',
     gap: Spacing.one,
+  },
+  hintText: {
+    flex: 1,
   },
   attribution: {
     fontSize: 12,

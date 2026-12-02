@@ -1,5 +1,6 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { FirstLineAligned } from '@/components/first-line-aligned';
 import { Icon } from '@/components/icon';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
@@ -48,8 +49,12 @@ export function PlaceShortcut({ tipo, place, onPress }: PlaceShortcutProps) {
       ) : (
         <View style={styles.texts}>
           <View style={styles.addRow}>
-            <Icon name="add" color={theme.primary} size={16} />
-            <ThemedText type="smallBold" style={[styles.title, { color: theme.primary }]}>
+            <FirstLineAligned textType="smallBold" textStyle={styles.title}>
+              <Icon name="add" color={theme.primary} size={16} />
+            </FirstLineAligned>
+            <ThemedText
+              type="smallBold"
+              style={[styles.title, styles.addText, { color: theme.primary }]}>
               {addLabel}
             </ThemedText>
           </View>
@@ -90,7 +95,10 @@ const styles = StyleSheet.create({
   },
   addRow: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'flex-start',
     gap: Spacing.one,
+  },
+  addText: {
+    flexShrink: 1,
   },
 });
