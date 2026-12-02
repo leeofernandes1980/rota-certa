@@ -62,8 +62,12 @@ export default function HistoricoScreen() {
 
   const resumo = resumirMes(trips, mes);
   const frases = frasesDeInsight(trips, mes, hoje);
-  const serie = serieMensal(trips, mes, MESES_NA_SERIE);
-  const maiorMes = Math.max(...serie.map((ponto) => ponto.totalCentavos));
+  const serie = serieMensal(trips, mes, hoje, MESES_NA_SERIE);
+  // A escala considera a projeção do mês em andamento, para o contorno caber na barra.
+  const maiorMes = Math.max(
+    ...serie.map((ponto) => Math.max(ponto.totalCentavos, ponto.projecaoCentavos ?? 0))
+  );
+  const mesParcial = serie.find((ponto) => ponto.parcial);
   const grupos = agruparPorDia(viagensDoMes(trips, mes), hoje);
 
   async function exportar(escopo: MesRef | 'todas') {
@@ -148,15 +152,39 @@ export default function HistoricoScreen() {
 
           <SectionCard title="Últimos 6 meses">
             <BarRows
-              rows={serie.map((ponto) => ({
-                key: rotuloDoMes(ponto.mes),
-                label: rotuloDoMes(ponto.mes),
-                valueText: formatarCentavos(ponto.totalCentavos),
-                fraction: maiorMes > 0 ? ponto.totalCentavos / maiorMes : 0,
-                highlighted: compararMeses(ponto.mes, mes) === 0,
-                accessibilityLabel: `${rotuloDoMes(ponto.mes)}: ${formatarCentavos(ponto.totalCentavos)}, ${ponto.viagens} ${ponto.viagens === 1 ? 'viagem' : 'viagens'}`,
-              }))}
+              rows={serie.map((ponto) => {
+                const rotulo = rotuloDoMes(ponto.mes);
+                const valor = formatarCentavos(ponto.totalCentavos);
+                const viagens = `${ponto.viagens} ${ponto.viagens === 1 ? 'viagem' : 'viagens'}`;
+                const projecao =
+                  ponto.projecaoCentavos !== null
+                    ? `; no ritmo atual, deve fechar em ${formatarCentavos(ponto.projecaoCentavos)}`
+                    : '';
+                return {
+                  key: rotulo,
+                  label: ponto.parcial ? `${rotulo} (parcial)` : rotulo,
+                  valueText: ponto.parcial ? `${valor} até agora` : valor,
+                  fraction: maiorMes > 0 ? ponto.totalCentavos / maiorMes : 0,
+                  partial: ponto.parcial,
+                  projectedFraction:
+                    ponto.projecaoCentavos !== null && maiorMes > 0
+                      ? ponto.projecaoCentavos / maiorMes
+                      : undefined,
+                  highlighted: compararMeses(ponto.mes, mes) === 0,
+                  accessibilityLabel: ponto.parcial
+                    ? `${rotulo}, mês em andamento: ${valor} até agora, ${viagens}${projecao}`
+                    : `${rotulo}: ${valor}, ${viagens}`,
+                };
+              })}
             />
+            {mesParcial ? (
+              <ThemedText type="small" themeColor="textSecondary">
+                Barra tracejada: mês em andamento, com o gasto até agora.
+                {mesParcial.projecaoCentavos !== null
+                  ? ' O contorno mostra quanto o mês deve fechar no ritmo atual.'
+                  : ''}
+              </ThemedText>
+            ) : null}
           </SectionCard>
 
           <SectionCard title="Por modo" description={`Gasto de ${nomeDoMes(mes)}`}>

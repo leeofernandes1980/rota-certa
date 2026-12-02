@@ -218,7 +218,7 @@ describe('serieMensal', () => {
       viagem(new Date(2027, 0, 6), 'carro', 650),
       viagem(new Date(2026, 5, 1), 'carro', 99_999), // fora da janela
     ];
-    const serie = serieMensal(viagens, { ano: 2027, mes: 1 });
+    const serie = serieMensal(viagens, { ano: 2027, mes: 1 }, new Date(2027, 5, 1));
 
     expect(serie.map((ponto) => ponto.mes)).toEqual([
       { ano: 2026, mes: 8 },
@@ -233,7 +233,36 @@ describe('serieMensal', () => {
   });
 
   test('sem viagens: todos os meses zerados', () => {
-    expect(serieMensal([], DEZ, 3).every((ponto) => ponto.totalCentavos === 0)).toBe(true);
+    expect(
+      serieMensal([], DEZ, new Date(2027, 0, 10), 3).every((ponto) => ponto.totalCentavos === 0)
+    ).toBe(true);
+  });
+
+  test('mês em andamento vem marcado como parcial, com a projeção a partir do dia 5', () => {
+    const viagens = [
+      viagem(new Date(2026, 10, 10), 'carro', 63_480),
+      viagem(new Date(2026, 11, 1), 'onibus', 7_446),
+    ];
+    const noDia10 = serieMensal(viagens, DEZ, new Date(2026, 11, 10, 12), 2);
+    expect(noDia10).toEqual([
+      { mes: NOV, totalCentavos: 63_480, viagens: 1, parcial: false, projecaoCentavos: null },
+      {
+        mes: DEZ,
+        totalCentavos: 7_446,
+        viagens: 1,
+        parcial: true,
+        projecaoCentavos: Math.round((7_446 / 10) * 31),
+      },
+    ]);
+
+    // Antes do 5º dia: parcial, mas ainda sem projeção.
+    expect(serieMensal(viagens, DEZ, new Date(2026, 11, 3), 1)[0]).toMatchObject({
+      parcial: true,
+      projecaoCentavos: null,
+    });
+
+    // Mês já fechado não é parcial.
+    expect(serieMensal(viagens, DEZ, new Date(2027, 0, 2), 1)[0].parcial).toBe(false);
   });
 });
 

@@ -166,18 +166,36 @@ export function projecaoDoMes(
   return Math.round((somarCustos(doMes) / diasDecorridos) * diasNoMes(mes));
 }
 
-export type PontoMensal = { mes: MesRef; totalCentavos: number; viagens: number };
+export type PontoMensal = {
+  mes: MesRef;
+  totalCentavos: number;
+  viagens: number;
+  /** Mês em andamento: o total é só até hoje (não é uma queda em relação ao anterior). */
+  parcial: boolean;
+  /** No mês em andamento, quanto deve fechar no ritmo atual (ver `projecaoDoMes`). */
+  projecaoCentavos: number | null;
+};
 
-/** Gasto dos últimos `quantidade` meses terminando em `ultimoMes`, do mais antigo ao mais novo. */
+/**
+ * Gasto dos últimos `quantidade` meses terminando em `ultimoMes`, do mais antigo ao mais novo.
+ * O mês de `hoje` vem marcado como parcial, com a projeção quando houver.
+ */
 export function serieMensal(
   viagens: readonly ViagemAnalisada[],
   ultimoMes: MesRef,
+  hoje: Date,
   quantidade = 6
 ): PontoMensal[] {
   return Array.from({ length: quantidade }, (_item, index) => {
     const mes = somarMeses(ultimoMes, index - (quantidade - 1));
     const doMes = viagensDoMes(viagens, mes);
-    return { mes, totalCentavos: somarCustos(doMes), viagens: doMes.length };
+    return {
+      mes,
+      totalCentavos: somarCustos(doMes),
+      viagens: doMes.length,
+      parcial: estaNoMes(hoje, mes),
+      projecaoCentavos: projecaoDoMes(viagens, mes, hoje),
+    };
   });
 }
 

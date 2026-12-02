@@ -13,10 +13,18 @@ export type BarRow = {
   valueText: string;
   /** Comprimento da barra, de 0 a 1. */
   fraction: number;
-  /** Destaca a linha (ex.: o mês selecionado). */
+  /** Destaca a linha (ex.: o mês selecionado); `false` deixa a barra esmaecida. */
   highlighted?: boolean;
+  /** Valor ainda em andamento (ex.: o mês atual): barra tracejada e mais clara. */
+  partial?: boolean;
+  /** Até onde o valor deve chegar (ex.: projeção do mês), de 0 a 1: contorno tracejado. */
+  projectedFraction?: number;
   accessibilityLabel: string;
 };
+
+function percent(fraction: number): `${number}%` {
+  return `${Math.min(1, Math.max(0, fraction)) * 100}%`;
+}
 
 /**
  * Barras horizontais simples, feitas com Views. Rótulo e valor ficam acima da barra, para
@@ -28,7 +36,10 @@ export function BarRows({ rows }: { rows: readonly BarRow[] }) {
   return (
     <View style={styles.container}>
       {rows.map((row) => {
-        const fraction = Math.min(1, Math.max(0, row.fraction));
+        const projected =
+          row.projectedFraction !== undefined && row.projectedFraction > row.fraction
+            ? row.projectedFraction
+            : null;
         return (
           <View key={row.key} style={styles.row} accessible accessibilityLabel={row.accessibilityLabel}>
             <View style={styles.header}>
@@ -38,15 +49,28 @@ export function BarRows({ rows }: { rows: readonly BarRow[] }) {
               </View>
               <ThemedText type="smallBold">{row.valueText}</ThemedText>
             </View>
-            <View style={[styles.track, { backgroundColor: theme.backgroundSelected }]}>
+            <View
+              style={[
+                styles.track,
+                { backgroundColor: theme.backgroundSelected },
+                row.highlighted === false && styles.dimmed,
+              ]}>
+              {projected !== null ? (
+                <View
+                  style={[
+                    styles.segment,
+                    styles.dashed,
+                    { width: percent(projected), borderColor: theme.primary },
+                  ]}
+                />
+              ) : null}
               <View
                 style={[
-                  styles.bar,
-                  {
-                    width: `${fraction * 100}%`,
-                    backgroundColor: theme.primary,
-                    opacity: row.highlighted === false ? 0.45 : 1,
-                  },
+                  styles.segment,
+                  { width: percent(row.fraction) },
+                  row.partial
+                    ? [styles.dashed, { backgroundColor: theme.primaryFaint, borderColor: theme.primary }]
+                    : { backgroundColor: theme.primary },
                 ]}
               />
             </View>
@@ -76,12 +100,22 @@ const styles = StyleSheet.create({
     gap: Spacing.one,
   },
   track: {
-    height: 12,
-    borderRadius: 6,
+    height: 14,
+    borderRadius: 7,
     overflow: 'hidden',
   },
-  bar: {
-    height: '100%',
-    borderRadius: 6,
+  dimmed: {
+    opacity: 0.55,
+  },
+  segment: {
+    position: 'absolute',
+    top: 0,
+    bottom: 0,
+    left: 0,
+    borderRadius: 7,
+  },
+  dashed: {
+    borderWidth: 1.5,
+    borderStyle: 'dashed',
   },
 });
