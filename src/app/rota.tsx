@@ -61,6 +61,7 @@ function RouteView({ origem, destino }: { origem: RouteTarget; destino: RouteTar
         destinoNome={destinoNome}
         coordenadas={route.status === 'ready' ? route.rota.coordenadas : null}
         bottomInset={ROUTE_SUMMARY_OVERLAP}
+        style={styles.map}
       />
       <RouteSummary
         origemNome={origemNome}
@@ -75,5 +76,9 @@ function RouteView({ origem, destino }: { origem: RouteTarget; destino: RouteTar
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+  },
+  map: {
+    // Com fonte grande o cartão cresce; o mapa nunca fica com menos de 40% da altura.
+    minHeight: '40%',
   },
 });

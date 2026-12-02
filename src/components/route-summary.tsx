@@ -1,4 +1,4 @@
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/button';
@@ -24,92 +24,110 @@ export type RouteSummaryProps = {
   onRetry: () => void;
 };
 
-/** Cartão inferior da tela da rota: origem e destino, distância, tempo e próximos passos. */
+/**
+ * Cartão inferior da tela da rota: origem e destino, distância, tempo e próximos passos.
+ *
+ * Com fonte grande o conteúdo pode não caber: o cartão encolhe até o espaço que o mapa deixa
+ * (o mapa tem altura mínima na tela) e o conteúdo rola por dentro, enquanto os botões e a
+ * atribuição ficam fixos no rodapé, sempre alcançáveis. Com fonte normal tudo cabe e o cartão
+ * tem a altura do conteúdo.
+ */
 export function RouteSummary({ origemNome, destinoNome, state, onRetry }: RouteSummaryProps) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
+  const horizontalPadding = {
+    paddingLeft: insets.left + Spacing.three,
+    paddingRight: insets.right + Spacing.three,
+  };
 
   return (
-    <View
-      style={[
-        styles.card,
-        {
-          backgroundColor: theme.background,
-          paddingBottom: insets.bottom + Spacing.three,
-          paddingLeft: insets.left + Spacing.three,
-          paddingRight: insets.right + Spacing.three,
-        },
-      ]}>
-      <View style={styles.content}>
-        <View style={styles.endpoints}>
-          <EndpointRow ponto="origem" label="Origem" nome={origemNome} />
-          <EndpointRow ponto="destino" label="Destino" nome={destinoNome} />
-        </View>
+    <View style={[styles.card, { backgroundColor: theme.background }]}>
+      <ScrollView style={styles.scroll} contentContainerStyle={horizontalPadding}>
+        <View style={styles.content}>
+          <View style={styles.endpoints}>
+            <EndpointRow ponto="origem" label="Origem" nome={origemNome} />
+            <EndpointRow ponto="destino" label="Destino" nome={destinoNome} />
+          </View>
 
-        <View style={[styles.divider, { backgroundColor: theme.backgroundSelected }]} />
+          <View style={[styles.divider, { backgroundColor: theme.backgroundSelected }]} />
 
-        {state.status === 'ready' ? (
-          <>
-            <View style={styles.stats}>
-              <Stat
-                value={formatarDistancia(state.rota.distanciaMetros)}
-                label="Distância"
-                accessibilityPrefix="Distância"
-              />
-              <Stat
-                value={formatarDuracao(state.rota.duracaoSegundos)}
-                label="De carro"
-                accessibilityPrefix="Tempo estimado de carro"
-              />
-            </View>
-            <View style={styles.hint}>
-              <FirstLineAligned>
-                <Icon name="info" color={theme.textSecondary} size={14} />
-              </FirstLineAligned>
-              <ThemedText type="small" themeColor="textSecondary" style={styles.hintText}>
-                Tempo sem considerar o trânsito
-              </ThemedText>
-            </View>
-            <Button title="Comparar opções" badge="Em breve" variant="outline" icon="compare" disabled />
-          </>
-        ) : state.status === 'error' ? (
-          <>
+          {state.status === 'ready' ? (
+            <>
+              <View style={styles.stats}>
+                <Stat
+                  value={formatarDistancia(state.rota.distanciaMetros)}
+                  label="Distância"
+                  accessibilityPrefix="Distância"
+                />
+                <Stat
+                  value={formatarDuracao(state.rota.duracaoSegundos)}
+                  label="De carro"
+                  accessibilityPrefix="Tempo estimado de carro"
+                />
+              </View>
+              <View style={styles.hint}>
+                <FirstLineAligned>
+                  <Icon name="info" color={theme.textSecondary} size={14} />
+                </FirstLineAligned>
+                <ThemedText type="small" themeColor="textSecondary" style={styles.hintText}>
+                  Tempo sem considerar o trânsito
+                </ThemedText>
+              </View>
+            </>
+          ) : state.status === 'error' ? (
             <Notice icon="warning" message={state.message} />
-            <Button title="Tentar novamente" onPress={onRetry} />
-            {state.canOpenSettings ? (
-              <Button
-                title="Abrir configurações"
-                variant="outline"
-                onPress={() => void openAppSettings()}
-              />
-            ) : null}
-          </>
-        ) : (
-          <>
-            <View style={styles.stats}>
-              <View style={styles.stat}>
-                <Skeleton width={104} height={30} />
-                <Skeleton width={64} height={14} />
+          ) : (
+            <>
+              <View style={styles.stats}>
+                <View style={styles.stat}>
+                  <Skeleton width={104} height={30} />
+                  <Skeleton width={64} height={14} />
+                </View>
+                <View style={styles.stat}>
+                  <Skeleton width={88} height={30} />
+                  <Skeleton width={56} height={14} />
+                </View>
               </View>
-              <View style={styles.stat}>
-                <Skeleton width={88} height={30} />
-                <Skeleton width={56} height={14} />
+              <View style={styles.hint} accessibilityLiveRegion="polite">
+                <FirstLineAligned>
+                  <ActivityIndicator size="small" color={theme.primary} />
+                </FirstLineAligned>
+                <ThemedText type="small" themeColor="textSecondary" style={styles.hintText}>
+                  {state.status === 'locating' ? 'Obtendo sua localização…' : 'Calculando a rota…'}
+                </ThemedText>
               </View>
-            </View>
-            <View style={styles.hint} accessibilityLiveRegion="polite">
-              <FirstLineAligned>
-                <ActivityIndicator size="small" color={theme.primary} />
-              </FirstLineAligned>
-              <ThemedText type="small" themeColor="textSecondary" style={styles.hintText}>
-                {state.status === 'locating' ? 'Obtendo sua localização…' : 'Calculando a rota…'}
-              </ThemedText>
-            </View>
-          </>
-        )}
+            </>
+          )}
+        </View>
+      </ScrollView>
 
-        <ThemedText type="small" themeColor="textSecondary" style={styles.attribution}>
-          Rota calculada pelo OSRM · Dados © colaboradores do OpenStreetMap
-        </ThemedText>
+      <View style={[horizontalPadding, { paddingBottom: insets.bottom + Spacing.three }]}>
+        <View style={styles.content}>
+          {state.status === 'ready' ? (
+            <Button
+              title="Comparar opções"
+              badge="Em breve"
+              variant="outline"
+              icon="compare"
+              disabled
+            />
+          ) : null}
+          {state.status === 'error' ? (
+            <>
+              <Button title="Tentar novamente" onPress={onRetry} />
+              {state.canOpenSettings ? (
+                <Button
+                  title="Abrir configurações"
+                  variant="outline"
+                  onPress={() => void openAppSettings()}
+                />
+              ) : null}
+            </>
+          ) : null}
+          <ThemedText type="small" themeColor="textSecondary" style={styles.attribution}>
+            Rota calculada pelo OSRM · Dados © colaboradores do OpenStreetMap
+          </ThemedText>
+        </View>
       </View>
     </View>
   );
@@ -155,11 +173,18 @@ function Stat({
 
 const styles = StyleSheet.create({
   card: {
+    // Pode encolher abaixo da altura do conteúdo; a rolagem interna cuida do excesso.
+    flexShrink: 1,
+    gap: Spacing.three,
     marginTop: -ROUTE_SUMMARY_OVERLAP,
     borderTopLeftRadius: ROUTE_SUMMARY_OVERLAP,
     borderTopRightRadius: ROUTE_SUMMARY_OVERLAP,
     paddingTop: Spacing.three,
     boxShadow: '0 -2px 12px rgba(0, 0, 0, 0.15)',
+  },
+  scroll: {
+    // Altura do conteúdo quando cabe (o padrão do ScrollView é ocupar todo o espaço livre).
+    flexGrow: 0,
   },
   content: {
     width: '100%',
@@ -183,7 +208,9 @@ const styles = StyleSheet.create({
   },
   stats: {
     flexDirection: 'row',
-    gap: Spacing.five,
+    flexWrap: 'wrap',
+    columnGap: Spacing.five,
+    rowGap: Spacing.two,
   },
   stat: {
     gap: Spacing.one,
