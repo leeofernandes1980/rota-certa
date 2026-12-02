@@ -156,6 +156,27 @@ describe('calcularOpcoes', () => {
     expect(opcoes.moto.tempoSegundos).toBeCloseTo(300 + 1_200 * (1 + 0.25 * 0.4));
   });
 
+  // Exemplo documentado no PROJETO.md: o Google Maps dá ~24 min porta a porta de ônibus.
+  test.each([
+    ['12:00', 20.5], // fora do pico
+    ['07:30', 21.1], // contrafluxo
+    ['18:00', 23.3], // no sentido
+  ])('validação: T1 → Amazonas Shopping às %s leva %d min de ônibus', (partida, minutos) => {
+    const { onibus } = porModo(
+      calcularOpcoes({
+        distanciaMetros: 4_427.8,
+        duracaoBaseSegundos: 244.4,
+        partidaMinutos: hora(partida),
+        ajustes: DEFAULT_SETTINGS,
+        trajeto: {
+          origem: { latitude: -3.1228534, longitude: -60.02667 },
+          destino: { latitude: -3.0943356, longitude: -60.0225154 },
+        },
+      })
+    );
+    expect(onibus.tempoSegundos / 60).toBeCloseTo(minutos, 1);
+  });
+
   test('pico deixa tudo mais lento que fora do pico, exceto custos fixos', () => {
     const pico = porModo(calcularOpcoes(entrada('18:00')));
     const foraDoPico = porModo(calcularOpcoes(entrada('12:00')));
