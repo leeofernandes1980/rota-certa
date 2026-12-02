@@ -91,7 +91,8 @@ no caso de Manaus) usam o comportamento geral: pico cheio, sem sentido, sem corr
 botão de previsão. Os horários de pico de Manaus são o padrão dos Ajustes em qualquer cidade.
 
 ### Pico com sentido (src/lib/transito.ts)
-De manhã o congestionamento é maior no sentido bairro→centro; no fim da tarde, centro→bairro.
+Pico usualmente das 7h às 9h e das 17h às 19h; de manhã o congestionamento é maior no sentido
+bairro→centro e, no fim da tarde, centro→bairro (estudo da SEINFRA/AM, p. 52).
 - **Sentido da viagem**: compara a distância em linha reta da origem e do destino ao centro
   (Teatro Amazonas). Só há sentido se a diferença for de pelo menos 500 m
   (`DIFERENCA_MINIMA_METROS`) **e** 25% da linha reta entre origem e destino
@@ -101,13 +102,24 @@ De manhã o congestionamento é maior no sentido bairro→centro; no fim da tard
 - Os limites e o fator 1,25 são estimativas nossas, não vêm do estudo.
 
 ### Corredores críticos (src/lib/corredores.ts)
-Av. Djalma Batista, Av. Constantino Nery, Av. Torquato Tapajós, Av. Governador José Lindoso e
-Av. Max Teixeira. Os nomes das ruas da rota são comparados sem acentos, maiúsculas, pontuação e o
+Avenidas com tráfego intenso nos horários de pico, segundo o estudo da SEINFRA/AM:
+
+| Corredor | Página |
+| --- | --- |
+| Av. Djalma Batista | p. 3 e p. 52 |
+| Av. Constantino Nery | p. 3 e p. 52 |
+| Av. Torquato Tapajós | p. 3 e p. 52 |
+| Av. Governador José Lindoso | p. 3 |
+
+A Av. Max Teixeira não entra: no estudo ela aparece só como corredor da Zona Norte (p. 51) e na
+proposta de BRT/BRS (p. 66), não como via de tráfego intenso no pico.
+
+Os nomes das ruas da rota são comparados sem acentos, maiúsculas, pontuação e o
 prefixo "Av."/"Avenida"; "Rua X" não conta como "Av. X". O aviso não muda o tempo estimado: em
 destaque no pico, discreto fora dele.
-- O estudo cita o "Trecho das Flores" da Av. Governador José Lindoso. O OpenStreetMap usa esse
-  nome na avenida inteira, sem separar o trecho, e "Avenida das Flores" é outra via: o aviso vale
-  para toda a Governador José Lindoso e não inclui a Avenida das Flores.
+- No OpenStreetMap, "Avenida Governador José Lindoso" vale para a avenida inteira, e "Avenida das
+  Flores" é outra via: o aviso vale para toda a Governador José Lindoso e não inclui a Avenida das
+  Flores.
 
 ### Espera do ônibus
 Espera = **metade do intervalo entre ônibus** (`FRACAO_ESPERA_ONIBUS`): o modelo clássico de quem
@@ -130,9 +142,13 @@ acerto vem de **erros que se compensam**: a caminhada do modelo é maior que a d
 registrado: serve de referência, não calibra o fator 1,5 das paradas.
 
 ### Fontes
-- **Estudo de Mobilidade Urbana – Manaus/AM. SEINFRA/AM, 2025**: horários de pico, sentido do
-  congestionamento e corredores críticos. Os dados foram fornecidos por quem mantém o projeto, a
-  partir do estudo.
+- **"Estudo de Mobilidade Urbana – Manaus/AM", SEINFRA/AM (Secretaria de Estado de Infraestrutura do Amazonas), Departamento de Mobilidade, REV00, agosto de 2025**:
+  - p. 3 (prefácio): Djalma Batista, Constantino Nery, Torquato Tapajós e Governador José Lindoso
+    como avenidas com tráfego intenso nos horários de pico.
+  - p. 52: tráfego especialmente intenso na Djalma Batista, Constantino Nery e Torquato Tapajós
+    nos picos, usualmente entre 7h e 9h e entre 17h e 19h; de manhã, mais pronunciado no sentido
+    bairro-centro e, no fim da tarde, no sentido centro-bairro.
+  - O PDF não fica no repositório.
 - **OpenStreetMap** (© colaboradores): coordenada do centro e nomes das vias.
 - **Google Maps**: só como comparação manual na validação acima; nenhum dado dele entra no app.
 - Spike de dados de ônibus: [docs/spikes/onibus-osm.md](docs/spikes/onibus-osm.md) (não há dados

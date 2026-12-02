@@ -58,15 +58,15 @@ fatores e tempos podem ser ajustados no app.
   destino ao centro histórico: quem vai no contrafluxo tem um fator menor (padrão 1,25), e
   viagens transversais usam o fator de pico cheio.
 - **Corredores críticos**: as ruas da rota são comparadas com a lista da cidade (Av. Djalma
-  Batista, Av. Constantino Nery, Av. Torquato Tapajós, Av. Governador José Lindoso e Av. Max
-  Teixeira). O aviso não altera o tempo estimado.
+  Batista, Av. Constantino Nery, Av. Torquato Tapajós e Av. Governador José Lindoso). O aviso não
+  altera o tempo estimado.
 - **Espera do ônibus**: metade do intervalo entre ônibus (padrão 15 min), o modelo clássico de
   chegada aleatória ao ponto.
 - **Outras cidades**: a configuração fica em `src/constants/cidades.ts`; sem ela, o app usa o
   fator de pico cheio e não mostra corredores.
 
-Fontes: horários de pico, sentido e corredores do **Estudo de Mobilidade Urbana – Manaus/AM**
-(SEINFRA/AM, 2025); coordenada do centro e nomes das vias do OpenStreetMap. O fator do contrafluxo
+Fontes: **"Estudo de Mobilidade Urbana – Manaus/AM", SEINFRA/AM (Secretaria de Estado de Infraestrutura do Amazonas), Departamento de Mobilidade, REV00, agosto de 2025**: horários de pico e sentido (p. 52) e corredores (p. 3 e p. 52);
+coordenada do centro e nomes das vias do OpenStreetMap. O fator do contrafluxo
 e os limites do sentido são estimativas do projeto. Detalhes e um exemplo de validação no
 [PROJETO.md](PROJETO.md).
 
