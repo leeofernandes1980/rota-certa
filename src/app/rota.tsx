@@ -7,14 +7,18 @@ import { EmptyState } from '@/components/empty-state';
 import { RouteMap } from '@/components/route-map';
 import { ROUTE_SUMMARY_OVERLAP, RouteSummary } from '@/components/route-summary';
 import { Screen } from '@/components/screen';
+import { useCurrentMinute } from '@/hooks/use-current-minute';
 import { useRoute } from '@/hooks/use-route';
+import { useSettings } from '@/hooks/use-settings';
 import { useTheme } from '@/hooks/use-theme';
+import { corredoresDaRota } from '@/lib/corredores';
 import {
   buildComparisonParams,
   parseRouteTarget,
   routeTargetName,
   type RouteTarget,
 } from '@/lib/route-endpoints';
+import { cidadeDaViagem, sentidoCongestionado, situacaoDoPico } from '@/lib/transito';
 
 type RotaParams = {
   origem?: string;
@@ -54,9 +58,15 @@ export default function RotaScreen() {
 function RouteView({ origem, destino }: { origem: RouteTarget; destino: RouteTarget }) {
   const router = useRouter();
   const theme = useTheme();
+  const { settings } = useSettings();
+  const currentMinute = useCurrentMinute();
   const route = useRoute(origem, destino);
   const origemNome = routeTargetName(origem);
   const destinoNome = routeTargetName(destino);
+  const trajeto =
+    route.origem && route.destino ? { origem: route.origem, destino: route.destino } : null;
+  const cidade = cidadeDaViagem(trajeto);
+  const corredores = route.status === 'ready' ? corredoresDaRota(route.rota.ruas, cidade) : [];
 
   function compare() {
     if (route.status !== 'ready') return;
@@ -69,6 +79,8 @@ function RouteView({ origem, destino }: { origem: RouteTarget; destino: RouteTar
         destinoNome,
         distanciaMetros: route.rota.distanciaMetros,
         duracaoSegundos: route.rota.duracaoSegundos,
+        trajeto,
+        corredores: corredores.map(({ id }) => id),
       }),
     });
   }
@@ -88,6 +100,9 @@ function RouteView({ origem, destino }: { origem: RouteTarget; destino: RouteTar
         origemNome={origemNome}
         destinoNome={destinoNome}
         state={route}
+        corredores={corredores}
+        situacao={situacaoDoPico(currentMinute, trajeto, settings.traffic)}
+        sentidoCongestionado={sentidoCongestionado(currentMinute, cidade, settings.traffic)}
         onRetry={route.retry}
         onCompare={compare}
       />

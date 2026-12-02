@@ -1,3 +1,4 @@
+import type { PropsWithChildren } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Icon, type IconName } from '@/components/icon';
@@ -22,8 +23,13 @@ export const MODE_ICONS: Record<Modo, IconName> = {
   moto: 'moto',
 };
 
-/** Cartão de um modo: ícone, custo (faixa nos apps), tempo, selos e observação. */
-export function ModeCard({ opcao }: { opcao: OpcaoClassificada }) {
+export type ModeCardProps = PropsWithChildren<{ opcao: OpcaoClassificada }>;
+
+/**
+ * Cartão de um modo: ícone, custo (faixa nos apps), tempo, selos e observação. Os filhos (ações)
+ * ficam no fim do cartão.
+ */
+export function ModeCard({ opcao, children }: ModeCardProps) {
   const theme = useTheme();
   const label = MODO_LABELS[opcao.modo];
   const custo = formatarFaixaReais(opcao.custoMinimo, opcao.custoMaximo);
@@ -34,52 +40,58 @@ export function ModeCard({ opcao }: { opcao: OpcaoClassificada }) {
   return (
     <ThemedView
       type="backgroundElement"
-      accessible
-      accessibilityLabel={[
-        `${label}: ${descreverFaixaReais(opcao.custoMinimo, opcao.custoMaximo)}, ${tempo}`,
-        selos,
-        opcao.observacao,
-      ]
-        .filter(Boolean)
-        .join('. ')}
       style={[styles.card, { borderColor: destaque ? theme.primary : 'transparent' }]}>
-      <View style={styles.header}>
-        <View style={[styles.iconCircle, { backgroundColor: theme.primarySoft }]}>
-          <Icon name={MODE_ICONS[opcao.modo]} color={theme.primary} size={20} />
-        </View>
-        <ThemedText type="smallBold" style={styles.title}>
-          {label}
-        </ThemedText>
-      </View>
-
-      {opcao.selos.length > 0 ? (
-        <View style={styles.badges}>
-          {opcao.selos.map((selo) => (
-            <SeloBadge key={selo} selo={selo} />
-          ))}
-        </View>
-      ) : null}
-
-      <View style={styles.stats}>
-        <View style={styles.stat}>
-          <ThemedText style={styles.statValue}>{custo}</ThemedText>
-          <ThemedText type="small" themeColor="textSecondary">
-            Custo estimado
+      {/* Só o resumo é lido como um item único; as ações precisam ser alcançáveis à parte. */}
+      <View
+        accessible
+        accessibilityLabel={[
+          `${label}: ${descreverFaixaReais(opcao.custoMinimo, opcao.custoMaximo)}, ${tempo}`,
+          selos,
+          opcao.observacao,
+        ]
+          .filter(Boolean)
+          .join('. ')}
+        style={styles.summary}>
+        <View style={styles.header}>
+          <View style={[styles.iconCircle, { backgroundColor: theme.primarySoft }]}>
+            <Icon name={MODE_ICONS[opcao.modo]} color={theme.primary} size={20} />
+          </View>
+          <ThemedText type="smallBold" style={styles.title}>
+            {label}
           </ThemedText>
         </View>
-        <View style={styles.stat}>
-          <ThemedText style={styles.statValue}>{tempo}</ThemedText>
-          <ThemedText type="small" themeColor="textSecondary">
-            Porta a porta
-          </ThemedText>
+
+        {opcao.selos.length > 0 ? (
+          <View style={styles.badges}>
+            {opcao.selos.map((selo) => (
+              <SeloBadge key={selo} selo={selo} />
+            ))}
+          </View>
+        ) : null}
+
+        <View style={styles.stats}>
+          <View style={styles.stat}>
+            <ThemedText style={styles.statValue}>{custo}</ThemedText>
+            <ThemedText type="small" themeColor="textSecondary">
+              Custo estimado
+            </ThemedText>
+          </View>
+          <View style={styles.stat}>
+            <ThemedText style={styles.statValue}>{tempo}</ThemedText>
+            <ThemedText type="small" themeColor="textSecondary">
+              Porta a porta
+            </ThemedText>
+          </View>
         </View>
+
+        {opcao.observacao ? (
+          <ThemedText type="small" themeColor="textSecondary">
+            {opcao.observacao}
+          </ThemedText>
+        ) : null}
       </View>
 
-      {opcao.observacao ? (
-        <ThemedText type="small" themeColor="textSecondary">
-          {opcao.observacao}
-        </ThemedText>
-      ) : null}
+      {children}
     </ThemedView>
   );
 }
@@ -105,6 +117,9 @@ const styles = StyleSheet.create({
     borderRadius: Spacing.three,
     borderWidth: 1.5,
     padding: Spacing.three,
+    gap: Spacing.two,
+  },
+  summary: {
     gap: Spacing.two,
   },
   header: {

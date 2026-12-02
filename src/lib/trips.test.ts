@@ -142,7 +142,7 @@ describe('registroDaOpcao', () => {
     expect(registroDaOpcao(opcoes, 'onibus')).toEqual({
       modo: 'onibus',
       custoEstimadoCentavos: 500,
-      duracaoEstimadaS: 3_570,
+      duracaoEstimadaS: 2_880,
       economiaEstimadaCentavos: 2_225 - 500,
     });
   });

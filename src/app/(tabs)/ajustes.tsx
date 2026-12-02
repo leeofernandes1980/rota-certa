@@ -157,10 +157,11 @@ export default function AjustesScreen() {
         <SectionCard title="Ônibus">
           <NumberField label="Tarifa" prefix="R$" decimals={2} {...bind('bus', 'fare')} />
           <NumberField
-            label="Espera média no ponto"
+            label="Intervalo entre ônibus"
             suffix="min"
             decimals={0}
-            {...bind('bus', 'waitMinutes')}
+            help="De quanto em quanto tempo passa o seu ônibus? A espera no ponto é estimada em metade do intervalo."
+            {...bind('bus', 'intervalMinutes')}
           />
           <NumberField
             label="Caminhada até o ponto e do ponto ao destino"
@@ -210,6 +211,13 @@ export default function AjustesScreen() {
             suffix="×"
             decimals={2}
             {...bind('traffic', 'peakFactor')}
+          />
+          <NumberField
+            label="Fator no contrafluxo"
+            suffix="×"
+            decimals={2}
+            help="No pico, para quem vai no sentido contrário ao do congestionamento."
+            {...bind('traffic', 'contraflowFactor')}
           />
           <NumberField
             label="Fator fora do pico"

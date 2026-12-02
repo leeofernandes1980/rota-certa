@@ -2,7 +2,9 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
 
+import { BusActions } from '@/components/bus-actions';
 import { Button } from '@/components/button';
+import { CorridorNotice } from '@/components/corridor-notice';
 import { CostChart } from '@/components/cost-chart';
 import { DeparturePicker, type Partida } from '@/components/departure-picker';
 import { EmptyState } from '@/components/empty-state';
@@ -19,7 +21,8 @@ import { Spacing } from '@/constants/theme';
 import { useCurrentMinute } from '@/hooks/use-current-minute';
 import { useSettings } from '@/hooks/use-settings';
 import { useTheme } from '@/hooks/use-theme';
-import { calcularOpcoes, classificarOpcoes, isHorarioDePico } from '@/lib/comparador';
+import { calcularOpcoes, classificarOpcoes } from '@/lib/comparador';
+import { corredoresPorId } from '@/lib/corredores';
 import {
   buildRegisterTripParams,
   parseComparisonParams,
@@ -28,6 +31,12 @@ import {
 } from '@/lib/route-endpoints';
 import { formatarDistancia } from '@/lib/routing';
 import { formatTimeHHMM, type SettingsPatch } from '@/lib/settings';
+import {
+  cidadeDaViagem,
+  sentidoCongestionado,
+  SITUACAO_LABELS,
+  situacaoDoPico,
+} from '@/lib/transito';
 
 export default function CompararScreen() {
   const router = useRouter();
@@ -39,8 +48,19 @@ export default function CompararScreen() {
         destinoNome: params.destinoNome,
         distancia: params.distancia,
         duracao: params.duracao,
+        origem: params.origem,
+        destino: params.destino,
+        corredores: params.corredores,
       }),
-    [params.origemNome, params.destinoNome, params.distancia, params.duracao]
+    [
+      params.origemNome,
+      params.destinoNome,
+      params.distancia,
+      params.duracao,
+      params.origem,
+      params.destino,
+      params.corredores,
+    ]
   );
 
   if (!rota) {
@@ -75,9 +95,12 @@ function ComparisonView({ rota }: { rota: ComparisonRoute }) {
     duracaoBaseSegundos: rota.duracaoSegundos,
     partidaMinutos,
     ajustes: settings,
+    trajeto: rota.trajeto,
   });
   const classificadas = classificarOpcoes(opcoes, preferencia);
-  const pico = isHorarioDePico(partidaMinutos, settings.traffic);
+  const situacao = situacaoDoPico(partidaMinutos, rota.trajeto, settings.traffic);
+  const cidade = cidadeDaViagem(rota.trajeto);
+  const corredores = corredoresPorId(rota.corredores, cidade);
   const partidaTexto =
     partida.tipo === 'agora'
       ? `Partida agora (${formatTimeHHMM(currentMinute)})`
@@ -99,9 +122,15 @@ function ComparisonView({ rota }: { rota: ComparisonRoute }) {
         <View style={styles.facts}>
           <Fact icon="route" text={formatarDistancia(rota.distanciaMetros)} />
           <Fact icon="clock" text={partidaTexto} />
-          <Fact icon="car" text={pico ? 'Horário de pico' : 'Fora do pico'} />
+          <Fact icon="car" text={SITUACAO_LABELS[situacao]} />
         </View>
       </ThemedView>
+
+      <CorridorNotice
+        corredores={corredores}
+        situacao={situacao}
+        sentidoCongestionado={sentidoCongestionado(partidaMinutos, cidade, settings.traffic)}
+      />
 
       <SectionCard title="Partida">
         <DeparturePicker value={partida} onChange={setPartida} currentMinute={currentMinute} />
@@ -123,7 +152,11 @@ function ComparisonView({ rota }: { rota: ComparisonRoute }) {
           Opções, da mais equilibrada para a menos
         </ThemedText>
         {classificadas.map((opcao) => (
-          <ModeCard key={opcao.modo} opcao={opcao} />
+          <ModeCard key={opcao.modo} opcao={opcao}>
+            {opcao.modo === 'onibus' ? (
+              <BusActions trajeto={rota.trajeto} app={cidade?.appDeOnibus ?? null} />
+            ) : null}
+          </ModeCard>
         ))}
       </View>
 

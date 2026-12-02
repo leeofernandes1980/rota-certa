@@ -23,6 +23,8 @@ export type CommitTextFieldProps<T> = {
   suffix?: string;
   keyboardType?: KeyboardTypeOptions;
   placeholder?: string;
+  /** Explicação curta abaixo do campo. */
+  help?: string;
   /**
    * Chamado ao sair do campo com um valor novo. Retorna a mensagem de erro, ou `null` quando
    * o valor foi aceito e salvo (aí o campo mostra "Salvo").
@@ -44,6 +46,7 @@ export function CommitTextField<T>({
   suffix,
   keyboardType,
   placeholder,
+  help,
   onCommit,
 }: CommitTextFieldProps<T>) {
   const theme = useTheme();
@@ -124,7 +127,7 @@ export function CommitTextField<T>({
           returnKeyType="done"
           selectTextOnFocus
           accessibilityLabel={suffix ? `${label}, em ${suffix}` : label}
-          accessibilityHint={error ?? undefined}
+          accessibilityHint={error ?? help}
           placeholder={placeholder}
           placeholderTextColor={theme.textSecondary}
           selectionColor={theme.primary}
@@ -136,6 +139,17 @@ export function CommitTextField<T>({
           </ThemedText>
         ) : null}
       </View>
+
+      {help ? (
+        <ThemedText
+          type="small"
+          themeColor="textSecondary"
+          // O leitor de tela já ouve o texto como dica do campo.
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants">
+          {help}
+        </ThemedText>
+      ) : null}
 
       {error ? (
         <ThemedText type="small" accessibilityLiveRegion="polite" style={{ color: theme.danger }}>

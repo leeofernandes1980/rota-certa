@@ -2,17 +2,20 @@ import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/button';
+import { CorridorNotice } from '@/components/corridor-notice';
 import { EndpointRow } from '@/components/endpoint-row';
 import { FirstLineAligned } from '@/components/first-line-aligned';
-import { Icon } from '@/components/icon';
+import { InfoHint } from '@/components/info-hint';
 import { Notice } from '@/components/notice';
 import { Skeleton } from '@/components/skeleton';
 import { ThemedText } from '@/components/themed-text';
+import type { CorredorCritico, SentidoViagem } from '@/constants/cidades';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
 import type { RouteState } from '@/hooks/use-route';
 import { useTheme } from '@/hooks/use-theme';
 import { openAppSettings } from '@/lib/location';
 import { formatarDistancia, formatarDuracao } from '@/lib/routing';
+import type { SituacaoPico } from '@/lib/transito';
 
 /** Quanto o cartão sobe por cima da borda inferior do mapa (cantos arredondados). */
 export const ROUTE_SUMMARY_OVERLAP = 20;
@@ -21,6 +24,11 @@ export type RouteSummaryProps = {
   origemNome: string;
   destinoNome: string;
   state: RouteState;
+  /** Corredores críticos por onde a rota passa. */
+  corredores: readonly CorredorCritico[];
+  /** Situação do pico agora, para o aviso dos corredores. */
+  situacao: SituacaoPico;
+  sentidoCongestionado: SentidoViagem | null;
   onRetry: () => void;
   /** Abre a comparação de custo e tempo com a rota pronta. */
   onCompare: () => void;
@@ -38,6 +46,9 @@ export function RouteSummary({
   origemNome,
   destinoNome,
   state,
+  corredores,
+  situacao,
+  sentidoCongestionado,
   onRetry,
   onCompare,
 }: RouteSummaryProps) {
@@ -73,14 +84,12 @@ export function RouteSummary({
                   accessibilityPrefix="Tempo estimado de carro"
                 />
               </View>
-              <View style={styles.hint}>
-                <FirstLineAligned>
-                  <Icon name="info" color={theme.textSecondary} size={14} />
-                </FirstLineAligned>
-                <ThemedText type="small" themeColor="textSecondary" style={styles.hintText}>
-                  Tempo sem considerar o trânsito
-                </ThemedText>
-              </View>
+              <InfoHint text="Tempo sem considerar o trânsito" />
+              <CorridorNotice
+                corredores={corredores}
+                situacao={situacao}
+                sentidoCongestionado={sentidoCongestionado}
+              />
             </>
           ) : state.status === 'error' ? (
             <Notice icon="warning" message={state.message} />

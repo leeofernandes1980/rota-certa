@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 
-import { minutosDoDia } from '@/lib/comparador';
+import { minutosDoDia } from '@/lib/transito';
 
 const REFRESH_MS = 30_000;
 

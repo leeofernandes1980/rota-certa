@@ -7,10 +7,8 @@ import {
   custoCorrida,
   duracaoMoto,
   economiaMensal,
-  fatorTransito,
+  esperaOnibus,
   fraseEconomia,
-  isHorarioDePico,
-  minutosDoDia,
   OBSERVACAO_ONIBUS,
   projetarMes,
   type EntradaComparacao,
@@ -56,47 +54,6 @@ function opcao(modo: Modo, custo: number, minutos: number): OpcaoTransporte {
   };
 }
 
-describe('trânsito', () => {
-  test.each([
-    ['06:29', false],
-    ['06:30', true],
-    ['07:30', true],
-    ['08:29', true],
-    ['08:30', false],
-    ['12:00', false],
-    ['16:59', false],
-    ['17:00', true],
-    ['19:29', true],
-    ['19:30', false],
-    ['00:00', false],
-  ])('%s está no pico? %p', (horario, pico) => {
-    expect(isHorarioDePico(hora(horario), DEFAULT_SETTINGS.traffic)).toBe(pico);
-  });
-
-  test('fatorTransito usa o fator do pico ou o de fora do pico', () => {
-    expect(fatorTransito(hora('06:29'), DEFAULT_SETTINGS)).toBe(1.15);
-    expect(fatorTransito(hora('06:30'), DEFAULT_SETTINGS)).toBe(1.6);
-    expect(fatorTransito(hora('08:30'), DEFAULT_SETTINGS)).toBe(1.15);
-  });
-
-  test('segue os horários e fatores dos ajustes', () => {
-    const ajustes = mergeSettings(DEFAULT_SETTINGS, {
-      traffic: { peakFactor: 2, offPeakFactor: 1, morningPeakStart: '05:00' },
-    });
-    expect(fatorTransito(hora('05:00'), ajustes)).toBe(2);
-    expect(fatorTransito(hora('12:00'), ajustes)).toBe(1);
-  });
-
-  test('horário fora de 0–1439 dá a volta no dia', () => {
-    expect(isHorarioDePico(hora('07:00') + 24 * 60, DEFAULT_SETTINGS.traffic)).toBe(true);
-    expect(isHorarioDePico(-1, DEFAULT_SETTINGS.traffic)).toBe(false); // 23:59
-  });
-
-  test('minutosDoDia', () => {
-    expect(minutosDoDia(new Date(2026, 11, 2, 7, 45))).toBe(465);
-  });
-});
-
 describe('fórmulas de cada modo', () => {
   test('carro a combustível: km ÷ consumo × preço + estacionamento', () => {
     const carro = { ...DEFAULT_SETTINGS.car, fuelConsumption: 12, fuelPrice: 6, parkingPerTrip: 8 };
@@ -118,6 +75,14 @@ describe('fórmulas de cada modo', () => {
     expect(custoCorrida(1, 2, DEFAULT_SETTINGS.rideCar)).toBe(7);
   });
 
+  test.each([
+    [15, 7.5],
+    [30, 15],
+    [0, 0],
+  ])('ônibus a cada %d min: espera média de %d min', (intervalo, espera) => {
+    expect(esperaOnibus(intervalo)).toBe(espera);
+  });
+
   test('moto sofre só 40% do atraso do trânsito', () => {
     expect(duracaoMoto(1_200, 1.6)).toBeCloseTo(1_200 * 1.24);
     expect(duracaoMoto(1_200, 1)).toBe(1_200);
@@ -135,9 +100,9 @@ describe('calcularOpcoes', () => {
     expect(opcoes.carro.tempoSegundos).toBeCloseTo(1_380 + 300);
     expect(opcoes.carro.observacao).toBe(AVISO_CUSTO_CARRO);
 
-    // Ônibus: 1 tarifa; 10 min de caminhada + 15 de espera + 20 min × 1,15 × 1,5
+    // Ônibus: 1 tarifa; 6 min de caminhada + 7,5 de espera (15 ÷ 2) + 20 min × 1,15 × 1,5
     expect(opcoes.onibus.custo).toBe(5);
-    expect(opcoes.onibus.tempoSegundos).toBeCloseTo(1_500 + 2_070);
+    expect(opcoes.onibus.tempoSegundos).toBeCloseTo(810 + 2_070);
     expect(opcoes.onibus.observacao).toBe(OBSERVACAO_ONIBUS);
 
     // App: 2,50 + 10 × 1,40 + 23 min × 0,25; faixa −10% / +25%; 5 min de espera
@@ -156,12 +121,60 @@ describe('calcularOpcoes', () => {
 
     expect(opcoes.carro.custo).toBeCloseTo(6.5); // o custo do carro não depende do trânsito
     expect(opcoes.carro.tempoSegundos).toBeCloseTo(1_920 + 300);
-    expect(opcoes.onibus.tempoSegundos).toBeCloseTo(1_500 + 2_880);
+    expect(opcoes.onibus.tempoSegundos).toBeCloseTo(810 + 2_880);
     expect(opcoes.app.custo).toBeCloseTo(2.5 + 14 + 32 * 0.25);
     expect(opcoes.app.tempoSegundos).toBeCloseTo(300 + 1_920);
     // Moto: 20 min × (1 + 0,6 × 0,4) = 24,8 min
     expect(opcoes.moto.custo).toBeCloseTo(2 + 10 + 24.8 * 0.15);
     expect(opcoes.moto.tempoSegundos).toBeCloseTo(300 + 1_488);
+  });
+
+  test('no pico, o sentido da viagem escolhe o fator (Torquato Tapajós ↔ Centro)', () => {
+    const bairro = { latitude: -3.04, longitude: -60.0255 };
+    const centro = { latitude: -3.1302, longitude: -60.0235 };
+    const carro = (partida: string, trajeto: EntradaComparacao['trajeto']) =>
+      porModo(calcularOpcoes({ ...entrada(partida), trajeto })).carro.tempoSegundos - 300;
+    const indo = { origem: bairro, destino: centro };
+    const voltando = { origem: centro, destino: bairro };
+
+    expect(carro('07:30', indo)).toBeCloseTo(1_200 * 1.6);
+    expect(carro('07:30', voltando)).toBeCloseTo(1_200 * 1.25);
+    expect(carro('18:00', indo)).toBeCloseTo(1_200 * 1.25);
+    expect(carro('18:00', voltando)).toBeCloseTo(1_200 * 1.6);
+    expect(carro('12:00', indo)).toBeCloseTo(1_200 * 1.15);
+    expect(carro('07:30', null)).toBeCloseTo(1_200 * 1.6);
+  });
+
+  test('o contrafluxo vale para todos os modos', () => {
+    const trajeto = {
+      origem: { latitude: -3.1302, longitude: -60.0235 },
+      destino: { latitude: -3.04, longitude: -60.0255 },
+    };
+    const opcoes = porModo(calcularOpcoes({ ...entrada('07:30'), trajeto }));
+    expect(opcoes.onibus.tempoSegundos).toBeCloseTo(810 + 1_200 * 1.25 * 1.5);
+    expect(opcoes.app.tempoSegundos).toBeCloseTo(300 + 1_200 * 1.25);
+    expect(opcoes.moto.tempoSegundos).toBeCloseTo(300 + 1_200 * (1 + 0.25 * 0.4));
+  });
+
+  // Exemplo documentado no PROJETO.md: o Google Maps dá ~24 min porta a porta de ônibus.
+  test.each([
+    ['12:00', 20.5], // fora do pico
+    ['07:30', 21.1], // contrafluxo
+    ['18:00', 23.3], // no sentido
+  ])('validação: T1 → Amazonas Shopping às %s leva %d min de ônibus', (partida, minutos) => {
+    const { onibus } = porModo(
+      calcularOpcoes({
+        distanciaMetros: 4_427.8,
+        duracaoBaseSegundos: 244.4,
+        partidaMinutos: hora(partida),
+        ajustes: DEFAULT_SETTINGS,
+        trajeto: {
+          origem: { latitude: -3.1228534, longitude: -60.02667 },
+          destino: { latitude: -3.0943356, longitude: -60.0225154 },
+        },
+      })
+    );
+    expect(onibus.tempoSegundos / 60).toBeCloseTo(minutos, 1);
   });
 
   test('pico deixa tudo mais lento que fora do pico, exceto custos fixos', () => {
@@ -210,22 +223,22 @@ describe('calcularOpcoes', () => {
     const ajustes = mergeSettings(DEFAULT_SETTINGS, {
       traffic: { offPeakFactor: 1 },
       car: { parkingWalkMinutes: 1 },
-      bus: { walkMinutes: 2, waitMinutes: 4 },
+      bus: { walkMinutes: 2, intervalMinutes: 8 },
       rideCar: { waitMinutes: 8 },
       rideMoto: { waitMinutes: 16 },
     });
     const opcoes = porModo(calcularOpcoes(entrada('12:00', ajustes)));
 
     expect(opcoes.carro.tempoSegundos).toBe(1_200 + 1 * 60); // + estacionar
-    expect(opcoes.onibus.tempoSegundos).toBe(1_200 * 1.5 + (2 + 4) * 60); // + caminhada + espera
+    expect(opcoes.onibus.tempoSegundos).toBe(1_200 * 1.5 + (2 + 4) * 60); // + caminhada + metade do intervalo
     expect(opcoes.app.tempoSegundos).toBe(1_200 + 8 * 60); // + espera do motorista (carro)
     expect(opcoes.moto.tempoSegundos).toBe(1_200 + 16 * 60); // + espera do motorista (moto)
   });
 
   test.each([
     ['estacionar (carro)', { car: { parkingWalkMinutes: 10 } }, 'carro'],
-    ['caminhada (ônibus)', { bus: { walkMinutes: 15 } }, 'onibus'],
-    ['espera no ponto (ônibus)', { bus: { waitMinutes: 20 } }, 'onibus'],
+    ['caminhada (ônibus)', { bus: { walkMinutes: 11 } }, 'onibus'],
+    ['espera no ponto: +10 min de intervalo (ônibus)', { bus: { intervalMinutes: 25 } }, 'onibus'],
     ['espera do motorista (carro por app)', { rideCar: { waitMinutes: 10 } }, 'app'],
     ['espera do motorista (moto)', { rideMoto: { waitMinutes: 10 } }, 'moto'],
   ] as const)('mudar %s em +5 min só muda o tempo de %s', (_nome, patch, modoAfetado) => {
@@ -241,7 +254,7 @@ describe('calcularOpcoes', () => {
   test('usa os tempos de caminhada e espera dos ajustes', () => {
     const ajustes = mergeSettings(DEFAULT_SETTINGS, {
       car: { parkingWalkMinutes: 0 },
-      bus: { walkMinutes: 0, waitMinutes: 0 },
+      bus: { walkMinutes: 0, intervalMinutes: 0 },
       rideCar: { waitMinutes: 0 },
       rideMoto: { waitMinutes: 0 },
       traffic: { offPeakFactor: 1 },

@@ -22,7 +22,8 @@ no máximo 1 requisição por segundo por serviço, tempo máximo de espera, cac
 erros com mensagem em português.
 
 - **Busca de endereço** (src/lib/geocoding.ts): Nominatim, só quando o usuário toca em "Buscar".
-- **Rotas** (src/lib/routing.ts): servidor público do OSRM (router.project-osrm.org).
+- **Rotas** (src/lib/routing.ts): servidor público do OSRM (router.project-osrm.org). O pedido
+  inclui os passos da rota (`steps=true`), de onde saem os nomes das ruas.
   - É um servidor de **demonstração**: sem garantia de disponibilidade, sem SLA e **sem dados de
     trânsito** (o tempo é de via livre; o app avisa "Tempo sem considerar o trânsito").
   - Serve ao portfólio. Em produção, troca-se o provedor: as telas só conhecem a interface
@@ -32,6 +33,16 @@ erros com mensagem em português.
 - **Mapa**: react-native-maps, incluído no Expo Go (Google Maps no Android, Apple Maps no iOS),
   sem chave para testar. Para publicar nas lojas com Google Maps, é preciso uma chave de API no
   plugin `react-native-maps` do app.json (veja a doc do SDK 58: sdk/map-view).
+- **Atalhos do ônibus** (src/lib/onibus-links.ts): só abrem outros apps, sem integração de dados.
+  - "Ver linhas de ônibus" abre o Google Maps em modo transporte público pelo link documentado
+    (Maps URLs, sem chave). Como a origem e o destino vão no link, o app avisa antes da primeira
+    vez e só abre depois do aceite.
+  - "Previsão em tempo real" abre o app da cidade (em Manaus, o Cadê Meu Ônibus). No Android, pelo
+    pacote, com expo-intent-launcher (incluído no Expo Go); se não der, a Play Store. O Android 11+
+    só deixa abrir pacotes declarados em `manifestQueries` (expo-build-properties, no app.json),
+    o que vale no app compilado. No Expo Go (Android), testado em 02/12/2026, o botão abriu o
+    Cadê Meu Ônibus instalado. No iOS o app não publica um link
+    próprio: o botão abre a App Store, que mostra "Abrir" se ele estiver instalado.
 - Atribuição obrigatória: "© colaboradores do OpenStreetMap" onde aparecem endereços ou rotas.
 
 ## Dados locais (SQLite)
@@ -40,7 +51,11 @@ erros com mensagem em português.
   `CHECK (typeof(x) = 'integer')` no banco. Conversões de/para reais ficam em src/lib/currency.ts.
 - **Viagens (`trips`) guardam só os nomes de origem e destino**, copiados no registro, nunca
   coordenadas: o histórico continua legível se um local for excluído e o app não guarda
-  trajetos do usuário.
+  trajetos do usuário. As coordenadas só passam entre as telas Rota, Comparar e Registrar, para
+  a estimativa saber o sentido da viagem.
+- **Ajustes salvos têm versão** (`SETTINGS_VERSION` em src/lib/settings.ts). O app salva todos os
+  ajustes juntos; por isso, ao mudar um padrão ou um campo, aumente a versão e escreva a migração,
+  tratando como "não mudado" o campo igual ao padrão antigo.
 - Datas em ISO 8601 UTC; meses e dias calculados no fuso do aparelho (src/lib/calendar.ts).
 - Dados de demonstração ficam marcados (`exemplo = 1`) e podem ser apagados sem tocar nos reais.
 
@@ -49,11 +64,12 @@ A comparação (src/lib/comparador.ts) parte só da rota de carro (distância e 
 trânsito) e dos Ajustes. Os números abaixo são estimativas, não dados reais; ficam em
 constantes nomeadas para serem calibrados (ou trocados por dados de verdade) depois.
 
-- **Trânsito**: duração sem trânsito × fator do horário (pico 1,6; fora do pico 1,15; picos
-  06:30–08:30 e 17:00–19:30, com o início dentro do pico e o fim fora). Tudo editável em Ajustes.
+- **Trânsito**: duração sem trânsito × fator do horário e do sentido (pico 1,6; contrafluxo 1,25;
+  fora do pico 1,15; picos 07:00–09:00 e 17:00–19:00, com o início dentro do pico e o fim fora).
+  Tudo editável em Ajustes. Veja "Pico com sentido" abaixo.
 - **Ônibus**: sem dados de linhas, o trajeto leva **1,5×** o tempo do carro com trânsito, por
-  causa das paradas (`FATOR_PARADAS_ONIBUS`), mais caminhada e espera no ponto. Custa uma
-  tarifa; com baldeação pode haver outra (o app avisa).
+  causa das paradas (`FATOR_PARADAS_ONIBUS`), mais caminhada (padrão 6 min) e espera no ponto
+  (veja "Espera do ônibus"). Custa uma tarifa; com baldeação pode haver outra (o app avisa).
 - **Moto por app**: sofre só **40%** do atraso do trânsito (`ATRASO_TRANSITO_MOTO`):
   duração × (1 + (fator − 1) × 0,4).
 - **Apps**: bandeirada + km × R$/km + minutos (com trânsito) × R$/min, com corrida mínima. O
@@ -64,6 +80,101 @@ constantes nomeadas para serem calibrados (ou trocados por dados de verdade) dep
   o selo a todos os empatados.
 - **Projeção mensal**: custo da viagem × 2 (ida e volta, com a volta igual à ida) × dias por
   mês (padrão 22).
+
+## Trânsito por cidade e espera do ônibus
+
+### Configuração por cidade (src/constants/cidades.ts)
+Cada cidade traz o centro de referência, os horários de pico e o sentido congestionado, os
+corredores críticos e o app de previsão de ônibus, cada dado com a fonte. Só Manaus está
+configurada. Viagens fora das cidades configuradas (origem ou destino a mais de 25 km do centro,
+no caso de Manaus) usam o comportamento geral: pico cheio, sem sentido, sem corredores e sem o
+botão de previsão. Os horários de pico de Manaus são o padrão dos Ajustes em qualquer cidade.
+
+### Pico com sentido (src/lib/transito.ts)
+Pico usualmente das 7h às 9h e das 17h às 19h; de manhã o congestionamento é maior no sentido
+bairro→centro e, no fim da tarde, centro→bairro (estudo da SEINFRA/AM, p. 52).
+- **Sentido da viagem**: compara a distância em linha reta da origem e do destino ao centro
+  (Teatro Amazonas). Só há sentido se a diferença for de pelo menos 500 m
+  (`DIFERENCA_MINIMA_METROS`) **e** 25% da linha reta entre origem e destino
+  (`DIFERENCA_MINIMA_RELATIVA`); abaixo disso a viagem é transversal.
+- **Fator**: no sentido congestionado, o do pico; no outro, o do contrafluxo; sem sentido
+  definido, o do pico (estimativa conservadora).
+- Os limites e o fator 1,25 são estimativas nossas, não vêm do estudo.
+
+### Corredores críticos (src/lib/corredores.ts)
+Avenidas com tráfego intenso nos horários de pico, segundo o estudo da SEINFRA/AM:
+
+| Corredor | Página |
+| --- | --- |
+| Av. Djalma Batista | p. 3 e p. 52 |
+| Av. Constantino Nery | p. 3 e p. 52 |
+| Av. Torquato Tapajós | p. 3 e p. 52 |
+| Av. Governador José Lindoso | p. 3 |
+
+A Av. Max Teixeira não entra: no estudo ela aparece só como corredor da Zona Norte (p. 51) e na
+proposta de BRT/BRS (p. 66), não como via de tráfego intenso no pico.
+
+Os nomes das ruas da rota são comparados sem acentos, maiúsculas, pontuação e o
+prefixo "Av."/"Avenida"; "Rua X" não conta como "Av. X". O aviso não muda o tempo estimado: em
+destaque no pico, discreto fora dele.
+- No OpenStreetMap, "Avenida Governador José Lindoso" vale para a avenida inteira, e "Avenida das
+  Flores" é outra via: o aviso vale para toda a Governador José Lindoso e não inclui a Avenida das
+  Flores.
+
+### Espera do ônibus
+Espera = **metade do intervalo entre ônibus** (`FRACAO_ESPERA_ONIBUS`): o modelo clássico de quem
+chega ao ponto em um momento qualquer e os ônibus passam a intervalos regulares. Padrão de 15 min
+de intervalo (7,5 min de espera). Ônibus atrasados ou agrupados fazem a espera real ser maior.
+
+**Validação de exemplo: T1 → Amazonas Shopping.** Google Maps em modo transporte público (teste
+manual): **~24 min** porta a porta (3 min de caminhada, ônibus a cada 15 min, 13 min de viagem).
+Rota de carro do OSRM: 4,4 km e 244 s sem trânsito. Valores com os Ajustes padrão:
+
+| Horário | Antes | Depois |
+| --- | --- | --- |
+| Fora do pico (fator 1,15) | 10 + 15 + 7,0 = **32,0 min** | 6 + 7,5 + 7,0 = **20,5 min** |
+| Pico da manhã (contrafluxo; antes, pico cheio) | 10 + 15 + 9,8 = **34,8 min** | 6 + 7,5 + 7,6 = **21,1 min** |
+| Pico da tarde (no sentido) | 10 + 15 + 9,8 = **34,8 min** | 6 + 7,5 + 9,8 = **23,3 min** |
+
+(caminhada + espera + viagem.) O erro no total caiu de +8 a +11 min para −0,7 a −3,5 min. Parte do
+acerto vem de **erros que se compensam**: a caminhada do modelo é maior que a do Google (6 contra
+3 min) e a viagem é menor (7 a 10 contra 13 min). É um único exemplo, sem o horário do teste
+registrado: serve de referência, não calibra o fator 1,5 das paradas.
+
+**Coleta de 02/12/2026** (mesmo trajeto, depois da mudança; porta a porta):
+
+| Horário | Google Maps | Cadê Meu Ônibus | Modelo |
+| --- | --- | --- | --- |
+| Fora do pico (~15h) | 16 min | 13 min (1 a pé + linha 540 + 2 a pé) | 20,5 min |
+| Pico da tarde (~18h) | 17 min (linha 652) | 13 a 15 min | 23,3 min |
+
+Nesse dia o modelo ficou de 4,5 a 10 min acima, e mais longe no pico.
+- **O pico quase não afetou o ônibus neste trajeto** (1 min no Google). Hipótese: a faixa azul
+  (BRS) da Av. Constantino Nery (estudo SEINFRA/AM, p. 59). O modelo aplica ao ônibus o fator
+  cheio do carro.
+- **Em pontos com várias linhas** (como o T1), a espera real é menor que metade do intervalo de
+  uma linha só. O usuário deve informar em Ajustes o intervalo efetivo (de quanto em quanto tempo
+  passa algum ônibus que serve), não o de uma linha.
+
+**Ideia futura (não implementada):** ônibus em trecho com BRS sofre só parte do atraso do pico,
+como a moto (`ATRASO_TRANSITO_MOTO`). Fica para depois porque o estudo não quantifica o efeito da
+faixa e aponta falta de fiscalização (p. 58).
+
+### Fontes
+- **"Estudo de Mobilidade Urbana – Manaus/AM", SEINFRA/AM (Secretaria de Estado de Infraestrutura do Amazonas), Departamento de Mobilidade, REV00, agosto de 2025**:
+  - p. 3 (prefácio): Djalma Batista, Constantino Nery, Torquato Tapajós e Governador José Lindoso
+    como avenidas com tráfego intenso nos horários de pico.
+  - p. 52: tráfego especialmente intenso na Djalma Batista, Constantino Nery e Torquato Tapajós
+    nos picos, usualmente entre 7h e 9h e entre 17h e 19h; de manhã, mais pronunciado no sentido
+    bairro-centro e, no fim da tarde, no sentido centro-bairro.
+  - p. 58: falta de fiscalização das faixas exclusivas de ônibus.
+  - p. 59: faixa azul (BRS) na Av. Constantino Nery.
+  - O PDF não fica no repositório.
+- **OpenStreetMap** (© colaboradores): coordenada do centro e nomes das vias.
+- **Google Maps** e **Cadê Meu Ônibus**: só como comparação manual na validação acima; nenhum
+  dado deles entra no app.
+- Spike de dados de ônibus: [docs/spikes/onibus-osm.md](docs/spikes/onibus-osm.md) (não há dados
+  abertos de linhas e paradas utilizáveis).
 
 ## Regras de código
 - Siga o AGENTS.md e consulte a documentação versionada do Expo antes de usar qualquer API

@@ -8,6 +8,7 @@ import {
   parseDecimalBR,
   parseStoredSettings,
   parseTimeHHMM,
+  serializeSettings,
   storedTimeToMinutes,
   validateChange,
   validateField,
@@ -111,7 +112,7 @@ describe('leitura e alteração dos ajustes', () => {
 
   test('mergeSettings não altera o objeto original', () => {
     const merged = mergeSettings(DEFAULT_SETTINGS, { bus: { fare: 4.5 } });
-    expect(merged.bus).toEqual({ fare: 4.5, waitMinutes: 15, walkMinutes: 10 });
+    expect(merged.bus).toEqual({ fare: 4.5, intervalMinutes: 15, walkMinutes: 6 });
     expect(DEFAULT_SETTINGS.bus.fare).toBe(5);
   });
 
@@ -129,14 +130,16 @@ describe('novos ajustes (trânsito, tempos e comparação)', () => {
   test('valores padrão pedidos', () => {
     expect(DEFAULT_SETTINGS.traffic).toEqual({
       peakFactor: 1.6,
+      contraflowFactor: 1.25,
       offPeakFactor: 1.15,
-      morningPeakStart: '06:30',
-      morningPeakEnd: '08:30',
+      morningPeakStart: '07:00',
+      morningPeakEnd: '09:00',
       eveningPeakStart: '17:00',
-      eveningPeakEnd: '19:30',
+      eveningPeakEnd: '19:00',
     });
     expect(DEFAULT_SETTINGS.car.parkingWalkMinutes).toBe(5);
-    expect(DEFAULT_SETTINGS.bus.walkMinutes).toBe(10);
+    expect(DEFAULT_SETTINGS.bus.walkMinutes).toBe(6);
+    expect(DEFAULT_SETTINGS.bus.intervalMinutes).toBe(15);
     expect(DEFAULT_SETTINGS.rideCar.waitMinutes).toBe(5);
     expect(DEFAULT_SETTINGS.rideMoto.waitMinutes).toBe(5);
     expect(DEFAULT_SETTINGS.comparison).toEqual({
@@ -194,7 +197,7 @@ describe('novos ajustes (trânsito, tempos e comparação)', () => {
 
   test('início do pico depois do fim marca erro nos dois campos', () => {
     const settings = mergeSettings(DEFAULT_SETTINGS, {
-      traffic: { morningPeakStart: '09:00' },
+      traffic: { morningPeakStart: '09:30' },
     });
     expect(validateSettings(settings).errors).toEqual({
       'traffic.morningPeakStart': 'O início do pico da manhã precisa ser antes do fim.',
@@ -226,6 +229,25 @@ describe('novos ajustes (trânsito, tempos e comparação)', () => {
     });
   });
 
+  test('fatores em ordem: fora do pico ≤ contrafluxo ≤ pico', () => {
+    const acima = mergeSettings(DEFAULT_SETTINGS, { traffic: { contraflowFactor: 1.7 } });
+    expect(validateSettings(acima).errors).toEqual({
+      'traffic.contraflowFactor': 'O fator no contrafluxo não pode ser maior que o do pico.',
+      'traffic.peakFactor': 'O fator do pico não pode ser menor que o do contrafluxo.',
+    });
+
+    const abaixo = mergeSettings(DEFAULT_SETTINGS, { traffic: { contraflowFactor: 1.1 } });
+    expect(validateSettings(abaixo).errors).toEqual({
+      'traffic.contraflowFactor':
+        'O fator no contrafluxo não pode ser menor que o de fora do pico.',
+      'traffic.offPeakFactor': 'O fator fora do pico não pode ser maior que o do contrafluxo.',
+    });
+
+    for (const contraflowFactor of [1.15, 1.25, 1.6]) {
+      expect(validateChange(DEFAULT_SETTINGS, { traffic: { contraflowFactor } })).toBeNull();
+    }
+  });
+
   test('validateChange avalia a alteração junto com os outros campos', () => {
     expect(validateChange(DEFAULT_SETTINGS, { traffic: { morningPeakEnd: '06:00' } })).toBe(
       'O fim do pico da manhã precisa ser depois do início.'
@@ -233,7 +255,7 @@ describe('novos ajustes (trânsito, tempos e comparação)', () => {
     expect(validateChange(DEFAULT_SETTINGS, { traffic: { morningPeakStart: '09:00' } })).toBe(
       'O início do pico da manhã precisa ser antes do fim.'
     );
-    expect(validateChange(DEFAULT_SETTINGS, { traffic: { morningPeakEnd: '09:00' } })).toBeNull();
+    expect(validateChange(DEFAULT_SETTINGS, { traffic: { morningPeakEnd: '09:30' } })).toBeNull();
     expect(validateChange(DEFAULT_SETTINGS, { bus: { fare: -1 } })).toBe(
       'O valor não pode ser negativo.'
     );
@@ -330,11 +352,11 @@ describe('parseStoredSettings (leitura tolerante)', () => {
 
     // O que o usuário já tinha salvo é mantido...
     expect(stored.car).toMatchObject(oldVersion.car);
-    expect(stored.bus).toMatchObject(oldVersion.bus);
+    expect(stored.bus.fare).toBe(4.5);
     expect(stored.rideCar).toMatchObject(oldVersion.rideCar);
     // ...e os campos novos chegam com o padrão.
     expect(stored.car.parkingWalkMinutes).toBe(5);
-    expect(stored.bus.walkMinutes).toBe(10);
+    expect(stored.bus.walkMinutes).toBe(6);
     expect(stored.rideCar.waitMinutes).toBe(5);
     expect(stored.rideMoto.waitMinutes).toBe(5);
     expect(stored.traffic).toEqual(DEFAULT_SETTINGS.traffic);
@@ -345,11 +367,13 @@ describe('parseStoredSettings (leitura tolerante)', () => {
   test('trânsito: horários e fatores válidos são mantidos; inválidos voltam ao padrão', () => {
     const stored = parseStoredSettings(
       JSON.stringify({
+        version: 2,
         traffic: {
           peakFactor: 2,
+          contraflowFactor: 'x',
           offPeakFactor: 0.5,
-          morningPeakStart: '07:00',
-          morningPeakEnd: '9:00',
+          morningPeakStart: '06:45',
+          morningPeakEnd: '9:30',
           eveningPeakStart: '16:30',
           eveningPeakEnd: '18:00',
         },
@@ -359,9 +383,10 @@ describe('parseStoredSettings (leitura tolerante)', () => {
 
     expect(stored.traffic).toEqual({
       peakFactor: 2,
+      contraflowFactor: 1.25,
       offPeakFactor: 1.15,
-      morningPeakStart: '07:00',
-      morningPeakEnd: '08:30',
+      morningPeakStart: '06:45',
+      morningPeakEnd: '09:00',
       eveningPeakStart: '16:30',
       eveningPeakEnd: '18:00',
     });
@@ -370,10 +395,10 @@ describe('parseStoredSettings (leitura tolerante)', () => {
 
   test('pico com início depois do fim volta ao par padrão', () => {
     const stored = parseStoredSettings(
-      JSON.stringify({ traffic: { eveningPeakStart: '20:00', eveningPeakEnd: '18:00' } })
+      JSON.stringify({ version: 2, traffic: { eveningPeakStart: '20:00', eveningPeakEnd: '18:00' } })
     );
     expect(stored.traffic.eveningPeakStart).toBe('17:00');
-    expect(stored.traffic.eveningPeakEnd).toBe('19:30');
+    expect(stored.traffic.eveningPeakEnd).toBe('19:00');
   });
 
   test('fator fora do pico maior que o do pico volta ao par padrão', () => {
@@ -382,5 +407,126 @@ describe('parseStoredSettings (leitura tolerante)', () => {
     );
     expect(stored.traffic.peakFactor).toBe(1.6);
     expect(stored.traffic.offPeakFactor).toBe(1.15);
+  });
+
+  test.each([
+    ['pico baixo', { peakFactor: 1.2, offPeakFactor: 1.1 }, 1.2],
+    ['fora do pico alto', { peakFactor: 2, offPeakFactor: 1.4 }, 1.4],
+    ['padrão dentro da faixa', { peakFactor: 2, offPeakFactor: 1 }, 1.25],
+  ])('contrafluxo novo se ajusta aos fatores do usuário: %s', (_caso, traffic, esperado) => {
+    const stored = parseStoredSettings(JSON.stringify({ traffic }));
+    expect(stored.traffic).toMatchObject({ ...traffic, contraflowFactor: esperado });
+    expect(validateSettings(stored).valid).toBe(true);
+  });
+});
+
+describe('migração da versão 1 dos ajustes', () => {
+  /** Como a versão 1 salvava tudo quando o usuário mudava qualquer campo. */
+  const V1 = {
+    car: { ...DEFAULT_SETTINGS.car, fuelPrice: 5.99 },
+    bus: { fare: 5, waitMinutes: 15, walkMinutes: 10 },
+    rideCar: DEFAULT_SETTINGS.rideCar,
+    rideMoto: DEFAULT_SETTINGS.rideMoto,
+    traffic: {
+      peakFactor: 1.6,
+      offPeakFactor: 1.15,
+      morningPeakStart: '06:30',
+      morningPeakEnd: '08:30',
+      eveningPeakStart: '17:00',
+      eveningPeakEnd: '19:30',
+    },
+    comparison: DEFAULT_SETTINGS.comparison,
+  };
+
+  const NOVOS_PICOS = {
+    morningPeakStart: '07:00',
+    morningPeakEnd: '09:00',
+    eveningPeakStart: '17:00',
+    eveningPeakEnd: '19:00',
+  };
+
+  function migrar(alteracao: { bus?: object; traffic?: object } = {}) {
+    return parseStoredSettings(
+      JSON.stringify({
+        ...V1,
+        bus: { ...V1.bus, ...alteracao.bus },
+        traffic: { ...V1.traffic, ...alteracao.traffic },
+      })
+    );
+  }
+
+  test('quem nunca mudou os horários de pico passa aos novos padrões', () => {
+    expect(migrar().traffic).toMatchObject(NOVOS_PICOS);
+    expect(parseStoredSettings(null).traffic).toMatchObject(NOVOS_PICOS);
+    // Os outros ajustes do usuário continuam como estavam.
+    expect(migrar().car.fuelPrice).toBe(5.99);
+  });
+
+  test.each([
+    ['os dois picos', { morningPeakStart: '06:00', morningPeakEnd: '08:00', eveningPeakStart: '16:30', eveningPeakEnd: '18:30' }],
+    ['só o início da manhã', { morningPeakStart: '06:00' }],
+    ['só o fim da tarde', { eveningPeakEnd: '20:00' }],
+  ])('quem alterou os horários mantém os seus valores: %s', (_caso, horarios) => {
+    expect(migrar({ traffic: horarios }).traffic).toMatchObject({
+      morningPeakStart: '06:30',
+      morningPeakEnd: '08:30',
+      eveningPeakStart: '17:00',
+      eveningPeakEnd: '19:30',
+      ...horarios,
+    });
+  });
+
+  test('horário inválido valia o padrão antigo na versão 1', () => {
+    expect(
+      migrar({ traffic: { morningPeakStart: '07:00', morningPeakEnd: '9:00' } }).traffic
+    ).toMatchObject({ morningPeakStart: '07:00', morningPeakEnd: '08:30' });
+    // Pico invertido também voltava ao padrão: é como se não tivesse sido mudado.
+    expect(
+      migrar({ traffic: { eveningPeakStart: '20:00', eveningPeakEnd: '18:00' } }).traffic
+    ).toMatchObject(NOVOS_PICOS);
+  });
+
+  test.each([
+    [20, 40],
+    [7.5, 15],
+    [0, 0],
+  ])('espera salva de %d min vira intervalo de %d min', (espera, intervalo) => {
+    const { bus } = migrar({ bus: { waitMinutes: espera } });
+    expect(bus.intervalMinutes).toBe(intervalo);
+    expect(bus).not.toHaveProperty('waitMinutes');
+  });
+
+  test('espera igual ao padrão antigo (15 min) passa ao intervalo padrão novo (15 min)', () => {
+    expect(migrar().bus.intervalMinutes).toBe(15);
+    expect(migrar({ bus: { waitMinutes: 15 } }).bus).not.toHaveProperty('waitMinutes');
+  });
+
+  test('sem espera salva (ou inválida), vale o intervalo padrão', () => {
+    expect(parseStoredSettings(JSON.stringify({ bus: { fare: 4 } })).bus.intervalMinutes).toBe(15);
+    expect(migrar({ bus: { waitMinutes: -1 } }).bus.intervalMinutes).toBe(15);
+    expect(migrar({ bus: { waitMinutes: '20' } }).bus.intervalMinutes).toBe(15);
+  });
+
+  test('caminhada: o padrão antigo (10 min) passa a 6; outro valor é mantido', () => {
+    expect(migrar().bus.walkMinutes).toBe(6);
+    expect(migrar({ bus: { walkMinutes: 12 } }).bus.walkMinutes).toBe(12);
+    expect(migrar({ bus: { walkMinutes: 0 } }).bus.walkMinutes).toBe(0);
+  });
+
+  test('depois de salvos na versão nova, os valores antigos não são migrados de novo', () => {
+    const escolhidos = mergeSettings(DEFAULT_SETTINGS, {
+      bus: { walkMinutes: 10, intervalMinutes: 15 },
+      traffic: {
+        morningPeakStart: '06:30',
+        morningPeakEnd: '08:30',
+        eveningPeakEnd: '19:30',
+      },
+    });
+    expect(parseStoredSettings(serializeSettings(escolhidos))).toEqual(escolhidos);
+  });
+
+  test('migrar, salvar e ler de novo dá o mesmo resultado', () => {
+    const migrado = migrar({ bus: { waitMinutes: 20 }, traffic: { morningPeakStart: '06:00' } });
+    expect(parseStoredSettings(serializeSettings(migrado))).toEqual(migrado);
   });
 });

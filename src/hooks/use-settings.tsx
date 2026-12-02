@@ -5,10 +5,12 @@ import {
   DEFAULT_SETTINGS,
   mergeSettings,
   parseStoredSettings,
+  serializeSettings,
   type Settings,
   type SettingsPatch,
 } from '@/lib/settings';
 
+/** Nome fixo da chave; a versão do conteúdo fica dentro dele (`serializeSettings`). */
 const STORAGE_KEY = 'settings.v1';
 
 export type SettingsContextValue = {
@@ -57,7 +59,7 @@ export function SettingsProvider({ children }: PropsWithChildren) {
     const next = mergeSettings(latest.current, patch);
     latest.current = next;
     setSettings(next);
-    await Storage.setItemAsync(STORAGE_KEY, JSON.stringify(next));
+    await Storage.setItemAsync(STORAGE_KEY, serializeSettings(next));
   }
 
   async function resetSettings() {

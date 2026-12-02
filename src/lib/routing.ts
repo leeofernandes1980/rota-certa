@@ -12,7 +12,8 @@
  */
 
 import { USER_AGENT } from '@/constants/app';
-import type { Coordinates } from '@/lib/address';
+import { cleanText, type Coordinates } from '@/lib/address';
+import { isValidCoordinates } from '@/lib/geo';
 import {
   createMemoryCache,
   createRateLimiter,
@@ -28,6 +29,8 @@ export type Rota = {
   duracaoSegundos: number;
   /** Traçado da rota, da origem ao destino. */
   coordenadas: Coordinates[];
+  /** Nomes das ruas percorridas, na ordem da rota e sem repetir. */
+  ruas: string[];
 };
 
 /** Provedor de rotas de carro. Lança `RoutingError` (com mensagem em português) se falhar. */
@@ -75,23 +78,14 @@ const CACHE_LIMIT = 20;
 /** 5 casas decimais ≈ 1 m: precisão de sobra para rotas e chave estável para o cache. */
 const COORDINATE_DECIMALS = 5;
 
-function isValidCoordinates({ latitude, longitude }: Coordinates): boolean {
-  return (
-    Number.isFinite(latitude) &&
-    Number.isFinite(longitude) &&
-    Math.abs(latitude) <= 90 &&
-    Math.abs(longitude) <= 180
-  );
-}
-
 /** Ponto no formato do OSRM: LONGITUDE primeiro, depois latitude. */
 function toOsrmPoint({ latitude, longitude }: Coordinates): string {
   return `${longitude.toFixed(COORDINATE_DECIMALS)},${latitude.toFixed(COORDINATE_DECIMALS)}`;
 }
 
-/** Monta a URL de rota de carro do OSRM, com o traçado completo em GeoJSON. */
+/** Monta a URL de rota de carro do OSRM, com o traçado completo em GeoJSON e os passos. */
 export function buildOsrmUrl(origem: Coordinates, destino: Coordinates): string {
-  return `${OSRM_ROUTE_URL}/${toOsrmPoint(origem)};${toOsrmPoint(destino)}?overview=full&geometries=geojson`;
+  return `${OSRM_ROUTE_URL}/${toOsrmPoint(origem)};${toOsrmPoint(destino)}?overview=full&geometries=geojson&steps=true`;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -118,6 +112,26 @@ function toCoordinates(points: unknown): Coordinates[] {
 }
 
 /**
+ * Nomes das ruas dos passos da rota. Ficam de fora os passos sem nome e os de distância zero (a
+ * chegada, que repete a última rua). Um passo pode ter mais de um nome, separados por ";".
+ */
+function toStreetNames(legs: unknown): string[] {
+  const names = new Set<string>();
+  for (const leg of Array.isArray(legs) ? legs : []) {
+    if (!isRecord(leg) || !Array.isArray(leg.steps)) continue;
+    for (const step of leg.steps) {
+      if (!isRecord(step) || typeof step.name !== 'string') continue;
+      if (!isFiniteNumber(step.distance) || step.distance <= 0) continue;
+      for (const part of step.name.split(';')) {
+        const name = cleanText(part);
+        if (name) names.add(name);
+      }
+    }
+  }
+  return [...names];
+}
+
+/**
  * Lê a resposta do OSRM. Lança `RoutingError`: `not-found` quando não há caminho entre os
  * pontos (`NoRoute`/`NoSegment`) e `server` para respostas inesperadas.
  */
@@ -129,13 +143,19 @@ export function parseOsrmResponse(json: unknown): Rota {
   const route = Array.isArray(json.routes) ? json.routes[0] : undefined;
   if (!isRecord(route)) throw new RoutingError('not-found');
 
-  const { distance, duration, geometry } = route;
+  const { distance, duration, geometry, legs } = route;
   if (!isFiniteNumber(distance) || !isFiniteNumber(duration)) throw new RoutingError('server');
 
   const coordenadas = toCoordinates(isRecord(geometry) ? geometry.coordinates : null);
   if (coordenadas.length < 2) throw new RoutingError('server');
 
-  return { distanciaMetros: distance, duracaoSegundos: duration, coordenadas };
+  return {
+    distanciaMetros: distance,
+    duracaoSegundos: duration,
+    coordenadas,
+    // Só servem para avisos: uma resposta sem passos não invalida a rota.
+    ruas: toStreetNames(legs),
+  };
 }
 
 /** Opções do provedor OSRM (o tempo máximo de espera padrão é 15 s). */

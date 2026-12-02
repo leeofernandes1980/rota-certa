@@ -10,6 +10,8 @@ export type NumberFieldProps = {
   suffix?: string;
   /** Casas decimais exibidas e salvas. Sem valor: até 2 casas, sem zeros extras. */
   decimals?: number;
+  /** Explicação curta abaixo do campo. */
+  help?: string;
   /**
    * Chamado ao sair do campo com um número novo. Retorna a mensagem de erro, ou `null`
    * quando o valor foi aceito e salvo (aí o campo mostra "Salvo").
@@ -18,7 +20,15 @@ export type NumberFieldProps = {
 };
 
 /** Campo numérico em pt-BR (aceita vírgula), que salva ao perder o foco. */
-export function NumberField({ label, value, prefix, suffix, decimals, onCommit }: NumberFieldProps) {
+export function NumberField({
+  label,
+  value,
+  prefix,
+  suffix,
+  decimals,
+  help,
+  onCommit,
+}: NumberFieldProps) {
   const formatOptions = { minDecimals: decimals ?? 0, maxDecimals: decimals ?? 2 };
   const factor = 10 ** formatOptions.maxDecimals;
 
@@ -36,6 +46,7 @@ export function NumberField({ label, value, prefix, suffix, decimals, onCommit }
       suffix={suffix}
       keyboardType="decimal-pad"
       placeholder="0"
+      help={help}
       onCommit={onCommit}
     />
   );
