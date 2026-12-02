@@ -1,4 +1,9 @@
-import { centavos, formatarFaixaReais, formatarReais } from '@/lib/currency';
+import {
+  centavos,
+  descreverFaixaReais,
+  formatarFaixaReais,
+  formatarReais,
+} from '@/lib/currency';
 
 /** O Intl separa "R$" do número com espaço inquebrável; nos testes, usamos espaço comum. */
 const plain = (text: string) => text.replace(/ /g, ' ');
@@ -26,6 +31,16 @@ describe('formatarFaixaReais', () => {
 
   test('valores iguais no centavo viram um só', () => {
     expect(plain(formatarFaixaReais(7, 7.001))).toBe('R$ 7,00');
+  });
+});
+
+describe('descreverFaixaReais (leitor de tela)', () => {
+  test('faixa por extenso, sem traço', () => {
+    expect(plain(descreverFaixaReais(20.025, 27.8125))).toBe('de R$ 20,03 a R$ 27,81');
+  });
+
+  test('valor único', () => {
+    expect(plain(descreverFaixaReais(5, 5))).toBe('R$ 5,00');
   });
 });
 

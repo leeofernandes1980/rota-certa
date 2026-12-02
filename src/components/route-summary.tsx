@@ -2,7 +2,7 @@ import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/button';
-import { EndpointBadge } from '@/components/endpoint-badge';
+import { EndpointRow } from '@/components/endpoint-row';
 import { FirstLineAligned } from '@/components/first-line-aligned';
 import { Icon } from '@/components/icon';
 import { Notice } from '@/components/notice';
@@ -22,6 +22,8 @@ export type RouteSummaryProps = {
   destinoNome: string;
   state: RouteState;
   onRetry: () => void;
+  /** Abre a comparação de custo e tempo com a rota pronta. */
+  onCompare: () => void;
 };
 
 /**
@@ -32,7 +34,13 @@ export type RouteSummaryProps = {
  * atribuição ficam fixos no rodapé, sempre alcançáveis. Com fonte normal tudo cabe e o cartão
  * tem a altura do conteúdo.
  */
-export function RouteSummary({ origemNome, destinoNome, state, onRetry }: RouteSummaryProps) {
+export function RouteSummary({
+  origemNome,
+  destinoNome,
+  state,
+  onRetry,
+  onCompare,
+}: RouteSummaryProps) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const horizontalPadding = {
@@ -45,8 +53,8 @@ export function RouteSummary({ origemNome, destinoNome, state, onRetry }: RouteS
       <ScrollView style={styles.scroll} contentContainerStyle={horizontalPadding}>
         <View style={styles.content}>
           <View style={styles.endpoints}>
-            <EndpointRow ponto="origem" label="Origem" nome={origemNome} />
-            <EndpointRow ponto="destino" label="Destino" nome={destinoNome} />
+            <EndpointRow ponto="origem" nome={origemNome} />
+            <EndpointRow ponto="destino" nome={destinoNome} />
           </View>
 
           <View style={[styles.divider, { backgroundColor: theme.backgroundSelected }]} />
@@ -104,13 +112,7 @@ export function RouteSummary({ origemNome, destinoNome, state, onRetry }: RouteS
       <View style={[horizontalPadding, { paddingBottom: insets.bottom + Spacing.three }]}>
         <View style={styles.content}>
           {state.status === 'ready' ? (
-            <Button
-              title="Comparar opções"
-              badge="Em breve"
-              variant="outline"
-              icon="compare"
-              disabled
-            />
+            <Button title="Comparar opções" icon="compare" onPress={onCompare} />
           ) : null}
           {state.status === 'error' ? (
             <>
@@ -129,25 +131,6 @@ export function RouteSummary({ origemNome, destinoNome, state, onRetry }: RouteS
           </ThemedText>
         </View>
       </View>
-    </View>
-  );
-}
-
-function EndpointRow({
-  ponto,
-  label,
-  nome,
-}: {
-  ponto: 'origem' | 'destino';
-  label: string;
-  nome: string;
-}) {
-  return (
-    <View style={styles.endpointRow} accessible accessibilityLabel={`${label}: ${nome}`}>
-      <EndpointBadge ponto={ponto} size={24} />
-      <ThemedText type="smallBold" numberOfLines={1} style={styles.endpointName}>
-        {nome}
-      </ThemedText>
     </View>
   );
 }
@@ -194,14 +177,6 @@ const styles = StyleSheet.create({
   },
   endpoints: {
     gap: Spacing.two,
-  },
-  endpointRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.two,
-  },
-  endpointName: {
-    flex: 1,
   },
   divider: {
     height: StyleSheet.hairlineWidth,

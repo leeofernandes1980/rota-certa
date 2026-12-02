@@ -1,10 +1,12 @@
 import type { Place } from '@/lib/places';
 import {
   availableEndpoint,
+  buildComparisonParams,
   buildRouteParams,
   describeEndpoint,
   getDefaultOrigin,
   isSameEndpoint,
+  parseComparisonParams,
   parseRouteTarget,
   routeTargetName,
   type Endpoint,
@@ -160,6 +162,54 @@ describe('buildRouteParams / parseRouteTarget', () => {
 
   test('routeTargetName', () => {
     expect(routeTargetName({ tipo: 'atual' })).toBe('Minha localização');
+  });
+});
+
+describe('buildComparisonParams / parseComparisonParams', () => {
+  const rota = {
+    origemNome: 'Minha localização',
+    destinoNome: 'Teatro Amazonas',
+    distanciaMetros: 12_436.7,
+    duracaoSegundos: 1_142.3,
+  };
+
+  test('ida e volta (números arredondados ao inteiro)', () => {
+    const params = buildComparisonParams(rota);
+    expect(params).toEqual({
+      origemNome: 'Minha localização',
+      destinoNome: 'Teatro Amazonas',
+      distancia: '12437',
+      duracao: '1142',
+    });
+    expect(parseComparisonParams(params)).toEqual({
+      ...rota,
+      distanciaMetros: 12_437,
+      duracaoSegundos: 1_142,
+    });
+  });
+
+  test('sem parâmetros (aba aberta direto) não há rota', () => {
+    expect(parseComparisonParams({})).toBeNull();
+  });
+
+  test.each([
+    [{ distancia: 'abc', duracao: '60' }],
+    [{ distancia: '100', duracao: '-1' }],
+    [{ distancia: '', duracao: '60' }],
+    [{ distancia: '100' }],
+  ])('número inválido %p não vira rota', (params) => {
+    expect(parseComparisonParams(params)).toBeNull();
+  });
+
+  test('nomes vazios viram "Origem" e "Destino"', () => {
+    expect(
+      parseComparisonParams({ origemNome: ' ', distancia: '100', duracao: '60' })
+    ).toMatchObject({ origemNome: 'Origem', destinoNome: 'Destino' });
+  });
+});
+
+describe('routeTargetName (ponto fixo)', () => {
+  test('usa o nome do ponto', () => {
     expect(routeTargetName({ tipo: 'ponto', nome: 'Casa', latitude: 0, longitude: 0 })).toBe('Casa');
   });
 });

@@ -25,6 +25,15 @@ export function formatarReais(valor: number): string {
 }
 
 /**
+ * Faixa para o leitor de tela: `"de R$ 20,03 a R$ 27,81"` (o traço não é lido bem). Se os dois
+ * arredondarem para o mesmo centavo, um valor só.
+ */
+export function descreverFaixaReais(minimo: number, maximo: number): string {
+  if (centavos(minimo) === centavos(maximo)) return formatarReais(minimo);
+  return `de ${formatarReais(minimo)} a ${formatarReais(maximo)}`;
+}
+
+/**
  * Faixa de valores: `"R$ 20,03 – 27,81"`. Se os dois arredondarem para o mesmo centavo,
  * mostra um valor só.
  */

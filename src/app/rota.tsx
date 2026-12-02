@@ -9,7 +9,12 @@ import { ROUTE_SUMMARY_OVERLAP, RouteSummary } from '@/components/route-summary'
 import { Screen } from '@/components/screen';
 import { useRoute } from '@/hooks/use-route';
 import { useTheme } from '@/hooks/use-theme';
-import { parseRouteTarget, routeTargetName, type RouteTarget } from '@/lib/route-endpoints';
+import {
+  buildComparisonParams,
+  parseRouteTarget,
+  routeTargetName,
+  type RouteTarget,
+} from '@/lib/route-endpoints';
 
 type RotaParams = {
   origem?: string;
@@ -47,10 +52,26 @@ export default function RotaScreen() {
 }
 
 function RouteView({ origem, destino }: { origem: RouteTarget; destino: RouteTarget }) {
+  const router = useRouter();
   const theme = useTheme();
   const route = useRoute(origem, destino);
   const origemNome = routeTargetName(origem);
   const destinoNome = routeTargetName(destino);
+
+  function compare() {
+    if (route.status !== 'ready') return;
+    // `navigate` volta para as abas (já na pilha, embaixo desta tela) e abre Comparar,
+    // em vez de empilhar uma segunda cópia das abas.
+    router.navigate({
+      pathname: '/comparar',
+      params: buildComparisonParams({
+        origemNome,
+        destinoNome,
+        distanciaMetros: route.rota.distanciaMetros,
+        duracaoSegundos: route.rota.duracaoSegundos,
+      }),
+    });
+  }
 
   return (
     <View style={[styles.container, { backgroundColor: theme.background }]}>
@@ -68,6 +89,7 @@ function RouteView({ origem, destino }: { origem: RouteTarget; destino: RouteTar
         destinoNome={destinoNome}
         state={route}
         onRetry={route.retry}
+        onCompare={compare}
       />
     </View>
   );
