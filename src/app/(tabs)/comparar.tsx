@@ -2,6 +2,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
 
+import { BusActions } from '@/components/bus-actions';
 import { Button } from '@/components/button';
 import { CorridorNotice } from '@/components/corridor-notice';
 import { CostChart } from '@/components/cost-chart';
@@ -93,7 +94,8 @@ function ComparisonView({ rota }: { rota: ComparisonRoute }) {
   });
   const classificadas = classificarOpcoes(opcoes, preferencia);
   const situacao = situacaoDoPico(partidaMinutos, rota.trajeto, settings.traffic);
-  const corredores = corredoresPorId(rota.corredores, cidadeDaViagem(rota.trajeto));
+  const cidade = cidadeDaViagem(rota.trajeto);
+  const corredores = corredoresPorId(rota.corredores, cidade);
   const partidaTexto =
     partida.tipo === 'agora'
       ? `Partida agora (${formatTimeHHMM(currentMinute)})`
@@ -141,7 +143,11 @@ function ComparisonView({ rota }: { rota: ComparisonRoute }) {
           Opções, da mais equilibrada para a menos
         </ThemedText>
         {classificadas.map((opcao) => (
-          <ModeCard key={opcao.modo} opcao={opcao} />
+          <ModeCard key={opcao.modo} opcao={opcao}>
+            {opcao.modo === 'onibus' ? (
+              <BusActions trajeto={rota.trajeto} app={cidade?.appDeOnibus ?? null} />
+            ) : null}
+          </ModeCard>
         ))}
       </View>
 
