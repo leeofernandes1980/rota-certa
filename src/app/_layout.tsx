@@ -15,6 +15,7 @@ import { EmptyState } from '@/components/empty-state';
 import { HeaderButton } from '@/components/header-button';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
+import { ToastProvider } from '@/components/toast';
 import { DatabaseProvider } from '@/db/database';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { SettingsProvider } from '@/hooks/use-settings';
@@ -41,7 +42,9 @@ export default function RootLayout() {
       }}>
       <DatabaseProvider>
         <SettingsProvider>
-          <RootStack />
+          <ToastProvider>
+            <RootStack />
+          </ToastProvider>
         </SettingsProvider>
       </DatabaseProvider>
     </ThemeProvider>
@@ -72,6 +75,8 @@ function RootStack() {
       <Stack.Screen name="rota" options={{ title: 'Rota' }} />
       <Stack.Screen name="local/novo" options={{ ...modalOptions, title: 'Novo local' }} />
       <Stack.Screen name="local/[id]" options={{ ...modalOptions, title: 'Editar local' }} />
+      <Stack.Screen name="viagem/nova" options={{ ...modalOptions, title: 'Registrar viagem' }} />
+      <Stack.Screen name="viagem/[id]" options={{ ...modalOptions, title: 'Editar viagem' }} />
     </Stack>
   );
 }
