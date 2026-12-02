@@ -12,6 +12,18 @@ const ICONS = {
   myLocation: { ios: 'location.fill', android: 'my_location', web: 'my_location' },
   locationOff: { ios: 'location.slash', android: 'location_off', web: 'location_off' },
   chevronRight: { ios: 'chevron.right', android: 'chevron_right', web: 'chevron_right' },
+  chevronDown: { ios: 'chevron.down', android: 'expand_more', web: 'expand_more' },
+  chevronUp: { ios: 'chevron.up', android: 'expand_less', web: 'expand_less' },
+  check: { ios: 'checkmark', android: 'check', web: 'check' },
+  swap: { ios: 'arrow.up.arrow.down', android: 'swap_vert', web: 'swap_vert' },
+  route: {
+    ios: 'arrow.triangle.turn.up.right.diamond.fill',
+    android: 'directions',
+    web: 'directions',
+  },
+  compare: { ios: 'arrow.triangle.branch', android: 'alt_route', web: 'alt_route' },
+  car: { ios: 'car.fill', android: 'directions_car', web: 'directions_car' },
+  info: { ios: 'info.circle', android: 'info', web: 'info' },
   delete: { ios: 'trash', android: 'delete', web: 'delete' },
   warning: { ios: 'exclamationmark.triangle.fill', android: 'warning', web: 'warning' },
 } as const satisfies Record<string, SymbolViewProps['name']>;
