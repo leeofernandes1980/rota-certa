@@ -186,6 +186,13 @@ faixa e aponta falta de fiscalização (p. 58).
 - **Perfis do eas.json**: `preview` gera APK instalável (distribuição interna, ambiente
   `preview` das variáveis); `production` gera AAB para a Play Store (ambiente `production`).
   Build: `npx eas-cli@latest build -p android --profile preview`.
+- **Minificação (R8)**: o template do SDK 58 liga `android.enableMinifyInReleaseBuilds`, então o
+  APK/AAB passa pelo R8 e o Expo Go não. O react-native-maps traz o WorkManager 2.9.1 com o Room
+  2.5.0, cuja regra ProGuard não preserva o construtor do banco gerado; no modo completo do R8 o
+  app fechava ao abrir (`Failed to create an instance of class androidx.work.impl.WorkDatabase`).
+  Por isso o app.json acrescenta, em `expo-build-properties` (`extraProguardRules`),
+  `-keep class * extends androidx.room.RoomDatabase { <init>(); }`, a mesma regra do Room 2.6+.
+  Crash que só acontece no build: capture com `adb logcat -d -b crash`.
 
 ### Chave do Google Maps
 No Android, o react-native-maps usa o Google Maps SDK, que exige uma chave no manifesto do app.
