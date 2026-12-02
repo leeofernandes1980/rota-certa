@@ -13,11 +13,13 @@ afterEach(() => {
 
 async function schemaObjects(): Promise<string[]> {
   const rows = await db.getAllAsync<{ name: string }>(
-    "SELECT name FROM sqlite_master WHERE type IN ('table', 'index') AND name LIKE 'places%' ORDER BY name",
+    "SELECT name FROM sqlite_master WHERE type IN ('table', 'index') AND (name LIKE 'places%' OR name LIKE 'trips%') ORDER BY name",
     []
   );
   return rows.map((row) => row.name);
 }
+
+const SCHEMA_ATUAL = ['places', 'places_tipo_unico', 'trips', 'trips_realizada_em'];
 
 describe('migrateDbIfNeeded', () => {
   test('aplica as migrações do zero até a versão atual', async () => {
@@ -26,7 +28,8 @@ describe('migrateDbIfNeeded', () => {
     await migrateDbIfNeeded(db);
 
     expect(await getDatabaseVersion(db)).toBe(DATABASE_VERSION);
-    expect(await schemaObjects()).toEqual(['places', 'places_tipo_unico']);
+    expect(DATABASE_VERSION).toBe(2);
+    expect(await schemaObjects()).toEqual(SCHEMA_ATUAL);
   });
 
   test('rodar de novo não muda nada', async () => {
@@ -34,7 +37,30 @@ describe('migrateDbIfNeeded', () => {
     await migrateDbIfNeeded(db);
 
     expect(await getDatabaseVersion(db)).toBe(DATABASE_VERSION);
-    expect(await schemaObjects()).toEqual(['places', 'places_tipo_unico']);
+    expect(await schemaObjects()).toEqual(SCHEMA_ATUAL);
+  });
+
+  test('banco da versão 1 (com locais salvos) sobe para a 2 sem perder dados', async () => {
+    // Recria o banco como estava na Fase 3: só a tabela de locais, na versão 1.
+    db.execRaw(`
+      CREATE TABLE places (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, nome TEXT NOT NULL,
+        tipo TEXT NOT NULL CHECK (tipo IN ('casa', 'trabalho', 'outro')), endereco TEXT NOT NULL,
+        latitude REAL NOT NULL, longitude REAL NOT NULL, criado_em TEXT NOT NULL,
+        atualizado_em TEXT NOT NULL
+      );
+      CREATE UNIQUE INDEX places_tipo_unico ON places (tipo) WHERE tipo IN ('casa', 'trabalho');
+      INSERT INTO places (nome, tipo, endereco, latitude, longitude, criado_em, atualizado_em)
+        VALUES ('Casa', 'casa', 'Rua A', -3.1, -60, '', '');
+      PRAGMA user_version = 1;
+    `);
+
+    await migrateDbIfNeeded(db);
+
+    expect(await getDatabaseVersion(db)).toBe(2);
+    expect(await schemaObjects()).toEqual(SCHEMA_ATUAL);
+    const places = await db.getAllAsync<{ nome: string }>('SELECT nome FROM places', []);
+    expect(places).toEqual([{ nome: 'Casa' }]);
   });
 
   test('banco de uma versão mais nova do app não é alterado', async () => {

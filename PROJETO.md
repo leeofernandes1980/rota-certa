@@ -34,6 +34,16 @@ erros com mensagem em português.
   plugin `react-native-maps` do app.json (veja a doc do SDK 58: sdk/map-view).
 - Atribuição obrigatória: "© colaboradores do OpenStreetMap" onde aparecem endereços ou rotas.
 
+## Dados locais (SQLite)
+- Migrações em src/db/migrations.ts: só acrescentar no fim da lista, nunca alterar uma publicada.
+- **Dinheiro sempre em centavos inteiros** (colunas `*_centavos`), garantido também por
+  `CHECK (typeof(x) = 'integer')` no banco. Conversões de/para reais ficam em src/lib/currency.ts.
+- **Viagens (`trips`) guardam só os nomes de origem e destino**, copiados no registro, nunca
+  coordenadas: o histórico continua legível se um local for excluído e o app não guarda
+  trajetos do usuário.
+- Datas em ISO 8601 UTC; meses e dias calculados no fuso do aparelho (src/lib/calendar.ts).
+- Dados de demonstração ficam marcados (`exemplo = 1`) e podem ser apagados sem tocar nos reais.
+
 ## Comparador — premissas (estimativas ajustáveis)
 A comparação (src/lib/comparador.ts) parte só da rota de carro (distância e duração sem
 trânsito) e dos Ajustes. Os números abaixo são estimativas, não dados reais; ficam em

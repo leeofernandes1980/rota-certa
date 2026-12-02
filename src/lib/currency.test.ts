@@ -1,8 +1,11 @@
 import {
   centavos,
+  centavosParaTexto,
   descreverFaixaReais,
+  formatarCentavos,
   formatarFaixaReais,
   formatarReais,
+  parseReaisParaCentavos,
 } from '@/lib/currency';
 
 /** O Intl separa "R$" do número com espaço inquebrável; nos testes, usamos espaço comum. */
@@ -41,6 +44,31 @@ describe('descreverFaixaReais (leitor de tela)', () => {
 
   test('valor único', () => {
     expect(plain(descreverFaixaReais(5, 5))).toBe('R$ 5,00');
+  });
+});
+
+describe('parseReaisParaCentavos', () => {
+  test.each([
+    ['23,50', 2350],
+    ['23.5', 2350],
+    ['R$ 1.234,56', 123456],
+    [' 7 ', 700],
+    ['0', 0],
+    ['20,025', 2003],
+  ])('"%s" → %d centavos', (texto, esperado) => {
+    expect(parseReaisParaCentavos(texto)).toBe(esperado);
+  });
+
+  test.each(['', 'abc', '-5', '1,2,3'])('"%s" é inválido', (texto) => {
+    expect(parseReaisParaCentavos(texto)).toBeNull();
+  });
+});
+
+describe('centavos para texto', () => {
+  test('formatarCentavos e centavosParaTexto', () => {
+    expect(plain(formatarCentavos(123456))).toBe('R$ 1.234,56');
+    expect(centavosParaTexto(123456)).toBe('1234,56');
+    expect(centavosParaTexto(700)).toBe('7,00');
   });
 });
 
