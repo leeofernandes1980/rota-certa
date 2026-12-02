@@ -20,6 +20,13 @@ export const Colors = {
     primarySoft: '#D3EEE7',
     /** Mensagens de erro e ações destrutivas. */
     danger: '#B3261E',
+    /**
+     * Trilho de controles desligado/não preenchido (slider, interruptor). Contraste 3,3:1 com
+     * `backgroundElement` (mínimo de 3:1 para componentes de interface, WCAG 1.4.11).
+     */
+    trackInactive: '#80838D',
+    /** Bolinha do interruptor desligado (Android). */
+    thumbInactive: '#FFFFFF',
   },
   dark: {
     text: '#ffffff',
@@ -31,6 +38,9 @@ export const Colors = {
     primary: '#34C3A0',
     primarySoft: '#0F3A31',
     danger: '#F2B8B5',
+    /** Contraste 3,4:1 com `backgroundElement` no tema escuro. */
+    trackInactive: '#70757E',
+    thumbInactive: '#B0B4BA',
   },
 } as const;
 

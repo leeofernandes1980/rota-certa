@@ -1,9 +1,10 @@
-import { Pressable, StyleSheet, Switch, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { FirstLineAligned } from '@/components/first-line-aligned';
 import { Icon, type IconName } from '@/components/icon';
 import { MODE_ICONS } from '@/components/mode-card';
 import { SectionCard } from '@/components/section-card';
+import { ThemedSwitch } from '@/components/themed-switch';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
@@ -50,10 +51,9 @@ export function MonthlySummary({
       description={`${idaEVolta ? 'Ida e volta' : 'Só ida'}, ${diasPorMes} ${diasPorMes === 1 ? 'dia' : 'dias'} por mês`}>
       <View style={styles.controlRow}>
         <ThemedText style={styles.controlLabel}>Ida e volta</ThemedText>
-        <Switch
+        <ThemedSwitch
           value={idaEVolta}
           onValueChange={onChangeIdaEVolta}
-          trackColor={{ true: theme.primary, false: theme.backgroundSelected }}
           accessibilityLabel="Contar ida e volta"
         />
       </View>

@@ -42,7 +42,7 @@ export function PreferenceSlider({ value, onChange, onCommit }: PreferenceSlider
         onValueChange={(next) => onChange(next / PASSOS)}
         onSlidingComplete={(next) => onCommit(next / PASSOS)}
         minimumTrackTintColor={theme.primary}
-        maximumTrackTintColor={theme.backgroundSelected}
+        maximumTrackTintColor={theme.trackInactive}
         thumbTintColor={theme.primary}
         accessibilityLabel="Preferência entre economia e rapidez"
       />

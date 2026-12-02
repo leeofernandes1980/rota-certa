@@ -137,7 +137,13 @@ function ComparisonView({ rota }: { rota: ComparisonRoute }) {
         onChangeDiasPorMes={(daysPerMonth) => save({ comparison: { daysPerMonth } })}
       />
 
-      <Button title="Registrar esta viagem" badge="Em breve" icon="receipt" disabled />
+      <Button
+        title="Registrar esta viagem"
+        badge="Em breve"
+        variant="outline"
+        icon="receipt"
+        disabled
+      />
 
       <ThemedText type="small" themeColor="textSecondary" style={styles.footer}>
         Estimativas a partir da rota de carro e dos seus Ajustes, sem trânsito em tempo real.
