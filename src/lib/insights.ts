@@ -7,9 +7,11 @@
  */
 
 import {
+  chaveDoDia,
   diasNoMes,
   estaNoMes,
   nomeDoMes,
+  rotuloDoDia,
   somarMeses,
   type MesRef,
 } from '@/lib/calendar';
@@ -176,6 +178,41 @@ export function serieMensal(
     const doMes = viagensDoMes(viagens, mes);
     return { mes, totalCentavos: somarCustos(doMes), viagens: doMes.length };
   });
+}
+
+// ---------------------------------------------------------------------------
+// Lista por dia
+// ---------------------------------------------------------------------------
+
+export type GrupoDoDia<T> = {
+  /** "2026-12-02" (dia local). */
+  chave: string;
+  /** "Hoje", "Ontem" ou "Segunda-feira, 30 de novembro". */
+  rotulo: string;
+  viagens: T[];
+  totalCentavos: number;
+};
+
+/** Agrupa as viagens por dia local, do dia mais recente ao mais antigo (e dentro do dia, idem). */
+export function agruparPorDia<T extends ViagemAnalisada>(
+  viagens: readonly T[],
+  hoje: Date
+): GrupoDoDia<T>[] {
+  const ordenadas = [...viagens].sort((a, b) => b.realizadaEm.localeCompare(a.realizadaEm));
+  const grupos: GrupoDoDia<T>[] = [];
+
+  for (const viagem of ordenadas) {
+    const data = new Date(viagem.realizadaEm);
+    const chave = chaveDoDia(data);
+    let grupo = grupos.at(-1);
+    if (!grupo || grupo.chave !== chave) {
+      grupo = { chave, rotulo: rotuloDoDia(data, hoje), viagens: [], totalCentavos: 0 };
+      grupos.push(grupo);
+    }
+    grupo.viagens.push(viagem);
+    grupo.totalCentavos += custoConsideradoCentavos(viagem);
+  }
+  return grupos;
 }
 
 // ---------------------------------------------------------------------------

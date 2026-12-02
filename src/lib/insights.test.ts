@@ -1,4 +1,5 @@
 import {
+  agruparPorDia,
   compararComMesAnterior,
   frasesDeInsight,
   projecaoDoMes,
@@ -221,6 +222,33 @@ describe('serieMensal', () => {
 
   test('sem viagens: todos os meses zerados', () => {
     expect(serieMensal([], DEZ, 3).every((ponto) => ponto.totalCentavos === 0)).toBe(true);
+  });
+});
+
+describe('agruparPorDia', () => {
+  test('dias do mais recente ao mais antigo, com rótulo e total do dia', () => {
+    const hoje = new Date(2026, 11, 2, 20);
+    const grupos = agruparPorDia(
+      [
+        viagem(new Date(2026, 10, 30, 8), 'carro', 650),
+        viagem(new Date(2026, 11, 2, 7, 30), 'onibus', 500),
+        viagem(new Date(2026, 11, 2, 18), 'app_carro', 2_225, { custoRealCentavos: 2_480 }),
+        viagem(new Date(2026, 11, 1, 9), 'onibus', 500),
+      ],
+      hoje
+    );
+
+    expect(grupos.map((g) => [g.chave, g.rotulo, g.totalCentavos])).toEqual([
+      ['2026-12-02', 'Hoje', 500 + 2_480],
+      ['2026-12-01', 'Ontem', 500],
+      ['2026-11-30', 'Segunda-feira, 30 de novembro', 650],
+    ]);
+    // Dentro do dia, a mais recente primeiro.
+    expect(grupos[0].viagens.map((v) => v.modo)).toEqual(['app_carro', 'onibus']);
+  });
+
+  test('sem viagens', () => {
+    expect(agruparPorDia([], new Date())).toEqual([]);
   });
 });
 

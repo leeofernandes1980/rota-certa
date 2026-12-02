@@ -41,7 +41,8 @@
           "locationWhenInUsePermission": "O Rota Certa usa sua localização para calcular rotas a partir de onde você está."
         }
       ],
-      "@react-native-community/datetimepicker"
+      "@react-native-community/datetimepicker",
+      "expo-sharing"
     ],
     "experiments": {
       "typedRoutes": true,
