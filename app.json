@@ -67,6 +67,12 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
-    }
+    },
+    "extra": {
+      "eas": {
+        "projectId": "93c47211-4439-43a6-a01c-d8e4210043e3"
+      }
+    },
+    "owner": "leeofernandes-1980"
   }
 }

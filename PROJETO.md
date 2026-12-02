@@ -201,6 +201,8 @@ Google). O iOS usa o Apple Maps e não precisa de chave.
 - A chave vai dentro do APK de qualquer forma; a proteção real é a restrição no Google Cloud
   (só o pacote `com.leeofernandes.rotacerta` com a SHA-1 do certificado do EAS, só a API
   "Maps SDK for Android").
+- **Pendência:** Antes de publicar na Play Store, gerar um keystore novo no EAS (as senhas do
+  atual foram expostas) e atualizar a SHA-1 na chave do Google Maps.
 - Custo (tabela do Google conferida em 02/12/2026): o SKU "Maps SDK" (mapas nativos em
   Android/iOS) tem uso gratuito ilimitado, mas o projeto do Google Cloud precisa ter
   **faturamento ativado**.
