@@ -1,5 +1,6 @@
 import { Pressable, StyleSheet, Switch, View } from 'react-native';
 
+import { FirstLineAligned } from '@/components/first-line-aligned';
 import { Icon, type IconName } from '@/components/icon';
 import { MODE_ICONS } from '@/components/mode-card';
 import { SectionCard } from '@/components/section-card';
@@ -8,6 +9,7 @@ import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import {
+  AVISO_CUSTO_CARRO,
   economiaMensal,
   fraseEconomia,
   MODO_LABELS,
@@ -101,6 +103,17 @@ export function MonthlySummary({
           </View>
         ))}
       </View>
+
+      {projecao.some((item) => item.modo === 'carro') ? (
+        <View style={styles.note}>
+          <FirstLineAligned>
+            <Icon name="info" color={theme.textSecondary} size={14} />
+          </FirstLineAligned>
+          <ThemedText type="small" themeColor="textSecondary" style={styles.noteText}>
+            {AVISO_CUSTO_CARRO}
+          </ThemedText>
+        </View>
+      ) : null}
 
       {economia ? (
         <ThemedView type="primarySoft" style={styles.highlight}>
@@ -197,6 +210,14 @@ const styles = StyleSheet.create({
   highlight: {
     borderRadius: 12,
     padding: Spacing.three,
+  },
+  note: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: Spacing.one,
+  },
+  noteText: {
+    flex: 1,
   },
   dimmed: {
     opacity: 0.4,

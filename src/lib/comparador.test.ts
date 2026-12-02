@@ -1,4 +1,5 @@
 import {
+  AVISO_CUSTO_CARRO,
   calcularOpcoes,
   classificarOpcoes,
   compararModos,
@@ -132,7 +133,7 @@ describe('calcularOpcoes', () => {
     expect(opcoes.carro.custoMinimo).toBe(opcoes.carro.custo);
     expect(opcoes.carro.custoMaximo).toBe(opcoes.carro.custo);
     expect(opcoes.carro.tempoSegundos).toBeCloseTo(1_380 + 300);
-    expect(opcoes.carro.observacao).toBeNull();
+    expect(opcoes.carro.observacao).toBe(AVISO_CUSTO_CARRO);
 
     // Ônibus: 1 tarifa; 10 min de caminhada + 15 de espera + 20 min × 1,15 × 1,5
     expect(opcoes.onibus.custo).toBe(5);
@@ -192,7 +193,15 @@ describe('calcularOpcoes', () => {
     });
     const { carro } = porModo(calcularOpcoes(entrada('12:00', ajustes)));
     expect(carro.custo).toBeCloseTo(10 / 6 * 0.95 + 8);
-    expect(carro.observacao?.replace(/ /g, ' ')).toBe('Inclui R$ 8,00 de estacionamento.');
+    expect(carro.observacao?.replace(/ /g, ' ')).toBe(
+      `Inclui R$ 8,00 de estacionamento. ${AVISO_CUSTO_CARRO}`
+    );
+  });
+
+  test('o carro próprio sempre avisa que o custo é parcial', () => {
+    expect(AVISO_CUSTO_CARRO).toBe(
+      'Considera só combustível/energia e estacionamento; não inclui IPVA, seguro, manutenção e depreciação.'
+    );
   });
 
   test('cada modo soma só os próprios tempos fixos', () => {
@@ -354,22 +363,65 @@ describe('projeção mensal', () => {
     expect(mes.onibus.custo).toBeCloseTo(100);
   });
 
-  test('economia do mais barato em relação ao mais caro', () => {
+  /** Só ida, 1 dia: o custo mensal é o da viagem, para as contas ficarem legíveis. */
+  const umaViagem = { idaEVolta: false, diasPorMes: 1 };
+  const frase = (economia: ReturnType<typeof economiaMensal>) =>
+    economia ? fraseEconomia(economia).replace(/ /g, ' ') : null;
+
+  test('mais caro é app: economia em faixa, com os valores que a tela mostra', () => {
+    // Ônibus 5 × 44 = 220; app 22,25 × 44 = 979, faixa 881,10 – 1.223,75
     const economia = economiaMensal(projetarMes(opcoes, { idaEVolta: true, diasPorMes: 22 }));
-    expect(economia).not.toBeNull();
-    if (!economia) return;
-    expect(economia.modo).toBe('onibus');
-    expect(economia.comparadoA).toBe('app');
-    expect(economia.valor).toBeCloseTo(979 - 220);
-    expect(fraseEconomia(economia).replace(/ /g, ' ')).toBe(
-      'Indo de ônibus você economiza R$ 759,00/mês em relação ao carro por app.'
+    expect(economia).toMatchObject({ modo: 'onibus', comparadoA: 'app' });
+    expect(economia?.valorMinimo).toBeCloseTo(881.1 - 220);
+    expect(economia?.valorMaximo).toBeCloseTo(1_223.75 - 220);
+    expect(frase(economia)).toBe(
+      'Indo de ônibus você economiza entre R$ 661,10 e R$ 1.003,75 por mês em relação ao carro por app.'
+    );
+  });
+
+  test('sem faixa (nenhum dos dois é app): um valor só', () => {
+    const economia = economiaMensal(
+      projetarMes([opcao('carro', 12, 20), opcao('onibus', 5, 40)], {
+        idaEVolta: true,
+        diasPorMes: 22,
+      })
+    );
+    expect(frase(economia)).toBe(
+      'Indo de ônibus você economiza R$ 308,00 por mês em relação ao carro próprio.'
+    );
+  });
+
+  test('mais barato é app: a faixa dele inverte nos limites da economia', () => {
+    const moto = { ...opcao('moto', 10, 20), custoMinimo: 9, custoMaximo: 12.5 };
+    const economia = economiaMensal(projetarMes([opcao('carro', 30, 20), moto], umaViagem));
+    // 30 − 12,50 = 17,50 (pior caso) a 30 − 9 = 21 (melhor caso)
+    expect(frase(economia)).toBe(
+      'Indo de moto por app você economiza entre R$ 17,50 e R$ 21,00 por mês em relação ao carro próprio.'
+    );
+  });
+
+  test('dois apps com faixas separadas: economia em faixa', () => {
+    const app = { ...opcao('app', 30, 20), custoMinimo: 27, custoMaximo: 37.5 };
+    const moto = { ...opcao('moto', 10, 20), custoMinimo: 9, custoMaximo: 12.5 };
+    // 27 − 12,50 = 14,50 a 37,50 − 9 = 28,50
+    expect(frase(economiaMensal(projetarMes([app, moto], umaViagem)))).toBe(
+      'Indo de moto por app você economiza entre R$ 14,50 e R$ 28,50 por mês em relação ao carro por app.'
+    );
+  });
+
+  test('dois apps com faixas que se sobrepõem: "pode economizar até"', () => {
+    const app = { ...opcao('app', 20, 20), custoMinimo: 18, custoMaximo: 25 };
+    const moto = { ...opcao('moto', 15, 20), custoMinimo: 13.5, custoMaximo: 18.75 };
+    // Pior caso: 18 − 18,75 < 0 (pode não economizar); melhor caso: 25 − 13,50 = 11,50
+    expect(frase(economiaMensal(projetarMes([app, moto], umaViagem)))).toBe(
+      'Indo de moto por app você pode economizar até R$ 11,50 por mês em relação ao carro por app.'
     );
   });
 
   test('frase com moto como base usa "à"', () => {
     expect(
-      fraseEconomia({ modo: 'carro', comparadoA: 'moto', valor: 10 }).replace(/ /g, ' ')
-    ).toBe('Indo de carro próprio você economiza R$ 10,00/mês em relação à moto por app.');
+      frase({ modo: 'carro', comparadoA: 'moto', valorMinimo: 10, valorMaximo: 10 })
+    ).toBe('Indo de carro próprio você economiza R$ 10,00 por mês em relação à moto por app.');
   });
 
   test('sem diferença não há economia', () => {

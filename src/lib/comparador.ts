@@ -42,6 +42,9 @@ export const FAIXA_APP = { abaixo: 0.1, acima: 0.25 } as const;
 export const OBSERVACAO_ONIBUS =
   'Estimativa: sem dados de linhas; com baldeação pode haver outra tarifa.';
 export const OBSERVACAO_APP = 'Faixa de preço pela tarifa dinâmica (−10% a +25%).';
+/** O custo do carro próprio é parcial: só o que varia com a viagem. */
+export const AVISO_CUSTO_CARRO =
+  'Considera só combustível/energia e estacionamento; não inclui IPVA, seguro, manutenção e depreciação.';
 
 // ---------------------------------------------------------------------------
 // Tipos
@@ -184,8 +187,8 @@ export function calcularOpcoes(entrada: EntradaComparacao): OpcaoTransporte[] {
     tempoSegundos: carroComTransito + ajustes.car.parkingWalkMinutes * 60,
     observacao:
       ajustes.car.parkingPerTrip > 0
-        ? `Inclui ${formatarReais(ajustes.car.parkingPerTrip)} de estacionamento.`
-        : null,
+        ? `Inclui ${formatarReais(ajustes.car.parkingPerTrip)} de estacionamento. ${AVISO_CUSTO_CARRO}`
+        : AVISO_CUSTO_CARRO,
   };
 
   const onibus: OpcaoTransporte = {
@@ -305,12 +308,17 @@ export function projetarMes(
 }
 
 export type EconomiaMensal = {
-  /** Modo mais barato no mês (o primeiro, em empate). */
+  /** Modo mais barato no mês, pelo valor central (o primeiro, em empate). */
   modo: Modo;
-  /** Modo mais caro no mês (o primeiro, em empate), base da comparação. */
+  /** Modo mais caro no mês, pelo valor central (o primeiro, em empate): base da comparação. */
   comparadoA: Modo;
-  /** Diferença por mês, em R$. */
-  valor: number;
+  /**
+   * Economia por mês, em R$, considerando as faixas dos apps: do pior caso (mais caro no
+   * mínimo, mais barato no máximo) ao melhor. Iguais quando nenhum dos dois tem faixa. O
+   * mínimo pode ser zero ou negativo quando as faixas de dois apps se sobrepõem.
+   */
+  valorMinimo: number;
+  valorMaximo: number;
 };
 
 /** Quanto o modo mais barato economiza por mês em relação ao mais caro, ou `null` se nada. */
@@ -324,9 +332,13 @@ export function economiaMensal(projecao: readonly ProjecaoMensal[]): EconomiaMen
     if (centavos(item.custo) > centavos(maisCaro.custo)) maisCaro = item;
   }
 
-  const valor = maisCaro.custo - maisBarato.custo;
-  if (centavos(valor) <= 0) return null;
-  return { modo: maisBarato.modo, comparadoA: maisCaro.modo, valor };
+  if (centavos(maisCaro.custo - maisBarato.custo) <= 0) return null;
+  return {
+    modo: maisBarato.modo,
+    comparadoA: maisCaro.modo,
+    valorMinimo: maisCaro.custoMinimo - maisBarato.custoMaximo,
+    valorMaximo: maisCaro.custoMaximo - maisBarato.custoMinimo,
+  };
 }
 
 const INDO_DE: Record<Modo, string> = {
@@ -343,7 +355,21 @@ const EM_RELACAO_A: Record<Modo, string> = {
   moto: 'à moto por app',
 };
 
-/** Ex.: "Indo de ônibus você economiza R$ 759,00/mês em relação ao carro por app." */
+/**
+ * Frase da economia com os mesmos valores que a tela mostra:
+ * - sem faixa: "Indo de ônibus você economiza R$ 220,00 por mês em relação ao carro próprio."
+ * - com faixa: "… economiza entre R$ 877,04 e R$ 1.249,26 por mês em relação ao carro por app."
+ * - faixas que se sobrepõem (mínimo ≤ 0): "… pode economizar até R$ 11,50 por mês em relação …"
+ */
 export function fraseEconomia(economia: EconomiaMensal): string {
-  return `${INDO_DE[economia.modo]} você economiza ${formatarReais(economia.valor)}/mês em relação ${EM_RELACAO_A[economia.comparadoA]}.`;
+  const inicio = INDO_DE[economia.modo];
+  const fim = `por mês em relação ${EM_RELACAO_A[economia.comparadoA]}.`;
+  const minimo = centavos(economia.valorMinimo);
+  const maximo = centavos(economia.valorMaximo);
+
+  if (minimo === maximo) return `${inicio} você economiza ${formatarReais(economia.valorMaximo)} ${fim}`;
+  if (minimo <= 0) {
+    return `${inicio} você pode economizar até ${formatarReais(economia.valorMaximo)} ${fim}`;
+  }
+  return `${inicio} você economiza entre ${formatarReais(economia.valorMinimo)} e ${formatarReais(economia.valorMaximo)} ${fim}`;
 }
