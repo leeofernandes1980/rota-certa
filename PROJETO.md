@@ -10,6 +10,8 @@ Também registrar os deslocamentos e mostrar quanto ele gasta com transporte por
 ## Stack
 - Expo SDK 58 + React Native + TypeScript (strict) + Expo Router (rotas em src/app)
 - Testes no Expo Go (não usar libs que exijam development build sem avisar antes)
+- Plataformas-alvo: Android e iOS. Web não é suportada (expo-sqlite exige wasm e o mapa usa
+  react-native-maps); não corrigir o bundle web sem pedido explícito.
 - Persistência: expo-sqlite (dados) e expo-sqlite/kv-store (configurações)
 - Mapa: react-native-maps | Localização: expo-location
 - Geocodificação: Nominatim (OpenStreetMap) | Rotas: OSRM — APIs gratuitas, sem chave
