@@ -10,6 +10,7 @@ import { SectionCard } from '@/components/section-card';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
+import { useSingleFlight } from '@/hooks/use-single-flight';
 import { useTheme } from '@/hooks/use-theme';
 import { centavosParaTexto, parseReaisParaCentavos } from '@/lib/currency';
 import {
@@ -74,29 +75,35 @@ export function TripForm({
   const [observacao, setObservacao] = useState(initialNote ?? '');
   const [valorError, setValorError] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
+  // Toque duplo em "Salvar" nunca grava duas vezes.
+  const { busy: saving, run } = useSingleFlight();
   // Fixo enquanto o formulário está aberto: o seletor não oferece datas futuras.
   const [today] = useState(() => new Date());
 
-  async function submit() {
-    setSubmitError(null);
-    const texto = valorPago.trim();
-    const custoRealCentavos = texto === '' ? null : parseReaisParaCentavos(texto);
-    if (texto !== '' && custoRealCentavos === null) {
-      setValorError('Informe um valor válido, como 23,50.');
-      return;
-    }
-    setValorError(null);
+  function submit() {
+    void run(async () => {
+      setSubmitError(null);
+      const texto = valorPago.trim();
+      const custoRealCentavos = texto === '' ? null : parseReaisParaCentavos(texto);
+      if (texto !== '' && custoRealCentavos === null) {
+        setValorError('Informe um valor válido, como 23,50.');
+        return false;
+      }
+      setValorError(null);
 
-    setSaving(true);
-    const message = await onSubmit({
-      modo,
-      realizadaEm: realizadaEm.toISOString(),
-      custoRealCentavos,
-      observacao: observacao.trim() === '' ? null : observacao,
+      const message = await onSubmit({
+        modo,
+        realizadaEm: realizadaEm.toISOString(),
+        custoRealCentavos,
+        observacao: observacao.trim() === '' ? null : observacao,
+      });
+      if (message) {
+        setSubmitError(message);
+        return false;
+      }
+      // Salvou: a tela vai fechar, então o botão continua desabilitado até lá.
+      return true;
     });
-    setSaving(false);
-    if (message) setSubmitError(message);
   }
 
   return (

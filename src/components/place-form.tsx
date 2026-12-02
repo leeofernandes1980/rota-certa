@@ -11,6 +11,7 @@ import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
+import { useSingleFlight } from '@/hooks/use-single-flight';
 import { useTheme } from '@/hooks/use-theme';
 import type { Coordinates } from '@/lib/address';
 import type { AddressSearchResult } from '@/lib/geocoding';
@@ -65,7 +66,8 @@ export function PlaceForm({ initialValues, takenTypes, onSubmit, onDelete }: Pla
   const [location, setLocation] = useState(initialValues.location);
   const [errors, setErrors] = useState<PlaceInputErrors>({});
   const [submitError, setSubmitError] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
+  // Toque duplo em "Salvar" nunca grava duas vezes.
+  const { busy: saving, run } = useSingleFlight();
   const [locating, setLocating] = useState(false);
   const [locationError, setLocationError] = useState<LocationError | null>(null);
   const [near, setNear] = useState<Coordinates | null>(initialValues.location);
@@ -120,23 +122,28 @@ export function PlaceForm({ initialValues, takenTypes, onSubmit, onDelete }: Pla
     }
   }
 
-  async function submit() {
-    const input = normalizePlaceInput({
-      nome,
-      tipo,
-      endereco: location?.endereco ?? '',
-      latitude: location?.latitude ?? Number.NaN,
-      longitude: location?.longitude ?? Number.NaN,
-    });
-    const validation = validatePlaceInput(input);
-    setErrors(validation.errors);
-    setSubmitError(null);
-    if (!validation.valid) return;
+  function submit() {
+    void run(async () => {
+      const input = normalizePlaceInput({
+        nome,
+        tipo,
+        endereco: location?.endereco ?? '',
+        latitude: location?.latitude ?? Number.NaN,
+        longitude: location?.longitude ?? Number.NaN,
+      });
+      const validation = validatePlaceInput(input);
+      setErrors(validation.errors);
+      setSubmitError(null);
+      if (!validation.valid) return false;
 
-    setSaving(true);
-    const message = await onSubmit(input);
-    setSaving(false);
-    if (message) setSubmitError(message);
+      const message = await onSubmit(input);
+      if (message) {
+        setSubmitError(message);
+        return false;
+      }
+      // Salvou: a tela vai fechar, então o botão continua desabilitado até lá.
+      return true;
+    });
   }
 
   return (

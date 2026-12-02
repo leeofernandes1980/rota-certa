@@ -1,10 +1,10 @@
-import { useState } from 'react';
 import { Alert } from 'react-native';
 
 import { Button } from '@/components/button';
 import { SectionCard } from '@/components/section-card';
 import { ThemedText } from '@/components/themed-text';
 import { useToast } from '@/components/toast';
+import { useSingleFlight } from '@/hooks/use-single-flight';
 import { useTripsRepository } from '@/hooks/use-trips';
 import { gerarViagensDeExemplo } from '@/lib/demo-trips';
 
@@ -15,17 +15,17 @@ import { gerarViagensDeExemplo } from '@/lib/demo-trips';
 export function DemoDataSection() {
   const repository = useTripsRepository();
   const showToast = useToast();
-  const [busy, setBusy] = useState(false);
+  // Toque duplo em "Gerar" nunca cria os dados de exemplo duas vezes.
+  const { busy, run: runOnce } = useSingleFlight();
 
-  async function run(task: () => Promise<void>) {
-    setBusy(true);
-    try {
-      await task();
-    } catch {
-      Alert.alert('Não foi possível concluir', 'Tente de novo.');
-    } finally {
-      setBusy(false);
-    }
+  function run(task: () => Promise<void>) {
+    return runOnce(async () => {
+      try {
+        await task();
+      } catch {
+        Alert.alert('Não foi possível concluir', 'Tente de novo.');
+      }
+    });
   }
 
   function generate() {
