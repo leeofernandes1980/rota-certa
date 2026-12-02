@@ -3,6 +3,8 @@
  * validação. Lógica pura (sem React), para ser usada pelas telas e pelos cálculos.
  */
 
+import { MANAUS } from '@/constants/cidades';
+
 export const ENGINE_TYPES = ['gasolina', 'etanol', 'flex', 'eletrico'] as const;
 export type EngineType = (typeof ENGINE_TYPES)[number];
 
@@ -32,8 +34,8 @@ export type CarSettings = {
 export type BusSettings = {
   /** Tarifa, em R$. */
   fare: number;
-  /** Espera média no ponto, em minutos. */
-  waitMinutes: number;
+  /** De quanto em quanto tempo passa o ônibus, em minutos. A espera média é metade disso. */
+  intervalMinutes: number;
   /** Caminhada até o ponto e do ponto ao destino, somadas, em minutos. */
   walkMinutes: number;
 };
@@ -58,6 +60,8 @@ export type RideAppRates = {
  */
 export type TrafficSettings = {
   peakFactor: number;
+  /** Fator no pico para quem vai no sentido contrário ao do congestionamento. */
+  contraflowFactor: number;
   offPeakFactor: number;
   morningPeakStart: string;
   morningPeakEnd: string;
@@ -121,8 +125,9 @@ export const DEFAULT_SETTINGS: Settings = {
   },
   bus: {
     fare: 5,
-    waitMinutes: 15,
-    walkMinutes: 10,
+    intervalMinutes: 15,
+    // 3 min até o ponto e 3 min do ponto ao destino.
+    walkMinutes: 6,
   },
   rideCar: {
     baseFare: 2.5,
@@ -140,11 +145,13 @@ export const DEFAULT_SETTINGS: Settings = {
   },
   traffic: {
     peakFactor: 1.6,
+    contraflowFactor: 1.25,
     offPeakFactor: 1.15,
-    morningPeakStart: '06:30',
-    morningPeakEnd: '08:30',
-    eveningPeakStart: '17:00',
-    eveningPeakEnd: '19:30',
+    // Os picos da cidade de referência (07:00–09:00 e 17:00–19:00) são o padrão em todas.
+    morningPeakStart: MANAUS.picos.manha.inicio,
+    morningPeakEnd: MANAUS.picos.manha.fim,
+    eveningPeakStart: MANAUS.picos.tarde.inicio,
+    eveningPeakEnd: MANAUS.picos.tarde.fim,
   },
   comparison: {
     preference: 0.5,
@@ -303,13 +310,14 @@ const NUMERIC_RULES = {
   },
   bus: {
     fare: 'nonNegative',
-    waitMinutes: 'nonNegative',
+    intervalMinutes: 'nonNegative',
     walkMinutes: 'nonNegative',
   },
   rideCar: RIDE_APP_RULES,
   rideMoto: RIDE_APP_RULES,
   traffic: {
     peakFactor: 'trafficFactor',
+    contraflowFactor: 'trafficFactor',
     offPeakFactor: 'trafficFactor',
   },
   comparison: {
@@ -363,7 +371,10 @@ const PEAK_WINDOWS = [
   { start: 'eveningPeakStart', end: 'eveningPeakEnd', label: 'pico da tarde' },
 ] as const;
 
-/** Erros entre campos do trânsito: início antes do fim e fator fora do pico ≤ fator do pico. */
+/**
+ * Erros entre campos do trânsito: início do pico antes do fim e fatores em ordem
+ * (fora do pico ≤ contrafluxo ≤ pico).
+ */
 function validateTraffic(traffic: TrafficSettings, errors: SettingsErrors) {
   for (const key of PEAK_TIME_KEYS) {
     if (storedTimeToMinutes(traffic[key]) === null) {
@@ -380,13 +391,22 @@ function validateTraffic(traffic: TrafficSettings, errors: SettingsErrors) {
     errors[`traffic.${end}`] = `O fim do ${label} precisa ser depois do início.`;
   }
 
-  if (
-    !errors['traffic.peakFactor'] &&
-    !errors['traffic.offPeakFactor'] &&
-    traffic.offPeakFactor > traffic.peakFactor
-  ) {
+  if (errors['traffic.peakFactor'] || errors['traffic.offPeakFactor']) return;
+  if (traffic.offPeakFactor > traffic.peakFactor) {
     errors['traffic.peakFactor'] = 'O fator do pico não pode ser menor que o de fora do pico.';
     errors['traffic.offPeakFactor'] = 'O fator fora do pico não pode ser maior que o do pico.';
+    return;
+  }
+
+  if (errors['traffic.contraflowFactor']) return;
+  if (traffic.contraflowFactor > traffic.peakFactor) {
+    errors['traffic.contraflowFactor'] = 'O fator no contrafluxo não pode ser maior que o do pico.';
+    errors['traffic.peakFactor'] = 'O fator do pico não pode ser menor que o do contrafluxo.';
+  } else if (traffic.contraflowFactor < traffic.offPeakFactor) {
+    errors['traffic.contraflowFactor'] =
+      'O fator no contrafluxo não pode ser menor que o de fora do pico.';
+    errors['traffic.offPeakFactor'] =
+      'O fator fora do pico não pode ser maior que o do contrafluxo.';
   }
 }
 
@@ -470,7 +490,11 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-/** Desfaz combinações inválidas entre campos do trânsito, voltando o par ao padrão. */
+/**
+ * Desfaz combinações inválidas entre campos do trânsito, voltando o par ao padrão. O fator no
+ * contrafluxo só é trazido para a faixa entre os outros dois: ele é novo, e o padrão pode não
+ * caber nos fatores que o usuário já tinha escolhido, que são mantidos.
+ */
 function repairTraffic(traffic: TrafficSettings): TrafficSettings {
   const errors: SettingsErrors = {};
   validateTraffic(traffic, errors);
@@ -482,28 +506,96 @@ function repairTraffic(traffic: TrafficSettings): TrafficSettings {
       repaired[end] = DEFAULT_SETTINGS.traffic[end];
     }
   }
-  if (errors['traffic.peakFactor'] || errors['traffic.offPeakFactor']) {
+  if (repaired.offPeakFactor > repaired.peakFactor) {
     repaired.peakFactor = DEFAULT_SETTINGS.traffic.peakFactor;
     repaired.offPeakFactor = DEFAULT_SETTINGS.traffic.offPeakFactor;
   }
+  repaired.contraflowFactor = Math.min(
+    repaired.peakFactor,
+    Math.max(repaired.offPeakFactor, repaired.contraflowFactor)
+  );
   return repaired;
 }
 
+/** Versão do formato salvo. Aumente ao mudar um campo ou um padrão que precise de migração. */
+const SETTINGS_VERSION = 2;
+
+/** Padrões da versão 1 que mudaram na versão 2. */
+const V1_WALK_MINUTES = 10;
+const V1_PEAK_TIMES: Record<PeakTimeKey, string> = {
+  morningPeakStart: '06:30',
+  morningPeakEnd: '08:30',
+  eveningPeakStart: '17:00',
+  eveningPeakEnd: '19:30',
+};
+
+/** Horários de pico que a versão 1 usava com esses dados (inválidos valiam o padrão). */
+function v1PeakTimes(traffic: Record<string, unknown>): Record<PeakTimeKey, string> {
+  const times = { ...V1_PEAK_TIMES };
+  for (const key of PEAK_TIME_KEYS) {
+    const value = traffic[key];
+    if (typeof value === 'string' && storedTimeToMinutes(value) !== null) times[key] = value;
+  }
+  for (const { start, end } of PEAK_WINDOWS) {
+    // Em "HH:MM", a ordem do texto é a ordem do relógio.
+    if (times[start] < times[end]) continue;
+    times[start] = V1_PEAK_TIMES[start];
+    times[end] = V1_PEAK_TIMES[end];
+  }
+  return times;
+}
+
 /**
- * Lê os ajustes salvos (JSON). Campos ausentes ou inválidos voltam ao valor padrão, então
- * dados antigos (de versões sem os campos novos), incompletos ou corrompidos nunca quebram o
- * app.
+ * Versão 1 → 2. Como o app salva todos os ajustes juntos, um campo igual ao padrão antigo é
+ * tratado como um campo que o usuário não mudou: é descartado e recebe o padrão novo.
+ *
+ * - Horários de pico: quem nunca mudou nenhum passa aos novos; quem mudou algum mantém todos.
+ * - Caminhada do ônibus: 10 min (padrão antigo) passa ao novo; outro valor é mantido.
+ * - Espera no ponto: toda espera salva vira intervalo = 2 × espera, para o resultado não mudar
+ *   sem o usuário perceber (mesmo a igual ao padrão antigo).
+ */
+function migrateV1(data: Record<string, unknown>): Record<string, unknown> {
+  const bus = isRecord(data.bus) ? { ...data.bus } : {};
+  const { waitMinutes } = bus;
+  delete bus.waitMinutes;
+  if (typeof waitMinutes === 'number' && checkRule(waitMinutes, 'nonNegative') === null) {
+    bus.intervalMinutes = waitMinutes * 2;
+  }
+  if (bus.walkMinutes === V1_WALK_MINUTES) delete bus.walkMinutes;
+
+  const traffic = isRecord(data.traffic) ? { ...data.traffic } : {};
+  const times = v1PeakTimes(traffic);
+  const changed = PEAK_TIME_KEYS.some((key) => times[key] !== V1_PEAK_TIMES[key]);
+  for (const key of PEAK_TIME_KEYS) {
+    if (changed) traffic[key] = times[key];
+    else delete traffic[key];
+  }
+
+  return { ...data, bus, traffic };
+}
+
+/** Ajustes no formato salvo (JSON), com a versão. */
+export function serializeSettings(settings: Settings): string {
+  return JSON.stringify({ version: SETTINGS_VERSION, ...settings });
+}
+
+/**
+ * Lê os ajustes salvos (JSON). Dados da versão 1 (sem o número da versão) são migrados. Campos
+ * ausentes ou inválidos voltam ao valor padrão, então dados antigos, incompletos ou corrompidos
+ * nunca quebram o app.
  */
 export function parseStoredSettings(raw: string | null): Settings {
   if (!raw) return DEFAULT_SETTINGS;
 
-  let data: unknown;
+  let stored: unknown;
   try {
-    data = JSON.parse(raw);
+    stored = JSON.parse(raw);
   } catch {
     return DEFAULT_SETTINGS;
   }
-  if (!isRecord(data)) return DEFAULT_SETTINGS;
+  if (!isRecord(stored)) return DEFAULT_SETTINGS;
+
+  const data = typeof stored.version === 'number' ? stored : migrateV1(stored);
 
   const patch: Record<string, Record<string, unknown>> = {};
   for (const group of SETTINGS_GROUPS) {

@@ -33,6 +33,12 @@ import {
 /** O ônibus leva 1,5× o tempo do carro com trânsito, por causa das paradas. */
 export const FATOR_PARADAS_ONIBUS = 1.5;
 
+/**
+ * Quem chega ao ponto sem olhar o horário espera, em média, metade do intervalo entre ônibus
+ * (modelo clássico de chegada aleatória, com ônibus a intervalos regulares).
+ */
+export const FRACAO_ESPERA_ONIBUS = 0.5;
+
 /** A moto sofre só esta fração do atraso causado pelo trânsito (40%). */
 export const ATRASO_TRANSITO_MOTO = 0.4;
 
@@ -153,6 +159,11 @@ export function duracaoMoto(duracaoBaseSegundos: number, fator: number): number 
   return duracaoBaseSegundos * (1 + (fator - 1) * ATRASO_TRANSITO_MOTO);
 }
 
+/** Espera média no ponto, em minutos, para ônibus que passam a cada `intervaloMinutos`. */
+export function esperaOnibus(intervaloMinutos: number): number {
+  return intervaloMinutos * FRACAO_ESPERA_ONIBUS;
+}
+
 function opcaoApp(
   modo: 'app' | 'moto',
   km: number,
@@ -197,7 +208,7 @@ export function calcularOpcoes(entrada: EntradaComparacao): OpcaoTransporte[] {
     custoMinimo: ajustes.bus.fare,
     custoMaximo: ajustes.bus.fare,
     tempoSegundos:
-      (ajustes.bus.walkMinutes + ajustes.bus.waitMinutes) * 60 +
+      (ajustes.bus.walkMinutes + esperaOnibus(ajustes.bus.intervalMinutes)) * 60 +
       carroComTransito * FATOR_PARADAS_ONIBUS,
     observacao: OBSERVACAO_ONIBUS,
   };
