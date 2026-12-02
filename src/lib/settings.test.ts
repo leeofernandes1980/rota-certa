@@ -488,13 +488,17 @@ describe('migração da versão 1 dos ajustes', () => {
 
   test.each([
     [20, 40],
-    [15, 30],
     [7.5, 15],
     [0, 0],
   ])('espera salva de %d min vira intervalo de %d min', (espera, intervalo) => {
     const { bus } = migrar({ bus: { waitMinutes: espera } });
     expect(bus.intervalMinutes).toBe(intervalo);
     expect(bus).not.toHaveProperty('waitMinutes');
+  });
+
+  test('espera igual ao padrão antigo (15 min) passa ao intervalo padrão novo (15 min)', () => {
+    expect(migrar().bus.intervalMinutes).toBe(15);
+    expect(migrar({ bus: { waitMinutes: 15 } }).bus).not.toHaveProperty('waitMinutes');
   });
 
   test('sem espera salva (ou inválida), vale o intervalo padrão', () => {

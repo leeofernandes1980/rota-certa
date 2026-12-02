@@ -522,6 +522,7 @@ const SETTINGS_VERSION = 2;
 
 /** Padrões da versão 1 que mudaram na versão 2. */
 const V1_WALK_MINUTES = 10;
+const V1_WAIT_MINUTES = 15;
 const V1_PEAK_TIMES: Record<PeakTimeKey, string> = {
   morningPeakStart: '06:30',
   morningPeakEnd: '08:30',
@@ -551,14 +552,18 @@ function v1PeakTimes(traffic: Record<string, unknown>): Record<PeakTimeKey, stri
  *
  * - Horários de pico: quem nunca mudou nenhum passa aos novos; quem mudou algum mantém todos.
  * - Caminhada do ônibus: 10 min (padrão antigo) passa ao novo; outro valor é mantido.
- * - Espera no ponto: toda espera salva vira intervalo = 2 × espera, para o resultado não mudar
- *   sem o usuário perceber (mesmo a igual ao padrão antigo).
+ * - Espera no ponto: 15 min (padrão antigo) passa ao intervalo padrão novo; outra espera vira
+ *   intervalo = 2 × espera, para o resultado não mudar sem o usuário perceber.
  */
 function migrateV1(data: Record<string, unknown>): Record<string, unknown> {
   const bus = isRecord(data.bus) ? { ...data.bus } : {};
   const { waitMinutes } = bus;
   delete bus.waitMinutes;
-  if (typeof waitMinutes === 'number' && checkRule(waitMinutes, 'nonNegative') === null) {
+  if (
+    typeof waitMinutes === 'number' &&
+    waitMinutes !== V1_WAIT_MINUTES &&
+    checkRule(waitMinutes, 'nonNegative') === null
+  ) {
     bus.intervalMinutes = waitMinutes * 2;
   }
   if (bus.walkMinutes === V1_WALK_MINUTES) delete bus.walkMinutes;
