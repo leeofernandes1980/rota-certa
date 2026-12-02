@@ -1,56 +1,90 @@
-# Welcome to your Expo app 👋
+# Rota Certa
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+App mobile de locomoção urbana para Android e iOS. Ajuda a decidir como ir de A até B
+comparando custo e tempo entre carro próprio, ônibus, carro por app e moto por app.
 
-## Get started
+Projeto de portfólio, feito com Expo e React Native. A cidade de referência é Manaus (AM),
+mas o app funciona em qualquer cidade.
 
-1. Install dependencies
+## Funcionalidades
 
-   ```bash
-   npm install
-   ```
+**Prontas**
+- **Rota no mapa**: escolha a origem (sua localização ou um local salvo) e o destino (um
+  local salvo ou um endereço buscado) e veja o caminho de carro no mapa, com distância e tempo
+  estimado.
+- **Locais salvos**: casa, trabalho e outros endereços frequentes, cadastrados pela busca de
+  endereço ou pela localização atual. Tocar num local oferece "Ir para cá" e "Editar".
+- **Ajustes**: dados do carro (motor, consumo, preço do combustível ou da energia,
+  estacionamento), tarifa e espera do ônibus e preços dos apps de corrida de carro e de moto.
+  Tudo fica salvo no aparelho.
+- Interface em português, com modo claro e escuro.
 
-2. Start the app
+**Em desenvolvimento**
+- Comparação de custo e tempo entre carro próprio, ônibus, carro por app e moto por app.
+- Histórico de deslocamentos e gasto mensal com transporte.
 
-   ```bash
-   npx expo start
-   ```
+## Tecnologias
 
-In the output, you'll find options to open the app in a
+- [Expo](https://expo.dev) SDK 58, React Native e TypeScript (modo estrito)
+- [Expo Router](https://docs.expo.dev/router/introduction/): navegação por arquivos em `src/app`
+- expo-sqlite (locais salvos) e expo-sqlite/kv-store (ajustes)
+- react-native-maps (mapa) e expo-location (localização)
+- Jest com jest-expo para os testes; GitHub Actions para a integração contínua
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+## Como rodar
 
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+Pré-requisitos: [Node.js](https://nodejs.org) LTS e o app
+[Expo Go](https://expo.dev/go) no celular (Android ou iOS).
 
 ```bash
-npm run reset-project
+npm install
+npx expo start
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+Leia o QR code com o Expo Go (Android) ou com a câmera (iOS). O celular e o computador precisam
+estar na mesma rede.
 
-### Other setup steps
+> No PowerShell do Windows, use `npm.cmd` e `npx.cmd` no lugar de `npm` e `npx`.
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+Plataformas suportadas: **Android e iOS**. A versão web não é suportada.
 
-## Learn more
+## Verificações
 
-To learn more about developing your project with Expo, look at the following resources:
+```bash
+npx tsc --noEmit   # tipos
+npx expo lint      # lint
+npm test           # testes
+```
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+As três rodam no GitHub Actions a cada push e pull request.
 
-## Join the community
+## Estrutura
 
-Join our community of developers creating universal apps.
+```
+src/
+  app/          telas e navegação (Expo Router)
+  components/   componentes reutilizáveis
+  constants/    tema (cores claras e escuras) e dados do app
+  db/           banco SQLite: migrações e repositórios
+  hooks/        hooks de React
+  lib/          regras de negócio puras e testadas (rotas, endereços, ajustes...)
+```
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+## Serviços externos
+
+O app usa APIs públicas e gratuitas, sem chave:
+
+- **[Nominatim](https://nominatim.org)** (OpenStreetMap): busca de endereços.
+- **[OSRM](https://project-osrm.org)**: cálculo de rotas de carro. O servidor público é de
+  demonstração, sem garantia de disponibilidade e sem dados de trânsito, por isso o tempo
+  mostrado não considera o trânsito. Em produção, o provedor de rotas pode ser trocado (veja
+  `src/lib/routing.ts`).
+
+Para respeitar as políticas de uso, o app faz no máximo uma requisição por segundo a cada
+serviço, identifica-se no User-Agent e guarda os resultados em cache.
+
+Dados de endereços e rotas © colaboradores do [OpenStreetMap](https://www.openstreetmap.org/copyright).
+
+## Documentação do projeto
+
+O [PROJETO.md](PROJETO.md) reúne o contexto, as regras de código e o fluxo de Git do projeto.
