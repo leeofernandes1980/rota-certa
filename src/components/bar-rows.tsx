@@ -29,6 +29,14 @@ function percent(fraction: number): `${number}%` {
 /**
  * Barras horizontais simples, feitas com Views. Rótulo e valor ficam acima da barra, para
  * quebrar linha sem cortar com fonte grande.
+ *
+ * Rótulo e valor ocupam o espaço livre da linha em vez de uma caixa do tamanho exato do texto:
+ * com algumas fontes de sistema do Android (ex.: estilo "Rookery" da Motorola), o texto é medido
+ * 1–2 px mais estreito do que é desenhado, e na caixa justa a última palavra ia para uma segunda
+ * linha invisível ("Agosto de" sem o ano). Os textos são filhos diretos do cabeçalho: assim a
+ * base de cada um é o próprio conteúdo (a quebra de linha usa as medidas certas) e só a sobra é
+ * distribuída. Um `flexGrow` aninhado faria a base do rótulo ocupar a linha toda e reservar uma
+ * segunda linha vazia.
  */
 export function BarRows({ rows }: { rows: readonly BarRow[] }) {
   const theme = useTheme();
@@ -43,11 +51,13 @@ export function BarRows({ rows }: { rows: readonly BarRow[] }) {
         return (
           <View key={row.key} style={styles.row} accessible accessibilityLabel={row.accessibilityLabel}>
             <View style={styles.header}>
-              <View style={styles.label}>
-                {row.icon ? <Icon name={row.icon} color={theme.textSecondary} size={16} /> : null}
-                <ThemedText type={row.highlighted ? 'smallBold' : 'small'}>{row.label}</ThemedText>
-              </View>
-              <ThemedText type="smallBold">{row.valueText}</ThemedText>
+              {row.icon ? <Icon name={row.icon} color={theme.textSecondary} size={16} /> : null}
+              <ThemedText type={row.highlighted ? 'smallBold' : 'small'} style={styles.label}>
+                {row.label}
+              </ThemedText>
+              <ThemedText type="smallBold" style={styles.value}>
+                {row.valueText}
+              </ThemedText>
             </View>
             <View
               style={[
@@ -91,13 +101,16 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    justifyContent: 'space-between',
+    alignItems: 'center',
     columnGap: Spacing.two,
   },
   label: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.one,
+    flexGrow: 1,
+    flexShrink: 1,
+  },
+  value: {
+    flexGrow: 1,
+    textAlign: 'right',
   },
   track: {
     height: 14,
