@@ -22,6 +22,12 @@ vão para o repositório.
    e Parque do Mindu em pontos públicos e cerca de 4 meses de viagens).
 3. Acenda e desbloqueie a tela. Para não aparecer nada pessoal, use `-BarraLimpa` (relógio
    09:00, bateria cheia, sem notificações).
+4. **Grave num usuário separado do Android** se o seu tiver dados reais no app. Instale o app
+   só nele, sem reinstalar no principal: `adb shell pm install-existing --user <id>
+   com.leeofernandes.rotacerta` (o id sai de `adb shell pm list users`). Os scripts capturam o
+   usuário em primeiro plano, mudam só as configurações dele e restauram tudo no fim.
+5. Se a tela apagar no meio (o tempo de tela do usuário pode ser curto), os scripts avisam;
+   acenda com `adb shell input keyevent KEYCODE_WAKEUP` ou aumente o tempo de tela nesse usuário.
 
 ## Roteiro
 
