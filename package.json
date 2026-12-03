@@ -44,6 +44,7 @@
     "eslint-config-expo": "~58.0.4",
     "jest": "~30.5.2",
     "jest-expo": "~58.0.16",
+    "sharp": "^0.35.6",
     "typescript": "~6.0.3"
   },
   "scripts": {
@@ -52,7 +53,8 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "lint": "expo lint",
-    "test": "jest"
+    "test": "jest",
+    "icones": "node scripts/gerar-icones.mjs"
   },
   "private": true,
   "jest": {

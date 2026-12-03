@@ -31,8 +31,8 @@ erros com mensagem em português.
     trocar `routeProvider` no fim de src/lib/routing.ts.
   - Política de uso: https://github.com/Project-OSRM/osrm-backend/wiki/Demo-server
 - **Mapa**: react-native-maps, incluído no Expo Go (Google Maps no Android, Apple Maps no iOS),
-  sem chave para testar. Para publicar nas lojas com Google Maps, é preciso uma chave de API no
-  plugin `react-native-maps` do app.json (veja a doc do SDK 58: sdk/map-view).
+  sem chave para testar. No app compilado, o Android precisa de chave; veja "Chave do Google
+  Maps" abaixo.
 - **Atalhos do ônibus** (src/lib/onibus-links.ts): só abrem outros apps, sem integração de dados.
   - "Ver linhas de ônibus" abre o Google Maps em modo transporte público pelo link documentado
     (Maps URLs, sem chave). Como a origem e o destino vão no link, o app avisa antes da primeira
@@ -175,6 +175,44 @@ faixa e aponta falta de fiscalização (p. 58).
   dado deles entra no app.
 - Spike de dados de ônibus: [docs/spikes/onibus-osm.md](docs/spikes/onibus-osm.md) (não há dados
   abertos de linhas e paradas utilizáveis).
+
+## Identidade e build (EAS)
+- **Identificador**: `com.leeofernandes.rotacerta` (Android `package` e iOS `bundleIdentifier`).
+  Versão em `app.json` (`appVersionSource: "local"` no eas.json): a cada envio às lojas, aumente
+  `android.versionCode` e `ios.buildNumber`.
+- **Ícone e splash**: a fonte é assets/brand/icone.svg (grupos `fundo` e `simbolo`). Depois de
+  mudá-lo, rode `npm run icones` (scripts/gerar-icones.mjs, com sharp) para regerar os PNGs de
+  assets/images. O splash não aparece igual no Expo Go: confira num build preview.
+- **Perfis do eas.json**: `preview` gera APK instalável (distribuição interna, ambiente
+  `preview` das variáveis); `production` gera AAB para a Play Store (ambiente `production`).
+  Build: `npx eas-cli@latest build -p android --profile preview`.
+- **Minificação (R8)**: o template do SDK 58 liga `android.enableMinifyInReleaseBuilds`, então o
+  APK/AAB passa pelo R8 e o Expo Go não. O react-native-maps traz o WorkManager 2.9.1 com o Room
+  2.5.0, cuja regra ProGuard não preserva o construtor do banco gerado; no modo completo do R8 o
+  app fechava ao abrir (`Failed to create an instance of class androidx.work.impl.WorkDatabase`).
+  Por isso o app.json acrescenta, em `expo-build-properties` (`extraProguardRules`),
+  `-keep class * extends androidx.room.RoomDatabase { <init>(); }`, a mesma regra do Room 2.6+.
+  Crash que só acontece no build: capture com `adb logcat -d -b crash`.
+
+### Chave do Google Maps
+No Android, o react-native-maps usa o Google Maps SDK, que exige uma chave no manifesto do app.
+O Expo Go já vem compilado com a configuração dele, por isso o mapa aparece sem chave nossa; o
+APK é um app novo, com o nosso pacote, e sem chave o mapa fica em branco (só o logotipo do
+Google). O iOS usa o Apple Maps e não precisa de chave.
+
+- A chave vem da variável **`GOOGLE_MAPS_API_KEY`**, lida em app.config.ts e passada ao plugin
+  `react-native-maps` (`androidGoogleMapsApiKey`). Nunca vai para o repositório.
+- Fica nas variáveis de ambiente do EAS, nos ambientes `preview` e `production`, com
+  visibilidade **sensitive** (não `secret`: o EAS CLI também resolve o app config na máquina
+  local, e variáveis `secret` não são lidas fora dos servidores do Expo).
+- A chave vai dentro do APK de qualquer forma; a proteção real é a restrição no Google Cloud
+  (só o pacote `com.leeofernandes.rotacerta` com a SHA-1 do certificado do EAS, só a API
+  "Maps SDK for Android").
+- **Pendência:** Antes de publicar na Play Store, gerar um keystore novo no EAS (as senhas do
+  atual foram expostas) e atualizar a SHA-1 na chave do Google Maps.
+- Custo (tabela do Google conferida em 02/12/2026): o SKU "Maps SDK" (mapas nativos em
+  Android/iOS) tem uso gratuito ilimitado, mas o projeto do Google Cloud precisa ter
+  **faturamento ativado**.
 
 ## Regras de código
 - Siga o AGENTS.md e consulte a documentação versionada do Expo antes de usar qualquer API

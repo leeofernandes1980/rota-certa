@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!--
+    Ícone do Rota Certa: a origem (ponto cheio, embaixo à esquerda) ligada ao destino
+    (anel, em cima à direita) por um traço curvo, sugerindo A → B.
+    Fonte única do ícone e do splash: depois de mudar, rode `npm run icones`.
+    O script usa os ids "fundo" e "simbolo"; mantenha-os.
+  -->
+  <rect id="fundo" width="1024" height="1024" fill="#0E7C66"/>
+  <g id="simbolo" fill="none" stroke="#FFFFFF">
+    <path d="M306 712 C306 480 690 650 690 420" stroke-width="64" stroke-linecap="round"/>
+    <circle cx="306" cy="712" r="72" fill="#FFFFFF" stroke="none"/>
+    <circle cx="690" cy="320" r="78" stroke-width="48"/>
+  </g>
+</svg>

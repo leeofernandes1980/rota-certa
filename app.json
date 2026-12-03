@@ -9,9 +9,13 @@
     "scheme": "rotacerta",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "icon": "./assets/expo.icon"
+      "bundleIdentifier": "com.leeofernandes.rotacerta",
+      "buildNumber": "1",
+      "icon": "./assets/images/icon.png"
     },
     "android": {
+      "package": "com.leeofernandes.rotacerta",
+      "versionCode": 1,
       "adaptiveIcon": {
         "backgroundColor": "#0E7C66",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
@@ -31,7 +35,11 @@
         {
           "backgroundColor": "#0E7C66",
           "image": "./assets/images/splash-icon.png",
-          "imageWidth": 76
+          "imageWidth": 200,
+          "dark": {
+            "backgroundColor": "#0E7C66",
+            "image": "./assets/images/splash-icon.png"
+          }
         }
       ],
       "expo-sqlite",
@@ -47,8 +55,11 @@
         "expo-build-properties",
         {
           "android": {
+            "extraProguardRules": "-keep class * extends androidx.room.RoomDatabase { <init>(); }",
             "manifestQueries": {
-              "package": ["solucoes.zeno.sinetram"]
+              "package": [
+                "solucoes.zeno.sinetram"
+              ]
             }
           }
         }
@@ -57,6 +68,12 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
-    }
+    },
+    "extra": {
+      "eas": {
+        "projectId": "93c47211-4439-43a6-a01c-d8e4210043e3"
+      }
+    },
+    "owner": "leeofernandes-1980"
   }
 }
