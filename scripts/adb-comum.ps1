@@ -131,6 +131,10 @@ function Enter-BarraDeStatusLimpa([string]$Serial) {
   foreach ($extra in $comandos) {
     Invoke-Adb $Serial (@('shell', 'am', 'broadcast', '-a', 'com.android.systemui.demo') + $extra) | Out-Null
   }
+  # Espera a barra redesenhar. Em alguns aparelhos (ex.: Motorola), a troca do estado da bateria
+  # dispara a animação de carregamento: um selo de porcentagem e um véu com as cores do papel de
+  # parede sobre a tela inteira, que somem em 4 a 5 s. Com espera curta, o print sai com esse véu.
+  Start-Sleep -Seconds 8
 }
 
 function Exit-BarraDeStatusLimpa([string]$Serial) {

@@ -34,10 +34,7 @@ Assert-TelaLigada $aparelho
 $arquivo = Join-Path $PastaDeImagens "$(Resolve-NomeDoArquivo $Nome).png"
 New-Item -ItemType Directory -Force $PastaDeImagens | Out-Null
 
-if ($BarraLimpa) {
-  Enter-BarraDeStatusLimpa $aparelho
-  Start-Sleep -Milliseconds 800 # a barra leva um instante para redesenhar
-}
+if ($BarraLimpa) { Enter-BarraDeStatusLimpa $aparelho }
 try {
   Save-SaidaDoAdb $aparelho @('exec-out', 'screencap', '-p') $arquivo
 } finally {
