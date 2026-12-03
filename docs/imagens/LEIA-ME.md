@@ -31,6 +31,10 @@ vão para o repositório.
 
 ## Roteiro
 
+> **Antes de gravar:** negar a localização ao Rota Certa neste perfil, não registrar viagens a
+> partir de "Minha localização" e não abrir Google Maps nem Cadê Meu Ônibus durante a gravação
+> (eles mostram a posição real).
+
 **(a) Traçar a rota e ver o mapa** — print
 - Na tela Início, troque a **Origem** para **Casa (exemplo)**. Não use "Minha localização": ela
   mostraria a sua posição real no mapa.
