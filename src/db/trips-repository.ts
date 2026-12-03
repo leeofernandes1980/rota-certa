@@ -103,6 +103,13 @@ function insertParams(data: TripInput, agoraIso: string) {
   ];
 }
 
+async function inserirTodas(db: DatabaseConnection, prepared: readonly TripInput[], agora: Date) {
+  const agoraIso = agora.toISOString();
+  for (const data of prepared) {
+    await db.runAsync(INSERT_TRIP, insertParams(data, agoraIso));
+  }
+}
+
 /** Mais recentes primeiro; em empate de horário, a registrada por último primeiro. */
 const ORDER_TRIPS = 'ORDER BY realizada_em DESC, id DESC';
 
@@ -146,12 +153,17 @@ export function createTripsRepository(db: DatabaseConnection) {
     /** Cria várias de uma vez, numa transação só (tudo ou nada). Retorna quantas criou. */
     async criarVarias(inputs: readonly TripInput[], agora: Date = new Date()): Promise<number> {
       const prepared = inputs.map((input) => prepareInput(input, agora));
-      const agoraIso = agora.toISOString();
-      await db.withExclusiveTransactionAsync(async (txn) => {
-        for (const data of prepared) {
-          await txn.runAsync(INSERT_TRIP, insertParams(data, agoraIso));
-        }
-      });
+      await db.withExclusiveTransactionAsync((txn) => inserirTodas(txn, prepared, agora));
+      return prepared.length;
+    },
+
+    /**
+     * Como `criarVarias`, mas sem abrir transação própria: para usar com um repositório criado
+     * sobre a conexão de uma transação que já está aberta (ex.: `src/db/demo-data.ts`).
+     */
+    async criarVariasNaTransacao(inputs: readonly TripInput[], agora: Date = new Date()): Promise<number> {
+      const prepared = inputs.map((input) => prepareInput(input, agora));
+      await inserirTodas(db, prepared, agora);
       return prepared.length;
     },
 

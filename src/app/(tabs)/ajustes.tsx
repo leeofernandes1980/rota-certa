@@ -9,6 +9,7 @@ import { SectionCard } from '@/components/section-card';
 import { SegmentedControl } from '@/components/segmented-control';
 import { ThemedText } from '@/components/themed-text';
 import { TimeField } from '@/components/time-field';
+import { MOSTRAR_DADOS_DE_DEMONSTRACAO } from '@/constants/app';
 import { Spacing } from '@/constants/theme';
 import { useSettings } from '@/hooks/use-settings';
 import { useTheme } from '@/hooks/use-theme';
@@ -247,7 +248,7 @@ export default function AjustesScreen() {
         Os valores de app de corrida e de trânsito são estimativas; ajuste conforme sua cidade.
       </ThemedText>
 
-      {__DEV__ ? <DemoDataSection /> : null}
+      {MOSTRAR_DADOS_DE_DEMONSTRACAO ? <DemoDataSection /> : null}
     </Screen>
   );
 }

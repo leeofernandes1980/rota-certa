@@ -19,6 +19,7 @@ type PlaceRow = {
   endereco: string;
   latitude: number;
   longitude: number;
+  exemplo: number;
   criado_em: string;
   atualizado_em: string;
 };
@@ -31,6 +32,7 @@ function toPlace(row: PlaceRow): Place {
     endereco: row.endereco,
     latitude: row.latitude,
     longitude: row.longitude,
+    exemplo: row.exemplo === 1,
     criadoEm: row.criado_em,
     atualizadoEm: row.atualizado_em,
   };
@@ -117,16 +119,27 @@ export function createPlacesRepository(db: DatabaseConnection) {
 
     buscarPorId,
 
-    async criar(input: PlaceInput): Promise<Place> {
+    /** `exemplo` marca um local de demonstração (ver `src/db/demo-data.ts`). */
+    async criar(input: PlaceInput, { exemplo = false }: { exemplo?: boolean } = {}): Promise<Place> {
       const data = prepareInput(input);
       await assertTypeAvailable(data.tipo);
 
       const agora = new Date().toISOString();
       try {
         const result = await db.runAsync(
-          `INSERT INTO places (nome, tipo, endereco, latitude, longitude, criado_em, atualizado_em)
-           VALUES (?, ?, ?, ?, ?, ?, ?)`,
-          [data.nome, data.tipo, data.endereco, data.latitude, data.longitude, agora, agora]
+          `INSERT INTO places
+             (nome, tipo, endereco, latitude, longitude, exemplo, criado_em, atualizado_em)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+          [
+            data.nome,
+            data.tipo,
+            data.endereco,
+            data.latitude,
+            data.longitude,
+            exemplo ? 1 : 0,
+            agora,
+            agora,
+          ]
         );
         const created = await buscarPorId(result.lastInsertRowId);
         if (!created) throw new PlaceNotFoundError();
@@ -169,6 +182,20 @@ export function createPlacesRepository(db: DatabaseConnection) {
 
     async excluir(id: number): Promise<void> {
       await db.runAsync('DELETE FROM places WHERE id = ?', [id]);
+    },
+
+    /** Apaga só os locais de demonstração. Retorna quantos apagou. */
+    async excluirExemplos(): Promise<number> {
+      const result = await db.runAsync('DELETE FROM places WHERE exemplo = 1', []);
+      return result.changes;
+    },
+
+    async contarExemplos(): Promise<number> {
+      const row = await db.getFirstAsync<{ total: number }>(
+        'SELECT COUNT(*) AS total FROM places WHERE exemplo = 1',
+        []
+      );
+      return row?.total ?? 0;
     },
   };
 }

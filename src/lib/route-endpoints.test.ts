@@ -22,6 +22,7 @@ function place(id: number, overrides: Partial<Place> = {}): Place {
     endereco: `Rua ${id} - Centro, Manaus - AM`,
     latitude: -3.1 - id / 100,
     longitude: -60 - id / 100,
+    exemplo: false,
     criadoEm: '2026-01-01T00:00:00.000Z',
     atualizadoEm: '2026-01-01T00:00:00.000Z',
     ...overrides,
