@@ -114,8 +114,8 @@ function Resolve-NomeDoArquivo([string]$Nome) {
 }
 
 <#
-  Barra de status "limpa" para os prints: relógio em 09:00, bateria cheia, sinal cheio e sem
-  ícones de notificação, pelo modo de demonstração da interface do Android. Alguns fabricantes
+  Barra de status "limpa" para os prints: relógio em 09:00, bateria cheia, Wi-Fi conectado com
+  sinal cheio, sem dados móveis e sem ícones de notificação, pelo modo de demonstração da interface do Android. Alguns fabricantes
   ignoram parte dos comandos; nesse caso a barra fica como está.
 #>
 function Enter-BarraDeStatusLimpa([string]$Serial) {
@@ -124,8 +124,9 @@ function Enter-BarraDeStatusLimpa([string]$Serial) {
     @('-e', 'command', 'enter'),
     @('-e', 'command', 'clock', '-e', 'hhmm', '0900'),
     @('-e', 'command', 'battery', '-e', 'level', '100', '-e', 'plugged', 'false'),
-    @('-e', 'command', 'network', '-e', 'wifi', 'show', '-e', 'level', '4'),
-    @('-e', 'command', 'network', '-e', 'mobile', 'show', '-e', 'datatype', 'none', '-e', 'level', '4'),
+    # "fully true": Wi-Fi com internet; sem isso o ícone aparece com "!" (sem conexão).
+    @('-e', 'command', 'network', '-e', 'wifi', 'show', '-e', 'level', '4', '-e', 'fully', 'true'),
+    @('-e', 'command', 'network', '-e', 'mobile', 'hide'),
     @('-e', 'command', 'notifications', '-e', 'visible', 'false')
   )
   foreach ($extra in $comandos) {
