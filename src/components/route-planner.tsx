@@ -6,6 +6,7 @@ import { Button } from '@/components/button';
 import { EndpointBadge } from '@/components/endpoint-badge';
 import { Icon, type IconName } from '@/components/icon';
 import { SectionCard } from '@/components/section-card';
+import { LabelText } from '@/components/label-text';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -157,9 +158,9 @@ export function RoutePlanner({
               (pressed || !destino) && styles.dimmed,
             ]}>
             <Icon name="swap" color={theme.primary} size={16} />
-            <ThemedText type="smallBold" style={{ color: theme.primary }}>
+            <LabelText type="smallBold" style={{ color: theme.primary }}>
               Inverter
-            </ThemedText>
+            </LabelText>
           </Pressable>
         </View>
 

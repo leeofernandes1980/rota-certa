@@ -36,7 +36,8 @@ function percent(fraction: number): `${number}%` {
  * linha invisível ("Agosto de" sem o ano). Os textos são filhos diretos do cabeçalho: assim a
  * base de cada um é o próprio conteúdo (a quebra de linha usa as medidas certas) e só a sobra é
  * distribuída. Um `flexGrow` aninhado faria a base do rótulo ocupar a linha toda e reservar uma
- * segunda linha vazia.
+ * segunda linha vazia. Para textos sem espaço livre ao lado (botões, chips, selos), ver
+ * label-text.tsx.
  */
 export function BarRows({ rows }: { rows: readonly BarRow[] }) {
   const theme = useTheme();

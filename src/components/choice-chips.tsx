@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Icon, type IconName } from '@/components/icon';
-import { ThemedText } from '@/components/themed-text';
+import { LabelText } from '@/components/label-text';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -51,9 +51,9 @@ export function ChoiceChips<T extends string>({
               pressed && styles.pressed,
             ]}>
             {option.icon ? <Icon name={option.icon} color={color} size={14} /> : null}
-            <ThemedText type="smallBold" style={{ color }}>
+            <LabelText type="smallBold" style={{ color }}>
               {option.label}
-            </ThemedText>
+            </LabelText>
           </Pressable>
         );
       })}

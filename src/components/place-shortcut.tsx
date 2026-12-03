@@ -2,6 +2,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { FirstLineAligned } from '@/components/first-line-aligned';
 import { Icon } from '@/components/icon';
+import { LabelText } from '@/components/label-text';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -52,11 +53,11 @@ export function PlaceShortcut({ tipo, place, onPress }: PlaceShortcutProps) {
             <FirstLineAligned textType="smallBold" textStyle={styles.title}>
               <Icon name="add" color={theme.primary} size={16} />
             </FirstLineAligned>
-            <ThemedText
+            <LabelText
               type="smallBold"
               style={[styles.title, styles.addText, { color: theme.primary }]}>
               {addLabel}
-            </ThemedText>
+            </LabelText>
           </View>
           <ThemedText type="small" themeColor="textSecondary">
             Toque para cadastrar

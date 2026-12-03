@@ -2,7 +2,7 @@ import type { PropsWithChildren } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Icon, type IconName } from '@/components/icon';
-import { ThemedText } from '@/components/themed-text';
+import { LabelText } from '@/components/label-text';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -24,12 +24,12 @@ export function EmptyState({ icon, title, description, children }: EmptyStatePro
         </View>
       </View>
       <View style={styles.texts}>
-        <ThemedText type="smallBold" accessibilityRole="header" style={styles.title}>
+        <LabelText type="smallBold" accessibilityRole="header" style={styles.title}>
           {title}
-        </ThemedText>
-        <ThemedText themeColor="textSecondary" style={styles.description}>
+        </LabelText>
+        <LabelText themeColor="textSecondary" style={styles.description}>
           {description}
-        </ThemedText>
+        </LabelText>
       </View>
       {children ? <View style={styles.actions}>{children}</View> : null}
     </View>

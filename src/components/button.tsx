@@ -1,7 +1,7 @@
 import { ActivityIndicator, Pressable, StyleSheet, View, type PressableProps } from 'react-native';
 
 import { Icon, type IconName } from '@/components/icon';
-import { ThemedText } from '@/components/themed-text';
+import { LabelText } from '@/components/label-text';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -52,15 +52,15 @@ export function Button({
       ) : icon ? (
         <Icon name={icon} color={contentColor} size={18} />
       ) : null}
-      <ThemedText type="smallBold" style={[styles.title, { color: contentColor }]}>
+      <LabelText type="smallBold" style={[styles.title, { color: contentColor }]}>
         {title}
-      </ThemedText>
+      </LabelText>
       {badge ? (
         <View
           style={[styles.badge, { backgroundColor: filled ? theme.background : theme.primarySoft }]}>
-          <ThemedText type="smallBold" style={[styles.badgeText, { color: accent }]}>
+          <LabelText type="smallBold" style={[styles.badgeText, { color: accent }]}>
             {badge}
-          </ThemedText>
+          </LabelText>
         </View>
       ) : null}
     </Pressable>

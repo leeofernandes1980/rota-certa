@@ -8,6 +8,7 @@ import { FirstLineAligned } from '@/components/first-line-aligned';
 import { InfoHint } from '@/components/info-hint';
 import { Notice } from '@/components/notice';
 import { Skeleton } from '@/components/skeleton';
+import { LabelText } from '@/components/label-text';
 import { ThemedText } from '@/components/themed-text';
 import type { CorredorCritico, SentidoViagem } from '@/constants/cidades';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
@@ -155,10 +156,10 @@ function Stat({
 }) {
   return (
     <View style={styles.stat} accessible accessibilityLabel={`${accessibilityPrefix}: ${value}`}>
-      <ThemedText style={styles.statValue}>{value}</ThemedText>
-      <ThemedText type="small" themeColor="textSecondary">
+      <LabelText style={styles.statValue}>{value}</LabelText>
+      <LabelText type="small" themeColor="textSecondary">
         {label}
-      </ThemedText>
+      </LabelText>
     </View>
   );
 }

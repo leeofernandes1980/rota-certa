@@ -2,6 +2,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { MODE_ICONS } from '@/components/mode-card';
+import { LabelText } from '@/components/label-text';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -39,11 +40,11 @@ export function CostChart({ opcoes }: { opcoes: readonly OpcaoTransporte[] }) {
             <View style={styles.rowHeader}>
               <View style={styles.label}>
                 <Icon name={MODE_ICONS[opcao.modo]} color={theme.textSecondary} size={16} />
-                <ThemedText type="small">{MODO_LABELS[opcao.modo]}</ThemedText>
+                <LabelText type="small">{MODO_LABELS[opcao.modo]}</LabelText>
               </View>
-              <ThemedText type="smallBold">
+              <LabelText type="smallBold">
                 {formatarFaixaReais(opcao.custoMinimo, opcao.custoMaximo)}
-              </ThemedText>
+              </LabelText>
             </View>
             <View style={[styles.track, { backgroundColor: theme.backgroundSelected }]}>
               {faixa ? (
