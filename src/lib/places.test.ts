@@ -15,6 +15,7 @@ function place(id: number, tipo: Place['tipo']): Place {
     endereco: 'Rua A',
     latitude: -3.1,
     longitude: -60,
+    exemplo: false,
     criadoEm: '',
     atualizadoEm: '',
   };

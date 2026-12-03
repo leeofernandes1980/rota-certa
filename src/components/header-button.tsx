@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet } from 'react-native';
 
-import { ThemedText } from '@/components/themed-text';
+import { LabelText } from '@/components/label-text';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -19,7 +19,7 @@ export function HeaderButton({ title, onPress }: HeaderButtonProps) {
       onPress={onPress}
       hitSlop={Spacing.two}
       style={({ pressed }) => [styles.button, pressed && styles.pressed]}>
-      <ThemedText style={{ color: theme.primary }}>{title}</ThemedText>
+      <LabelText style={{ color: theme.primary }}>{title}</LabelText>
     </Pressable>
   );
 }

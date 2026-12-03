@@ -26,6 +26,11 @@ export type ScreenProps = PropsWithChildren<{
  *
  * Teclado no Android: ele fica por cima da tela, então o rodapé ganha espaço extra enquanto
  * está aberto, para os últimos campos continuarem alcançáveis.
+ *
+ * Barra de status nas abas: sem cabeçalho, nada cobre a área da barra e o conteúdo rolado
+ * passaria por baixo do relógio. Uma faixa com o fundo do tema, da altura do inset do topo,
+ * fica por cima da rolagem. Ela vem depois do `ScrollView`, que continua sendo o primeiro filho.
+ * Nas telas do Stack (incluindo os modais), o cabeçalho nativo já cobre essa área.
  */
 export function Screen({ children, contentStyle, variant = 'tab' }: ScreenProps) {
   const theme = useTheme();
@@ -35,23 +40,33 @@ export function Screen({ children, contentStyle, variant = 'tab' }: ScreenProps)
   const inStack = variant === 'stack';
 
   return (
-    <ScrollView
-      style={[styles.scroll, { backgroundColor: theme.background }]}
-      contentInsetAdjustmentBehavior="automatic"
-      automaticallyAdjustKeyboardInsets
-      keyboardShouldPersistTaps="handled"
-      keyboardDismissMode="on-drag"
-      contentContainerStyle={[
-        styles.scrollContent,
-        applyInsets && {
-          paddingTop: (inStack ? 0 : insets.top) + Spacing.four,
-          paddingLeft: insets.left + Spacing.three,
-          paddingRight: insets.right + Spacing.three,
-          paddingBottom: (inStack ? insets.bottom : 0) + Spacing.four + keyboardHeight,
-        },
-      ]}>
-      <View style={[styles.content, contentStyle]}>{children}</View>
-    </ScrollView>
+    <>
+      <ScrollView
+        style={[styles.scroll, { backgroundColor: theme.background }]}
+        contentInsetAdjustmentBehavior="automatic"
+        automaticallyAdjustKeyboardInsets
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+        contentContainerStyle={[
+          styles.scrollContent,
+          applyInsets && {
+            paddingTop: (inStack ? 0 : insets.top) + Spacing.four,
+            paddingLeft: insets.left + Spacing.three,
+            paddingRight: insets.right + Spacing.three,
+            paddingBottom: (inStack ? insets.bottom : 0) + Spacing.four + keyboardHeight,
+          },
+        ]}>
+        <View style={[styles.content, contentStyle]}>{children}</View>
+      </ScrollView>
+      {!inStack && insets.top > 0 && (
+        <View
+          style={[
+            styles.statusBarBackground,
+            { height: insets.top, backgroundColor: theme.background },
+          ]}
+        />
+      )}
+    </>
   );
 }
 
@@ -64,6 +79,13 @@ const styles = StyleSheet.create({
     paddingTop: Spacing.four,
     paddingBottom: Spacing.four,
     paddingHorizontal: Spacing.three,
+  },
+  statusBarBackground: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    pointerEvents: 'none',
   },
   content: {
     width: '100%',

@@ -15,6 +15,7 @@ import { MonthlySummary } from '@/components/monthly-summary';
 import { PreferenceSlider } from '@/components/preference-slider';
 import { Screen } from '@/components/screen';
 import { SectionCard } from '@/components/section-card';
+import { LabelText } from '@/components/label-text';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
@@ -196,9 +197,9 @@ function Fact({ icon, text }: { icon: IconName; text: string }) {
   return (
     <View style={styles.fact}>
       <Icon name={icon} color={theme.textSecondary} size={14} />
-      <ThemedText type="small" themeColor="textSecondary">
+      <LabelText type="small" themeColor="textSecondary">
         {text}
-      </ThemedText>
+      </LabelText>
     </View>
   );
 }

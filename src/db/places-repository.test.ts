@@ -51,6 +51,25 @@ describe('places-repository', () => {
     expect(created.atualizadoEm).toBe(created.criadoEm);
   });
 
+  test('locais são reais por padrão; os de exemplo são contados e apagados sem tocar nos reais', async () => {
+    const real = await repo.criar(input('Casa', 'casa'));
+    const exemplo = await repo.criar(input('Parque (exemplo)', 'outro'), { exemplo: true });
+
+    expect(real.exemplo).toBe(false);
+    expect(exemplo.exemplo).toBe(true);
+    expect(await repo.contarExemplos()).toBe(1);
+
+    expect(await repo.excluirExemplos()).toBe(1);
+    expect(await repo.contarExemplos()).toBe(0);
+    expect((await repo.listar()).map((place) => place.id)).toEqual([real.id]);
+  });
+
+  test('atualizar um local de exemplo mantém a marca de exemplo', async () => {
+    const exemplo = await repo.criar(input('Parque (exemplo)', 'outro'), { exemplo: true });
+    const updated = await repo.atualizar(exemplo.id, input('Parque', 'outro'));
+    expect(updated.exemplo).toBe(true);
+  });
+
   test('criar normaliza: Casa sem nome vira "Casa"', async () => {
     const casa = await repo.criar(input('  ', 'casa'));
     expect(casa.nome).toBe('Casa');

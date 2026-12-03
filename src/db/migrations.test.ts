@@ -28,7 +28,7 @@ describe('migrateDbIfNeeded', () => {
     await migrateDbIfNeeded(db);
 
     expect(await getDatabaseVersion(db)).toBe(DATABASE_VERSION);
-    expect(DATABASE_VERSION).toBe(2);
+    expect(DATABASE_VERSION).toBe(3);
     expect(await schemaObjects()).toEqual(SCHEMA_ATUAL);
   });
 
@@ -57,10 +57,23 @@ describe('migrateDbIfNeeded', () => {
 
     await migrateDbIfNeeded(db);
 
-    expect(await getDatabaseVersion(db)).toBe(2);
+    expect(await getDatabaseVersion(db)).toBe(DATABASE_VERSION);
     expect(await schemaObjects()).toEqual(SCHEMA_ATUAL);
     const places = await db.getAllAsync<{ nome: string }>('SELECT nome FROM places', []);
     expect(places).toEqual([{ nome: 'Casa' }]);
+  });
+
+  test('versão 3: locais existentes ficam como reais (exemplo = 0) e o banco recusa outro valor', async () => {
+    await migrateDbIfNeeded(db);
+    db.execRaw(`INSERT INTO places (nome, tipo, endereco, latitude, longitude, criado_em, atualizado_em)
+      VALUES ('Casa', 'casa', 'Rua A', -3.1, -60, '', '')`);
+
+    const row = await db.getFirstAsync<{ exemplo: number }>('SELECT exemplo FROM places', []);
+    expect(row).toEqual({ exemplo: 0 });
+    expect(() =>
+      db.execRaw(`INSERT INTO places (nome, tipo, endereco, latitude, longitude, exemplo, criado_em, atualizado_em)
+        VALUES ('X', 'outro', 'Rua B', -3.1, -60, 2, '', '')`)
+    ).toThrow(/CHECK constraint failed/);
   });
 
   test('banco de uma versão mais nova do app não é alterado', async () => {

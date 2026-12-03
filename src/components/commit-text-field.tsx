@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { StyleSheet, TextInput, View, type KeyboardTypeOptions } from 'react-native';
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 
+import { LabelText } from '@/components/label-text';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -94,26 +95,26 @@ export function CommitTextField<T>({
   return (
     <View style={styles.container}>
       <View style={styles.labelRow}>
-        <ThemedText type="small" style={styles.label}>
+        <LabelText type="small" style={styles.label}>
           {label}
-        </ThemedText>
+        </LabelText>
         {saved ? (
           <Animated.View entering={FadeIn.duration(150)} exiting={FadeOut.duration(300)}>
-            <ThemedText
+            <LabelText
               type="small"
               accessibilityLiveRegion="polite"
               style={{ color: theme.primary }}>
               Salvo
-            </ThemedText>
+            </LabelText>
           </Animated.View>
         ) : null}
       </View>
 
       <View style={[styles.inputBox, { backgroundColor: theme.background, borderColor }]}>
         {prefix ? (
-          <ThemedText themeColor="textSecondary" style={styles.affix}>
+          <LabelText themeColor="textSecondary" style={styles.affix}>
             {prefix}
-          </ThemedText>
+          </LabelText>
         ) : null}
         <TextInput
           value={text}
@@ -134,9 +135,9 @@ export function CommitTextField<T>({
           style={[styles.input, { color: theme.text }]}
         />
         {suffix ? (
-          <ThemedText themeColor="textSecondary" style={styles.affix}>
+          <LabelText themeColor="textSecondary" style={styles.affix}>
             {suffix}
-          </ThemedText>
+          </LabelText>
         ) : null}
       </View>
 

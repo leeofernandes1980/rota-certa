@@ -1,0 +1,64 @@
+/**
+ * Dados de demonstração (viagens e locais salvos de exemplo), gerados e apagados juntos, numa
+ * transação só: ou entra tudo, ou nada. Nada aqui toca nos dados reais do usuário.
+ */
+
+import type { DatabaseConnection } from '@/db/connection';
+import { createPlacesRepository } from '@/db/places-repository';
+import { createTripsRepository } from '@/db/trips-repository';
+import { gerarLocaisDeExemplo } from '@/lib/demo-places';
+import { gerarViagensDeExemplo } from '@/lib/demo-trips';
+import { getTakenUniqueTypes, type PlaceType } from '@/lib/places';
+
+export type ContagemExemplos = { viagens: number; locais: number };
+
+export async function contarDadosDeExemplo(db: DatabaseConnection): Promise<ContagemExemplos> {
+  const [viagens, locais] = await Promise.all([
+    createTripsRepository(db).contarExemplos(),
+    createPlacesRepository(db).contarExemplos(),
+  ]);
+  return { viagens, locais };
+}
+
+/**
+ * Cria as viagens e os locais de exemplo. `convertidos` lista Casa/Trabalho que o usuário já
+ * tinha: nesses casos o local de exemplo entrou como "Outro".
+ */
+export async function gerarDadosDeExemplo(
+  db: DatabaseConnection,
+  hoje: Date = new Date()
+): Promise<ContagemExemplos & { convertidos: PlaceType[] }> {
+  let resultado: ContagemExemplos & { convertidos: PlaceType[] } = {
+    viagens: 0,
+    locais: 0,
+    convertidos: [],
+  };
+
+  await db.withExclusiveTransactionAsync(async (txn) => {
+    const places = createPlacesRepository(txn);
+    const trips = createTripsRepository(txn);
+
+    const { locais, convertidos } = gerarLocaisDeExemplo(getTakenUniqueTypes(await places.listar()));
+    for (const local of locais) {
+      await places.criar(local, { exemplo: true });
+    }
+    const viagens = await trips.criarVariasNaTransacao(gerarViagensDeExemplo(hoje), hoje);
+
+    resultado = { viagens, locais: locais.length, convertidos };
+  });
+
+  return resultado;
+}
+
+/** Apaga as viagens e os locais de exemplo. Retorna quantos de cada apagou. */
+export async function apagarDadosDeExemplo(db: DatabaseConnection): Promise<ContagemExemplos> {
+  let resultado: ContagemExemplos = { viagens: 0, locais: 0 };
+
+  await db.withExclusiveTransactionAsync(async (txn) => {
+    const viagens = await createTripsRepository(txn).excluirExemplos();
+    const locais = await createPlacesRepository(txn).excluirExemplos();
+    resultado = { viagens, locais };
+  });
+
+  return resultado;
+}

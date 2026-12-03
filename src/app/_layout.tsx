@@ -14,6 +14,7 @@ import { Button } from '@/components/button';
 import { EmptyState } from '@/components/empty-state';
 import { HeaderButton } from '@/components/header-button';
 import { Screen } from '@/components/screen';
+import { ThemedStatusBar } from '@/components/themed-status-bar';
 import { ThemedText } from '@/components/themed-text';
 import { ToastProvider } from '@/components/toast';
 import { DatabaseProvider } from '@/db/database';
@@ -40,6 +41,7 @@ export default function RootLayout() {
           text: theme.text,
         },
       }}>
+      <ThemedStatusBar />
       <DatabaseProvider>
         <SettingsProvider>
           <ToastProvider>
@@ -93,6 +95,7 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
 
   return (
     <Screen>
+      <ThemedStatusBar />
       <EmptyState
         icon="warning"
         title="Algo deu errado"

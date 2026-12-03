@@ -2,6 +2,7 @@ import type { PropsWithChildren } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Icon, type IconName } from '@/components/icon';
+import { LabelText } from '@/components/label-text';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
@@ -71,16 +72,16 @@ export function ModeCard({ opcao, children }: ModeCardProps) {
 
         <View style={styles.stats}>
           <View style={styles.stat}>
-            <ThemedText style={styles.statValue}>{custo}</ThemedText>
-            <ThemedText type="small" themeColor="textSecondary">
+            <LabelText style={styles.statValue}>{custo}</LabelText>
+            <LabelText type="small" themeColor="textSecondary">
               Custo estimado
-            </ThemedText>
+            </LabelText>
           </View>
           <View style={styles.stat}>
-            <ThemedText style={styles.statValue}>{tempo}</ThemedText>
-            <ThemedText type="small" themeColor="textSecondary">
+            <LabelText style={styles.statValue}>{tempo}</LabelText>
+            <LabelText type="small" themeColor="textSecondary">
               Porta a porta
-            </ThemedText>
+            </LabelText>
           </View>
         </View>
 
@@ -103,11 +104,11 @@ function SeloBadge({ selo }: { selo: Selo }) {
   return (
     <View
       style={[styles.badge, { backgroundColor: filled ? theme.primary : theme.primarySoft }]}>
-      <ThemedText
+      <LabelText
         type="smallBold"
         style={[styles.badgeText, { color: filled ? theme.background : theme.primary }]}>
         {SELO_LABELS[selo]}
-      </ThemedText>
+      </LabelText>
     </View>
   );
 }

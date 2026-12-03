@@ -60,6 +60,29 @@ describe('meses', () => {
     expect(abreviacaoDoMes(marco)).toBe('mar');
     expect(chaveDoMes(marco)).toBe('2026-03');
   });
+
+  test('rótulo completo, com o ano, nos 12 meses', () => {
+    const esperados = [
+      'Janeiro de 2026',
+      'Fevereiro de 2026',
+      'Março de 2026',
+      'Abril de 2026',
+      'Maio de 2026',
+      'Junho de 2026',
+      'Julho de 2026',
+      'Agosto de 2026',
+      'Setembro de 2026',
+      'Outubro de 2026',
+      'Novembro de 2026',
+      'Dezembro de 2026',
+    ];
+    expect(esperados.map((_, mes) => rotuloDoMes({ ano: 2026, mes }))).toEqual(esperados);
+  });
+
+  test('rótulo usa o ano do próprio mês, inclusive na virada do ano', () => {
+    expect(rotuloDoMes({ ano: 2025, mes: 11 })).toBe('Dezembro de 2025');
+    expect(rotuloDoMes({ ano: 2027, mes: 0 })).toBe('Janeiro de 2027');
+  });
 });
 
 describe('dias', () => {

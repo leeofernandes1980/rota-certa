@@ -59,6 +59,14 @@ const MIGRATIONS: readonly Migration[] = [
       CREATE INDEX trips_realizada_em ON trips (realizada_em);
     `);
   },
+
+  // Versão 3: locais de exemplo (dados de demonstração), marcados como as viagens de exemplo
+  // para serem apagados sem tocar nos locais reais.
+  async (db) => {
+    await db.execAsync(`
+      ALTER TABLE places ADD COLUMN exemplo INTEGER NOT NULL DEFAULT 0 CHECK (exemplo IN (0, 1));
+    `);
+  },
 ];
 
 export const DATABASE_VERSION = MIGRATIONS.length;

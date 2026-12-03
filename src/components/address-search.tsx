@@ -3,6 +3,7 @@ import { ActivityIndicator, Keyboard, Pressable, StyleSheet, View } from 'react-
 
 import { Icon } from '@/components/icon';
 import { TextField } from '@/components/text-field';
+import { LabelText } from '@/components/label-text';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -81,9 +82,9 @@ export function AddressSearch({ near, onSelect }: AddressSearchProps) {
             ) : (
               <Icon name="search" color={theme.background} size={16} />
             )}
-            <ThemedText type="smallBold" style={{ color: theme.background }}>
+            <LabelText type="smallBold" style={{ color: theme.background }}>
               Buscar
-            </ThemedText>
+            </LabelText>
           </Pressable>
         }
       />

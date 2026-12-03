@@ -57,7 +57,12 @@ erros com mensagem em português.
   ajustes juntos; por isso, ao mudar um padrão ou um campo, aumente a versão e escreva a migração,
   tratando como "não mudado" o campo igual ao padrão antigo.
 - Datas em ISO 8601 UTC; meses e dias calculados no fuso do aparelho (src/lib/calendar.ts).
-- Dados de demonstração ficam marcados (`exemplo = 1`) e podem ser apagados sem tocar nos reais.
+- Dados de demonstração ficam marcados (`exemplo = 1`, em `trips` e, desde a versão 3, em
+  `places`) e podem ser apagados sem tocar nos reais. Viagens (src/lib/demo-trips.ts) e locais
+  (src/lib/demo-places.ts) são gerados e apagados juntos, numa transação só (src/db/demo-data.ts).
+  Os locais de exemplo ficam em pontos públicos de Manaus (Arena da Amazônia, Teatro Amazonas,
+  Parque do Mindu), para os prints nunca mostrarem endereços reais; se o usuário já tem Casa ou
+  Trabalho, o de exemplo entra como "Outro".
 
 ## Comparador — premissas (estimativas ajustáveis)
 A comparação (src/lib/comparador.ts) parte só da rota de carro (distância e duração sem
@@ -186,6 +191,15 @@ faixa e aponta falta de fiscalização (p. 58).
 - **Perfis do eas.json**: `preview` gera APK instalável (distribuição interna, ambiente
   `preview` das variáveis); `production` gera AAB para a Play Store (ambiente `production`).
   Build: `npx eas-cli@latest build -p android --profile preview`.
+- **Modo demonstração**: a seção "Dados de demonstração" dos Ajustes aparece em `__DEV__` ou com
+  `EXPO_PUBLIC_MODO_DEMO=true` (src/lib/demo-mode.ts). A variável existe só no ambiente
+  `preview` do EAS (visibilidade plaintext); o `production` não a define. Como toda
+  `EXPO_PUBLIC_*`, ela entra no bundle na hora do build: mudar o valor exige um build novo.
+- **Capturas para o README**: scripts/capturar-tela.ps1 (print via `adb exec-out screencap`),
+  scripts/gravar-tela.ps1 (vídeo via `adb shell screenrecord`) e scripts/video-para-gif.ps1
+  (ffmpeg: 360 px, 12 fps, paleta otimizada, até ~5 MB), com saída em docs/imagens/. Os vídeos
+  brutos (docs/imagens/videos/) ficam fora do Git. Roteiro e nomes dos arquivos em
+  docs/imagens/LEIA-ME.md.
 - **Minificação (R8)**: o template do SDK 58 liga `android.enableMinifyInReleaseBuilds`, então o
   APK/AAB passa pelo R8 e o Expo Go não. O react-native-maps traz o WorkManager 2.9.1 com o Room
   2.5.0, cuja regra ProGuard não preserva o construtor do banco gerado; no modo completo do R8 o

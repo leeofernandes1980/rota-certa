@@ -20,6 +20,8 @@ export type Place = {
   endereco: string;
   latitude: number;
   longitude: number;
+  /** Local de demonstração, que "Apagar dados de exemplo" remove. */
+  exemplo: boolean;
   /** Data ISO 8601 (UTC). */
   criadoEm: string;
   /** Data ISO 8601 (UTC). */

@@ -5,6 +5,7 @@ import { Icon, type IconName } from '@/components/icon';
 import { MODE_ICONS } from '@/components/mode-card';
 import { SectionCard } from '@/components/section-card';
 import { ThemedSwitch } from '@/components/themed-switch';
+import { LabelText } from '@/components/label-text';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
@@ -59,7 +60,7 @@ export function MonthlySummary({
       </View>
 
       <View style={styles.controlRow}>
-        <ThemedText style={styles.controlLabel}>Dias por mês</ThemedText>
+        <LabelText style={styles.controlLabel}>Dias por mês</LabelText>
         <View style={styles.stepper}>
           <StepButton
             icon="minus"
@@ -95,11 +96,11 @@ export function MonthlySummary({
             ]}>
             <View style={styles.listLabel}>
               <Icon name={MODE_ICONS[item.modo]} color={theme.textSecondary} size={16} />
-              <ThemedText type="small">{MODO_LABELS[item.modo]}</ThemedText>
+              <LabelText type="small">{MODO_LABELS[item.modo]}</LabelText>
             </View>
-            <ThemedText type="smallBold">
+            <LabelText type="smallBold">
               {formatarFaixaReais(item.custoMinimo, item.custoMaximo)}
-            </ThemedText>
+            </LabelText>
           </View>
         ))}
       </View>

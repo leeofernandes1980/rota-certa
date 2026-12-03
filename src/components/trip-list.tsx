@@ -2,6 +2,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { MODE_ICONS } from '@/components/mode-card';
+import { LabelText } from '@/components/label-text';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
@@ -25,12 +26,12 @@ export function TripList({ groups, onOpen }: TripListProps) {
       {groups.map((group) => (
         <View key={group.chave} style={styles.group}>
           <View style={styles.groupHeader}>
-            <ThemedText type="smallBold" accessibilityRole="header">
+            <LabelText type="smallBold" accessibilityRole="header">
               {group.rotulo}
-            </ThemedText>
-            <ThemedText type="small" themeColor="textSecondary">
+            </LabelText>
+            <LabelText type="small" themeColor="textSecondary">
               {formatarCentavos(group.totalCentavos)}
-            </ThemedText>
+            </LabelText>
           </View>
           <ThemedView type="backgroundElement" style={styles.card}>
             {group.viagens.map((trip, index) => (
@@ -89,10 +90,10 @@ function TripRow({
         </ThemedText>
       </View>
       <View style={styles.amount}>
-        <ThemedText type="smallBold">{valor}</ThemedText>
-        <ThemedText type="small" themeColor="textSecondary">
+        <LabelText type="smallBold">{valor}</LabelText>
+        <LabelText type="small" themeColor="textSecondary">
           {pago ? 'pago' : 'estimado'}
-        </ThemedText>
+        </LabelText>
       </View>
     </Pressable>
   );

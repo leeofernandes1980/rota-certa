@@ -11,7 +11,7 @@ import { AccessibilityInfo, Pressable, StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown, FadeOutDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { ThemedText } from '@/components/themed-text';
+import { LabelText } from '@/components/label-text';
 import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -66,9 +66,9 @@ export function ToastProvider({ children }: PropsWithChildren) {
             exiting={FadeOutDown.duration(200)}
             accessibilityLiveRegion="polite"
             style={[styles.toast, { backgroundColor: theme.text }]}>
-            <ThemedText type="small" style={[styles.message, { color: theme.background }]}>
+            <LabelText type="small" style={[styles.message, { color: theme.background }]}>
               {toast.message}
-            </ThemedText>
+            </LabelText>
             {toast.action ? (
               <Pressable
                 accessibilityRole="button"
@@ -78,9 +78,9 @@ export function ToastProvider({ children }: PropsWithChildren) {
                   setToast(null);
                 }}
                 style={({ pressed }) => [styles.action, pressed && styles.pressed]}>
-                <ThemedText type="smallBold" style={{ color: theme.primarySoft }}>
+                <LabelText type="smallBold" style={{ color: theme.primarySoft }}>
                   {toast.action.label}
-                </ThemedText>
+                </LabelText>
               </Pressable>
             ) : null}
           </Animated.View>

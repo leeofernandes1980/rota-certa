@@ -1,6 +1,7 @@
 import Slider from '@react-native-community/slider';
 import { StyleSheet, View } from 'react-native';
 
+import { LabelText } from '@/components/label-text';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -26,8 +27,8 @@ export function PreferenceSlider({ value, onChange, onCommit }: PreferenceSlider
   return (
     <View style={styles.container}>
       <View style={styles.ends}>
-        <ThemedText type="smallBold">Economia</ThemedText>
-        <ThemedText type="smallBold">Rapidez</ThemedText>
+        <LabelText type="smallBold">Economia</LabelText>
+        <LabelText type="smallBold">Rapidez</LabelText>
       </View>
       {/*
         Sem `accessibilityIncrements`: no Android a biblioteca converte cada item com

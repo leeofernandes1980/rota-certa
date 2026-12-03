@@ -189,6 +189,28 @@ describe('trips-repository', () => {
     expect(await repo.listarTodas()).toEqual([]);
   });
 
+  test('criarVariasNaTransacao insere dentro de uma transação já aberta', async () => {
+    let criadas = 0;
+    await db.withExclusiveTransactionAsync(async (txn) => {
+      criadas = await createTripsRepository(txn).criarVariasNaTransacao(
+        [viagem(new Date(2026, 11, 1)), viagem(new Date(2026, 11, 2))],
+        AGORA
+      );
+    });
+    expect(criadas).toBe(2);
+    expect(await repo.listarTodas()).toHaveLength(2);
+  });
+
+  test('criarVariasNaTransacao valida tudo antes de inserir', async () => {
+    await expect(
+      repo.criarVariasNaTransacao(
+        [viagem(new Date(2026, 11, 1)), viagem(new Date(2026, 11, 2), { custoEstimadoCentavos: -1 })],
+        AGORA
+      )
+    ).rejects.toBeInstanceOf(TripValidationError);
+    expect(await repo.listarTodas()).toEqual([]);
+  });
+
   test('describeTripError', () => {
     expect(describeTripError(new TripNotFoundError())).toBe(
       'Esta viagem não existe mais. Ela pode ter sido excluída.'

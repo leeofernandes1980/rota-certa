@@ -1,5 +1,7 @@
 /** Identificação do app em serviços externos (ex.: Nominatim/OpenStreetMap). */
 
+import { mostrarDadosDeDemonstracao } from '@/lib/demo-mode';
+
 export const APP_NAME = 'RotaCerta';
 export const APP_VERSION = '1.0';
 
@@ -12,3 +14,13 @@ export const APP_CONTACT = 'https://github.com/leeofernandes1980';
 export const USER_AGENT = APP_CONTACT
   ? `${APP_NAME}/${APP_VERSION} (contato: ${APP_CONTACT})`
   : `${APP_NAME}/${APP_VERSION}`;
+
+/**
+ * Mostra "Dados de demonstração" nos Ajustes: em desenvolvimento ou no APK de vitrine, com
+ * `EXPO_PUBLIC_MODO_DEMO=true` no ambiente `preview` do EAS. A variável precisa ser lida assim,
+ * por extenso, para o Expo substituí-la no bundle.
+ */
+export const MOSTRAR_DADOS_DE_DEMONSTRACAO = mostrarDadosDeDemonstracao(
+  __DEV__,
+  process.env.EXPO_PUBLIC_MODO_DEMO
+);

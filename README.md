@@ -1,90 +1,194 @@
+<div align="center">
+
+<img src="assets/images/icon.png" alt="Ícone do Rota Certa" width="96" height="96">
+
 # Rota Certa
 
-App mobile de locomoção urbana para Android e iOS. Ajuda a decidir como ir de A até B
-comparando custo e tempo entre carro próprio, ônibus, carro por app e moto por app.
+**Compara custo e tempo de carro, ônibus, carro por app e moto por app para ir de A até B, e
+mostra quanto você gasta com transporte por mês.**
 
-Projeto de portfólio, feito com Expo e React Native. A cidade de referência é Manaus (AM),
-mas o app funciona em qualquer cidade.
+[![CI](https://github.com/leeofernandes1980/rota-certa/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/leeofernandes1980/rota-certa/actions/workflows/ci.yml)
+
+Android e iOS · Expo SDK 58 · React Native · TypeScript estrito
+
+</div>
+
+Projeto de portfólio. A cidade de referência é Manaus (AM), com pico com sentido e corredores
+críticos do estudo de mobilidade da SEINFRA/AM, mas o app funciona em qualquer cidade.
+
+## Download
+
+<!-- Troque o link abaixo pelo do APK anexado ao GitHub Release. -->
+**[Baixar o APK para Android](https://github.com/leeofernandes1980/rota-certa/releases/latest)**
+
+- APK de demonstração (perfil `preview` do EAS). Em Ajustes → Dados de demonstração, toque em
+  "Gerar dados de exemplo" para ver o app com 4 meses de viagens e locais fictícios.
+- Para instalar, o Android pede para permitir a instalação de apps desta fonte.
+- No iOS, rode pelo Expo Go (veja [Como rodar](#como-rodar)).
+
+## Galeria
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/imagens/01-rota.png" alt="Rota de carro entre Casa e Trabalho no mapa" width="200"></td>
+    <td align="center"><img src="docs/imagens/02-comparar.png" alt="Comparação de custo e tempo no pico, com aviso de corredor crítico" width="200"></td>
+    <td align="center"><img src="docs/imagens/03-historico.png" alt="Histórico do mês com o gasto por modo" width="200"></td>
+    <td align="center"><img src="docs/imagens/04-ajustes-escuro.png" alt="Tela de Ajustes no modo escuro" width="200"></td>
+  </tr>
+  <tr>
+    <td align="center">Rota no mapa</td>
+    <td align="center">Comparar no pico</td>
+    <td align="center">Histórico de gastos</td>
+    <td align="center">Ajustes, modo escuro</td>
+  </tr>
+</table>
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/imagens/comparar.gif" alt="Troca do horário de partida: os tempos e o aviso de corredor mudam com o pico" width="270"></td>
+    <td align="center"><img src="docs/imagens/registrar.gif" alt="Registro de uma viagem e o histórico atualizado" width="270"></td>
+  </tr>
+  <tr>
+    <td align="center">Trocar o horário: pico, fora do pico e contrafluxo</td>
+    <td align="center">Registrar a viagem e ver o histórico</td>
+  </tr>
+</table>
+
+Os prints usam dados de demonstração: locais em pontos públicos de Manaus (Arena da Amazônia,
+Teatro Amazonas, Parque do Mindu) e viagens fictícias. Nenhum endereço real aparece.
 
 ## Funcionalidades
 
-**Prontas**
-- **Rota no mapa**: escolha a origem (sua localização ou um local salvo) e o destino (um
-  local salvo ou um endereço buscado) e veja o caminho de carro no mapa, com distância e tempo
-  estimado.
+- **Rota no mapa**: origem (sua localização ou um local salvo) e destino (um local salvo ou um
+  endereço buscado), com o caminho de carro, a distância e o tempo estimado.
 - **Comparar opções**: custo e tempo porta a porta de carro próprio, ônibus, carro por app e
-  moto por app para a rota escolhida, considerando o horário de partida e, em Manaus, o sentido
-  da viagem no pico (no congestionamento ou no contrafluxo).
+  moto por app, conforme o horário de partida e, em Manaus, o sentido da viagem no pico.
   - Selos "Mais barato", "Mais rápido" e "Melhor equilíbrio", com um controle
     Economia ↔ Rapidez que define o que pesa mais para você.
   - Faixa de preço nos apps, por causa da tarifa dinâmica.
   - Aviso quando a rota passa por um corredor crítico de trânsito da cidade.
-  - No cartão do ônibus, atalhos para ver as linhas no Google Maps e a previsão em tempo real no
-    app Cadê Meu Ônibus.
-  - Gráfico de custo por viagem e projeção mensal (ida e volta, dias por mês), com quanto você
-    economiza em relação à opção mais cara.
-- **Locais salvos**: casa, trabalho e outros endereços frequentes, cadastrados pela busca de
-  endereço ou pela localização atual. Tocar num local oferece "Ir para cá" e "Editar".
-- **Ajustes**: dados do carro (motor, consumo, preço do combustível ou da energia,
-  estacionamento), ônibus (tarifa, intervalo e caminhada), apps de corrida de carro e de moto
-  (preços e espera pelo motorista) e trânsito (fatores e horários de pico). Tudo fica salvo no
-  aparelho.
-- Interface em português, com modo claro e escuro e suporte a fontes grandes de acessibilidade.
+  - Atalhos para ver as linhas no Google Maps e a previsão em tempo real no Cadê Meu Ônibus.
+  - Gráfico de custo por viagem e projeção mensal (ida e volta, dias por mês).
+- **Registro de viagens e histórico**: o gasto do mês por modo (o valor pago, quando informado,
+  ou o estimado), destaques, os últimos 6 meses e exportação em CSV.
+- **Locais salvos**: casa, trabalho e outros endereços frequentes.
+- **Ajustes**: carro (motor, consumo, combustível ou energia, estacionamento), ônibus (tarifa,
+  intervalo e caminhada), apps de carro e de moto e trânsito (fatores e horários de pico).
+- Interface em português, com modo claro e escuro e suporte a fontes grandes.
 
-**Em desenvolvimento**
-- Registro das viagens feitas, histórico e gasto mensal real com transporte.
+## Destaques técnicos
+
+- **Arquitetura desacoplada.** As telas conhecem só a interface `RouteProvider`
+  ([src/lib/routing.ts](src/lib/routing.ts)): trocar o OSRM por OpenRouteService, Mapbox ou um
+  servidor próprio é implementar uma interface. Os repositórios e as migrações recebem a conexão
+  do banco por injeção (`DatabaseConnection`, [src/db/connection.ts](src/db/connection.ts)); no
+  app é o expo-sqlite, nos testes é o SQLite embutido do Node, em memória, com SQL de verdade.
+- **Regras de negócio puras.** Comparador, trânsito, corredores, calendário e moeda ficam em
+  `src/lib`, sem React, e são testados à parte das telas.
+- **Migrações versionadas.** O banco sobe de versão por `PRAGMA user_version`, cada migração na
+  sua transação, só acrescentadas no fim da lista
+  ([src/db/migrations.ts](src/db/migrations.ts)). Os ajustes salvos também têm versão e migração.
+- **Dinheiro em centavos, garantido pelo banco.** Todo valor é inteiro em centavos, e o SQLite
+  recusa outro tipo com `CHECK (typeof(x) = 'integer')`.
+- **560+ testes automatizados e CI.** Jest com jest-expo; tipos, lint e testes rodam no GitHub
+  Actions a cada push e pull request.
+- **Acessibilidade.** Layout e ícones acompanham a fonte ampliada do sistema; os controles têm
+  contraste mínimo de 3:1 (WCAG 1.4.11) nos temas claro e escuro, e os elementos interativos têm
+  rótulos para leitores de tela.
+- **Privacidade.** O histórico guarda só os nomes de origem e destino, nunca coordenadas: o app
+  não guarda trajetos do usuário. Antes de abrir o Google Maps com origem e destino, o app avisa.
+- **Proteção contra CSV injection.** Na exportação, células que começam com `=`, `+`, `-` ou `@`
+  são neutralizadas, como recomenda a OWASP ([src/lib/csv.ts](src/lib/csv.ts)).
+- **Respeito às políticas do Nominatim e do OSRM.** No máximo 1 requisição por segundo por
+  serviço, User-Agent com contato, cache em memória, tempo máximo de espera e busca de endereço
+  só quando o usuário toca em "Buscar" ([src/lib/http.ts](src/lib/http.ts)).
+
+## Decisões baseadas em dados
+
+Antes de pôr linhas e paradas de ônibus no app, um spike mediu o que o OpenStreetMap tem em
+Manaus ([relatório completo](docs/spikes/onibus-osm.md), dados de 02/12/2026):
+
+- **Linhas:** 2 relações de ônibus em toda a cidade, de umas 220 linhas, e nenhuma com paradas.
+  Nos 5 pares de origem e destino testados, o OSM achou **0** linhas, mesmo onde o IMMU confirma
+  que elas existem.
+- **Paradas:** 346 no OSM, cerca de 10% das que a cidade tem; 20 dos 57 bairros não têm nenhuma.
+- **Consulta ao vivo (Overpass):** a política desencoraja apps que só consomem dados, e as
+  respostas levaram de 35 a 46 s ou deram erro.
+
+**Decisão:** não mostrar "linhas entre A e B" nem "parada mais próxima" com esses dados; o
+ônibus segue estimado pelo comparador, e o app oferece atalhos para o Google Maps e para o app
+de previsão da cidade.
+
+## Validação do modelo
+
+Trajeto **T1 → Amazonas Shopping**, de ônibus, porta a porta, com os Ajustes padrão (coleta de
+02/12/2026):
+
+| Horário | Rota Certa | Google Maps | Cadê Meu Ônibus |
+| --- | ---: | ---: | ---: |
+| Fora do pico (~15h) | 20,5 min | 16 min | 13 min |
+| Pico da tarde (~18h) | 23,3 min | 17 min (linha 652) | 13 a 15 min |
+
+O modelo ficou de 4,5 a 10 min acima, e mais longe no pico. Limitações:
+
+- **É um trajeto só**, em um dia: serve de referência, não calibra o modelo.
+- **O pico quase não afetou o ônibus** (1 min no Google). A hipótese é a faixa azul (BRS) da
+  Av. Constantino Nery; o modelo aplica ao ônibus o fator de trânsito cheio do carro.
+- **Em pontos com várias linhas**, como o T1, a espera real é menor que metade do intervalo de
+  uma linha. Em Ajustes, o usuário deve informar o intervalo efetivo de "algum ônibus que serve".
+- Google Maps e Cadê Meu Ônibus foram só comparação manual: nenhum dado deles entra no app.
+
+Detalhes e a validação anterior no [PROJETO.md](PROJETO.md#espera-do-ônibus).
 
 ## Como as estimativas são calculadas
 
 O comparador parte da rota de carro (distância e tempo sem trânsito) e dos seus Ajustes. Os
 valores são **estimativas**, não preços nem horários reais:
 
-- O tempo sem trânsito é multiplicado por um fator do horário e do sentido (pico, contrafluxo ou
-  fora do pico).
-- Ônibus: sem dados de linhas, o trajeto leva 1,5× o tempo do carro com trânsito (paradas),
-  mais caminhada e espera no ponto; custa uma tarifa.
-- Moto por app: sofre só 40% do atraso causado pelo trânsito.
-- Apps: bandeirada + km + minutos, com corrida mínima, mostrados como faixa de −10% a +25%.
-- Carro próprio: só combustível (ou energia) e estacionamento; não inclui IPVA, seguro,
+- **Trânsito:** o tempo sem trânsito é multiplicado por um fator do horário e do sentido. Em
+  Manaus, o pico da manhã (07:00–09:00) pesa no sentido bairro→centro e o da tarde
+  (17:00–19:00), no centro→bairro; quem vai no contrafluxo tem fator menor (padrão 1,25).
+- **Ônibus:** sem dados de linhas, o trajeto leva 1,5× o tempo do carro com trânsito (paradas),
+  mais caminhada e espera no ponto (metade do intervalo entre ônibus); custa uma tarifa.
+- **Moto por app:** sofre só 40% do atraso causado pelo trânsito.
+- **Apps:** bandeirada + km + minutos, com corrida mínima, mostrados como faixa de −10% a +25%.
+- **Carro próprio:** combustível (ou energia) e estacionamento; não inclui IPVA, seguro,
   manutenção e depreciação.
+- **Corredores críticos:** Av. Djalma Batista, Constantino Nery, Torquato Tapajós e Governador
+  José Lindoso. O aviso não muda o tempo estimado.
 
-Todas as premissas estão em `src/lib/comparador.ts`, `src/lib/transito.ts` e no [PROJETO.md](PROJETO.md), e os
-fatores e tempos podem ser ajustados no app.
+Fonte: **"Estudo de Mobilidade Urbana – Manaus/AM", SEINFRA/AM (Secretaria de Estado de
+Infraestrutura do Amazonas), Departamento de Mobilidade, REV00, agosto de 2025**: horários de
+pico e sentido (p. 52) e corredores (p. 3 e p. 52). O fator do contrafluxo e os limites do
+sentido são estimativas do projeto. Premissas completas no [PROJETO.md](PROJETO.md).
 
-### Pico com sentido, corredores e espera do ônibus
+## Roadmap
 
-- **Pico com sentido**: em Manaus, o pico da manhã (07:00–09:00) pesa no sentido bairro→centro e
-  o da tarde (17:00–19:00), no sentido centro→bairro. O app compara a distância da origem e do
-  destino ao centro histórico: quem vai no contrafluxo tem um fator menor (padrão 1,25), e
-  viagens transversais usam o fator de pico cheio.
-- **Corredores críticos**: as ruas da rota são comparadas com a lista da cidade (Av. Djalma
-  Batista, Av. Constantino Nery, Av. Torquato Tapajós e Av. Governador José Lindoso). O aviso não
-  altera o tempo estimado.
-- **Espera do ônibus**: metade do intervalo entre ônibus (padrão 15 min), o modelo clássico de
-  chegada aleatória ao ponto.
-- **Outras cidades**: a configuração fica em `src/constants/cidades.ts`; sem ela, o app usa o
-  fator de pico cheio e não mostra corredores.
-
-Fontes: **"Estudo de Mobilidade Urbana – Manaus/AM", SEINFRA/AM (Secretaria de Estado de Infraestrutura do Amazonas), Departamento de Mobilidade, REV00, agosto de 2025**: horários de pico e sentido (p. 52) e corredores (p. 3 e p. 52);
-coordenada do centro e nomes das vias do OpenStreetMap. O fator do contrafluxo
-e os limites do sentido são estimativas do projeto. Detalhes e um exemplo de validação no
-[PROJETO.md](PROJETO.md).
+- **BRS no modelo do ônibus:** em trechos com faixa exclusiva, o ônibus sofreria só parte do
+  atraso do pico, como a moto. Depende de quantificar o efeito da faixa, que o estudo da
+  SEINFRA/AM não traz.
+- **GTFS oficial de Manaus:** linhas, paradas e horários reais no lugar da estimativa do ônibus.
+  Pedido feito via Lei de Acesso à Informação, em andamento.
+- **Outras cidades:** a configuração por cidade ([src/constants/cidades.ts](src/constants/cidades.ts))
+  já separa centro, picos, corredores e app de ônibus; falta pesquisar e preencher as fontes.
+- **Testes de componentes de interface:** hoje os testes cobrem as regras de negócio e o banco;
+  problemas de layout (como texto cortado com fontes de sistema do Android) ainda são conferidos
+  no aparelho.
 
 ## Tecnologias
 
 - [Expo](https://expo.dev) SDK 58, React Native e TypeScript (modo estrito)
 - [Expo Router](https://docs.expo.dev/router/introduction/): navegação por arquivos em `src/app`
-- expo-sqlite (locais salvos) e expo-sqlite/kv-store (ajustes)
+- expo-sqlite (dados) e expo-sqlite/kv-store (ajustes)
 - react-native-maps (mapa) e expo-location (localização)
-- `@react-native-community/slider` e `@react-native-community/datetimepicker` (controles da
-  comparação)
+- `@react-native-community/slider` e `@react-native-community/datetimepicker`
 - expo-intent-launcher (abrir o app de previsão de ônibus no Android)
-- Jest com jest-expo para os testes; GitHub Actions para a integração contínua
+- Jest com jest-expo; GitHub Actions; EAS Build para o APK
 
 ## Como rodar
 
-Pré-requisitos: [Node.js](https://nodejs.org) LTS e o app
-[Expo Go](https://expo.dev/go) no celular (Android ou iOS).
+Pré-requisitos: [Node.js](https://nodejs.org) LTS e o app [Expo Go](https://expo.dev/go) no
+celular (Android ou iOS).
 
 ```bash
 npm install
@@ -106,8 +210,6 @@ npx expo lint      # lint
 npm test           # testes
 ```
 
-As três rodam no GitHub Actions a cada push e pull request.
-
 ## Estrutura
 
 ```
@@ -117,7 +219,9 @@ src/
   constants/    tema (cores claras e escuras), dados do app e configuração por cidade
   db/           banco SQLite: migrações e repositórios
   hooks/        hooks de React
-  lib/          regras de negócio puras e testadas (rotas, comparador, ajustes...)
+  lib/          regras de negócio puras e testadas (rotas, comparador, trânsito...)
+scripts/        ícones e capturas de tela para a documentação
+docs/           spike de dados de ônibus e imagens do README
 ```
 
 ## Serviços externos
@@ -125,22 +229,17 @@ src/
 O app usa APIs públicas e gratuitas, sem chave:
 
 - **[Nominatim](https://nominatim.org)** (OpenStreetMap): busca de endereços.
-- **[OSRM](https://project-osrm.org)**: cálculo de rotas de carro. O servidor público é de
-  demonstração, sem garantia de disponibilidade e sem dados de trânsito: o tempo da rota é de
-  via livre, e o trânsito entra no comparador só como fator estimado por horário. Em produção,
-  o provedor de rotas pode ser trocado (veja `src/lib/routing.ts`).
+- **[OSRM](https://project-osrm.org)**: rotas de carro. O servidor público é de demonstração, sem
+  garantia de disponibilidade e sem dados de trânsito: o tempo da rota é de via livre, e o
+  trânsito entra no comparador como fator estimado por horário.
 
-Os atalhos do ônibus só abrem outros apps. Ao ver as linhas, a origem e o destino vão no link do
-Google Maps, e o app avisa antes da primeira vez.
-
-Para respeitar as políticas de uso, o app faz no máximo uma requisição por segundo a cada
-serviço, identifica-se no User-Agent e guarda os resultados em cache.
+Os atalhos do ônibus só abrem outros apps, sem integração de dados.
 
 Dados de endereços e rotas © colaboradores do [OpenStreetMap](https://www.openstreetmap.org/copyright).
 
 ## Documentação do projeto
 
-O [PROJETO.md](PROJETO.md) reúne o contexto, as regras de código e o fluxo de Git do projeto.
+O [PROJETO.md](PROJETO.md) reúne o contexto, as premissas, as regras de código e o fluxo de Git.
 
 ## Autor
 

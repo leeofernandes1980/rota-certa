@@ -4,6 +4,7 @@ import { Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { Icon, type IconName } from '@/components/icon';
+import { LabelText } from '@/components/label-text';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
@@ -135,7 +136,7 @@ function PickerButton({
         pressed && styles.pressed,
       ]}>
       <Icon name={icon} color={theme.primary} size={18} />
-      <ThemedText style={styles.buttonText}>{text}</ThemedText>
+      <LabelText style={styles.buttonText}>{text}</LabelText>
     </Pressable>
   );
 }

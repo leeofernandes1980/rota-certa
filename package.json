@@ -54,7 +54,8 @@
     "web": "expo start --web",
     "lint": "expo lint",
     "test": "jest",
-    "icones": "node scripts/gerar-icones.mjs"
+    "icones": "node scripts/gerar-icones.mjs",
+    "imagens:comprimir": "node scripts/comprimir-png.mjs"
   },
   "private": true,
   "jest": {
