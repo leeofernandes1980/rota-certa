@@ -195,6 +195,11 @@ faixa e aponta falta de fiscalização (p. 58).
   `EXPO_PUBLIC_MODO_DEMO=true` (src/lib/demo-mode.ts). A variável existe só no ambiente
   `preview` do EAS (visibilidade plaintext); o `production` não a define. Como toda
   `EXPO_PUBLIC_*`, ela entra no bundle na hora do build: mudar o valor exige um build novo.
+- **Capturas para o README**: scripts/capturar-tela.ps1 (print via `adb exec-out screencap`),
+  scripts/gravar-tela.ps1 (vídeo via `adb shell screenrecord`) e scripts/video-para-gif.ps1
+  (ffmpeg: 360 px, 12 fps, paleta otimizada, até ~5 MB), com saída em docs/imagens/. Os vídeos
+  brutos (docs/imagens/videos/) ficam fora do Git. Roteiro e nomes dos arquivos em
+  docs/imagens/LEIA-ME.md.
 - **Minificação (R8)**: o template do SDK 58 liga `android.enableMinifyInReleaseBuilds`, então o
   APK/AAB passa pelo R8 e o Expo Go não. O react-native-maps traz o WorkManager 2.9.1 com o Room
   2.5.0, cuja regra ProGuard não preserva o construtor do banco gerado; no modo completo do R8 o

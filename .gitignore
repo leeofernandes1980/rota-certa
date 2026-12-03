@@ -46,3 +46,6 @@ example
 
 # dados de terceiros sem licença para redistribuir (catálogo do Cittamobi)
 linhas_onibus_manaus.csv
+
+# vídeos brutos das capturas (só os GIFs e PNGs vão para o repositório)
+docs/imagens/videos/
