@@ -64,6 +64,20 @@ vão para o repositório.
 - `./scripts/capturar-tela.ps1 -Nome 04-ajustes-escuro -BarraLimpa`
 - Volte ao claro: `adb shell cmd uimode night no`
 
+## Compressão dos prints
+
+O `capturar-tela.ps1` comprime cada print logo depois da captura, com `scripts/comprimir-png.mjs`
+(sharp com a libimagequant, a mesma biblioteca do pngquant: paleta de até 256 cores, sem perda
+visível). Os prints ficam abaixo de ~300 KB; o do mapa é o maior. Requer Node.js e
+`npm install`; para guardar o PNG original, use `-SemCompressao`.
+
+Para comprimir à mão (por exemplo, um print tirado de outro jeito):
+
+- Todos os PNG desta pasta: `npm run imagens:comprimir`
+- Só alguns: `node scripts/comprimir-png.mjs docs/imagens/01-rota.png`
+
+Rodar de novo num arquivo já comprimido não muda nada.
+
 ## Depois de gravar
 
 Em Ajustes → Dados de demonstração, toque em **Apagar dados de exemplo**: saem as viagens e os
