@@ -15,6 +15,7 @@ import { corredoresDaRota } from '@/lib/corredores';
 import {
   buildComparisonParams,
   parseRouteTarget,
+  routeTargetAddress,
   routeTargetName,
   type RouteTarget,
 } from '@/lib/route-endpoints';
@@ -23,20 +24,22 @@ import { cidadeDaViagem, sentidoCongestionado, situacaoDoPico } from '@/lib/tran
 type RotaParams = {
   origem?: string;
   origemNome?: string;
+  origemEndereco?: string;
   destino?: string;
   destinoNome?: string;
+  destinoEndereco?: string;
 };
 
 export default function RotaScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<RotaParams>();
   const origem = useMemo(
-    () => parseRouteTarget(params.origem, params.origemNome),
-    [params.origem, params.origemNome]
+    () => parseRouteTarget(params.origem, params.origemNome, params.origemEndereco),
+    [params.origem, params.origemNome, params.origemEndereco]
   );
   const destino = useMemo(
-    () => parseRouteTarget(params.destino, params.destinoNome),
-    [params.destino, params.destinoNome]
+    () => parseRouteTarget(params.destino, params.destinoNome, params.destinoEndereco),
+    [params.destino, params.destinoNome, params.destinoEndereco]
   );
 
   if (!origem || !destino) {
@@ -77,6 +80,9 @@ function RouteView({ origem, destino }: { origem: RouteTarget; destino: RouteTar
       params: buildComparisonParams({
         origemNome,
         destinoNome,
+        origemAtual: origem.tipo === 'atual',
+        origemEndereco: routeTargetAddress(origem),
+        destinoEndereco: routeTargetAddress(destino),
         distanciaMetros: route.rota.distanciaMetros,
         duracaoSegundos: route.rota.duracaoSegundos,
         trajeto,

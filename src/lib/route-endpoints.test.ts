@@ -10,6 +10,7 @@ import {
   parseComparisonParams,
   parseRegisterTripParams,
   parseRouteTarget,
+  routeTargetAddress,
   routeTargetName,
   type Endpoint,
 } from '@/lib/route-endpoints';
@@ -129,8 +130,10 @@ describe('buildRouteParams / parseRouteTarget', () => {
     expect(buildRouteParams(ATUAL, { tipo: 'local', localId: 1 }, PLACES)).toEqual({
       origem: 'atual',
       origemNome: 'Minha localização',
+      origemEndereco: '',
       destino: '-3.08,-60.01',
       destinoNome: 'Casa',
+      destinoEndereco: 'Rua 1 - Centro, Manaus - AM',
     });
   });
 
@@ -143,17 +146,26 @@ describe('buildRouteParams / parseRouteTarget', () => {
     expect(params).not.toBeNull();
     if (!params) return;
 
-    expect(parseRouteTarget(params.origem, params.origemNome)).toEqual({
+    const origem = parseRouteTarget(params.origem, params.origemNome, params.origemEndereco);
+    expect(origem).toEqual({
       tipo: 'ponto',
       nome: 'Teatro Amazonas',
+      endereco: 'Rua 10 de Julho - Centro, Manaus - AM',
       latitude: -3.13021,
       longitude: -60.02346,
     });
-    expect(parseRouteTarget(params.destino, params.destinoNome)).toEqual({ tipo: 'atual' });
+    const destino = parseRouteTarget(params.destino, params.destinoNome, params.destinoEndereco);
+    expect(destino).toEqual({ tipo: 'atual' });
+    expect(routeTargetAddress(origem!)).toBe('Rua 10 de Julho - Centro, Manaus - AM');
+    expect(routeTargetAddress(destino!)).toBeNull();
   });
 
-  test('sem nome, usa as coordenadas como nome', () => {
-    expect(parseRouteTarget('-3.1,-60', '  ')).toMatchObject({ nome: '-3.10000, -60.00000' });
+  test('sem nome, usa as coordenadas como nome; endereço vazio vira null', () => {
+    expect(parseRouteTarget('-3.1,-60', '  ', '  ')).toMatchObject({
+      nome: '-3.10000, -60.00000',
+      endereco: null,
+    });
+    expect(parseRouteTarget('-3.1,-60', 'X')).toMatchObject({ endereco: null });
   });
 
   test.each([undefined, '', 'abc', '-3.1', '-3.1,', ',-60', '1,2,3', '95,-60', '-3,190'])(
@@ -172,6 +184,9 @@ describe('buildComparisonParams / parseComparisonParams', () => {
   const rota = {
     origemNome: 'Minha localização',
     destinoNome: 'Teatro Amazonas',
+    origemAtual: true,
+    origemEndereco: null,
+    destinoEndereco: 'Teatro Amazonas, Largo de São Sebastião, Centro, Manaus',
     distanciaMetros: 12_436.7,
     duracaoSegundos: 1_142.3,
     trajeto: {
@@ -186,6 +201,9 @@ describe('buildComparisonParams / parseComparisonParams', () => {
     expect(params).toEqual({
       origemNome: 'Minha localização',
       destinoNome: 'Teatro Amazonas',
+      origemAtual: '1',
+      origemEndereco: '',
+      destinoEndereco: 'Teatro Amazonas, Largo de São Sebastião, Centro, Manaus',
       distancia: '12437',
       duracao: '1142',
       origem: '-3.0940123,-60.0225',
@@ -242,12 +260,23 @@ describe('buildComparisonParams / parseComparisonParams', () => {
       parseComparisonParams({ origemNome: ' ', distancia: '100', duracao: '60' })
     ).toMatchObject({ origemNome: 'Origem', destinoNome: 'Destino' });
   });
+
+  test('sem os parâmetros novos (link antigo): origem fixa e endereços desconhecidos', () => {
+    expect(parseComparisonParams({ distancia: '100', duracao: '60' })).toMatchObject({
+      origemAtual: false,
+      origemEndereco: null,
+      destinoEndereco: null,
+    });
+  });
 });
 
 describe('buildRegisterTripParams / parseRegisterTripParams', () => {
   const rota = {
     origemNome: 'Casa',
     destinoNome: 'Arena da Amazônia',
+    origemAtual: false,
+    origemEndereco: 'Rua A, 1 - Centro, Manaus - AM',
+    destinoEndereco: 'Arena da Amazônia, Avenida Constantino Nery, Flores, Manaus',
     distanciaMetros: 9_800,
     duracaoSegundos: 900,
     trajeto: {
@@ -274,6 +303,8 @@ describe('buildRegisterTripParams / parseRegisterTripParams', () => {
 
 describe('routeTargetName (ponto fixo)', () => {
   test('usa o nome do ponto', () => {
-    expect(routeTargetName({ tipo: 'ponto', nome: 'Casa', latitude: 0, longitude: 0 })).toBe('Casa');
+    expect(
+      routeTargetName({ tipo: 'ponto', nome: 'Casa', endereco: null, latitude: 0, longitude: 0 })
+    ).toBe('Casa');
   });
 });

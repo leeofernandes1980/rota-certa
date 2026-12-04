@@ -98,14 +98,26 @@ export function isSameEndpoint(a: Endpoint, b: Endpoint, places: readonly Place[
 /** Ponto como a tela da rota recebe: a localização atual (obtida lá) ou um ponto fixo. */
 export type RouteTarget =
   | { tipo: 'atual' }
-  | { tipo: 'ponto'; nome: string; latitude: number; longitude: number };
+  | {
+      tipo: 'ponto';
+      nome: string;
+      /** Endereço por extenso, para os apps de corrida; `null` se não for conhecido. */
+      endereco: string | null;
+      latitude: number;
+      longitude: number;
+    };
 
-/** Parâmetros da tela `/rota`: `origem`/`destino` valem `"atual"` ou `"latitude,longitude"`. */
+/**
+ * Parâmetros da tela `/rota`: `origem`/`destino` valem `"atual"` ou `"latitude,longitude"`; os
+ * endereços ficam vazios quando não são conhecidos.
+ */
 export type RouteParams = {
   origem: string;
   origemNome: string;
+  origemEndereco: string;
   destino: string;
   destinoNome: string;
+  destinoEndereco: string;
 };
 
 const CURRENT_PARAM = 'atual';
@@ -132,9 +144,16 @@ export function buildRouteParams(
   return {
     origem: toParam(origem, origemInfo),
     origemNome: origemInfo.nome,
+    origemEndereco: origemInfo.endereco ?? '',
     destino: toParam(destino, destinoInfo),
     destinoNome: destinoInfo.nome,
+    destinoEndereco: destinoInfo.endereco ?? '',
   };
+}
+
+/** Texto de um parâmetro sem espaços repetidos; `null` se vazio. */
+function cleanText(text: string | undefined): string | null {
+  return text?.replace(/\s+/g, ' ').trim() || null;
 }
 
 function parseNumber(text: string): number {
@@ -152,14 +171,24 @@ function parseCoordinates(value: string | undefined): Coordinates | null {
 /** Lê um ponto dos parâmetros da tela da rota. `null` se o valor for inválido. */
 export function parseRouteTarget(
   value: string | undefined,
-  nome: string | undefined
+  nome: string | undefined,
+  endereco?: string
 ): RouteTarget | null {
   if (value === CURRENT_PARAM) return { tipo: 'atual' };
   const coordinates = parseCoordinates(value);
   if (!coordinates) return null;
 
-  const label = nome?.replace(/\s+/g, ' ').trim();
-  return { tipo: 'ponto', nome: label || formatCoordinates(coordinates), ...coordinates };
+  return {
+    tipo: 'ponto',
+    nome: cleanText(nome) ?? formatCoordinates(coordinates),
+    endereco: cleanText(endereco),
+    ...coordinates,
+  };
+}
+
+/** Endereço do ponto, ou `null` em "Minha localização" e quando não é conhecido. */
+export function routeTargetAddress(target: RouteTarget): string | null {
+  return target.tipo === 'atual' ? null : target.endereco;
 }
 
 /** Nome do ponto para exibir na tela da rota. */
@@ -175,6 +204,11 @@ export function routeTargetName(target: RouteTarget): string {
 export type ComparisonRoute = {
   origemNome: string;
   destinoNome: string;
+  /** A origem é "Minha localização" (o app de corrida pode descobrir sozinho). */
+  origemAtual: boolean;
+  /** Endereços por extenso, para os apps de corrida; `null` se não forem conhecidos. */
+  origemEndereco: string | null;
+  destinoEndereco: string | null;
   distanciaMetros: number;
   duracaoSegundos: number;
   /**
@@ -190,6 +224,11 @@ export type ComparisonRoute = {
 export type ComparisonParams = {
   origemNome: string;
   destinoNome: string;
+  /** `"1"` se a origem é "Minha localização"; vazio se não. */
+  origemAtual: string;
+  /** Endereços, ou vazio. */
+  origemEndereco: string;
+  destinoEndereco: string;
   distancia: string;
   duracao: string;
   /** "latitude,longitude", ou vazio se a coordenada não for conhecida. */
@@ -203,6 +242,9 @@ export function buildComparisonParams(route: ComparisonRoute): ComparisonParams 
   return {
     origemNome: route.origemNome,
     destinoNome: route.destinoNome,
+    origemAtual: route.origemAtual ? '1' : '',
+    origemEndereco: route.origemEndereco ?? '',
+    destinoEndereco: route.destinoEndereco ?? '',
     distancia: String(Math.round(route.distanciaMetros)),
     duracao: String(Math.round(route.duracaoSegundos)),
     // Vazio (em vez de ausente) para não sobrar o valor da comparação anterior na mesma aba.
@@ -251,8 +293,11 @@ export function parseComparisonParams(
   const origem = parseCoordinates(params.origem);
   const destino = parseCoordinates(params.destino);
   return {
-    origemNome: params.origemNome?.replace(/\s+/g, ' ').trim() || 'Origem',
-    destinoNome: params.destinoNome?.replace(/\s+/g, ' ').trim() || 'Destino',
+    origemNome: cleanText(params.origemNome) ?? 'Origem',
+    destinoNome: cleanText(params.destinoNome) ?? 'Destino',
+    origemAtual: params.origemAtual === '1',
+    origemEndereco: cleanText(params.origemEndereco),
+    destinoEndereco: cleanText(params.destinoEndereco),
     distanciaMetros,
     duracaoSegundos,
     trajeto: origem && destino ? { origem, destino } : null,
