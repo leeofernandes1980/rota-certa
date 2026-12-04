@@ -67,6 +67,30 @@ const MIGRATIONS: readonly Migration[] = [
       ALTER TABLE places ADD COLUMN exemplo INTEGER NOT NULL DEFAULT 0 CHECK (exemplo IN (0, 1));
     `);
   },
+
+  // Versão 4: cotações vistas nos apps de corrida ("Quanto deu no Uber?").
+  // - Sem coordenadas: a rota é identificada pela distância e pela duração sem trânsito.
+  // - `horario`: hora local da cotação, em minutos desde a meia-noite.
+  // - Dinheiro em centavos INTEIROS, como nas viagens.
+  async (db) => {
+    await db.execAsync(`
+      CREATE TABLE quotes (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        criado_em TEXT NOT NULL,
+        app TEXT NOT NULL CHECK (app IN ('uber', '99', 'indrive')),
+        modo TEXT NOT NULL CHECK (modo IN ('app_carro', 'app_moto')),
+        distancia_m INTEGER NOT NULL CHECK (typeof(distancia_m) = 'integer' AND distancia_m >= 0),
+        duracao_s INTEGER NOT NULL CHECK (typeof(duracao_s) = 'integer' AND duracao_s >= 0),
+        horario INTEGER NOT NULL
+          CHECK (typeof(horario) = 'integer' AND horario BETWEEN 0 AND 1439),
+        valor_centavos INTEGER NOT NULL
+          CHECK (typeof(valor_centavos) = 'integer' AND valor_centavos > 0),
+        estimativa_centavos INTEGER NOT NULL
+          CHECK (typeof(estimativa_centavos) = 'integer' AND estimativa_centavos >= 0)
+      );
+      CREATE INDEX quotes_criado_em ON quotes (criado_em);
+    `);
+  },
 ];
 
 export const DATABASE_VERSION = MIGRATIONS.length;

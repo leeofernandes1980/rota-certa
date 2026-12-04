@@ -13,13 +13,20 @@ afterEach(() => {
 
 async function schemaObjects(): Promise<string[]> {
   const rows = await db.getAllAsync<{ name: string }>(
-    "SELECT name FROM sqlite_master WHERE type IN ('table', 'index') AND (name LIKE 'places%' OR name LIKE 'trips%') ORDER BY name",
+    "SELECT name FROM sqlite_master WHERE type IN ('table', 'index') AND (name LIKE 'places%' OR name LIKE 'trips%' OR name LIKE 'quotes%') ORDER BY name",
     []
   );
   return rows.map((row) => row.name);
 }
 
-const SCHEMA_ATUAL = ['places', 'places_tipo_unico', 'trips', 'trips_realizada_em'];
+const SCHEMA_ATUAL = [
+  'places',
+  'places_tipo_unico',
+  'quotes',
+  'quotes_criado_em',
+  'trips',
+  'trips_realizada_em',
+];
 
 describe('migrateDbIfNeeded', () => {
   test('aplica as migrações do zero até a versão atual', async () => {
@@ -28,7 +35,7 @@ describe('migrateDbIfNeeded', () => {
     await migrateDbIfNeeded(db);
 
     expect(await getDatabaseVersion(db)).toBe(DATABASE_VERSION);
-    expect(DATABASE_VERSION).toBe(3);
+    expect(DATABASE_VERSION).toBe(4);
     expect(await schemaObjects()).toEqual(SCHEMA_ATUAL);
   });
 
@@ -74,6 +81,47 @@ describe('migrateDbIfNeeded', () => {
       db.execRaw(`INSERT INTO places (nome, tipo, endereco, latitude, longitude, exemplo, criado_em, atualizado_em)
         VALUES ('X', 'outro', 'Rua B', -3.1, -60, 2, '', '')`)
     ).toThrow(/CHECK constraint failed/);
+  });
+
+  test('versão 4: banco da versão 3 ganha a tabela de cotações sem perder viagens nem locais', async () => {
+    await migrateDbIfNeeded(db);
+    // Volta o banco para como estava na versão 3: sem a tabela de cotações.
+    db.execRaw('DROP TABLE quotes; PRAGMA user_version = 3;');
+    db.execRaw(`INSERT INTO places (nome, tipo, endereco, latitude, longitude, criado_em, atualizado_em)
+      VALUES ('Casa', 'casa', 'Rua A', -3.1, -60, '', '')`);
+
+    await migrateDbIfNeeded(db);
+
+    expect(await getDatabaseVersion(db)).toBe(4);
+    expect(await schemaObjects()).toEqual(SCHEMA_ATUAL);
+    expect(await db.getAllAsync('SELECT nome FROM places', [])).toEqual([{ nome: 'Casa' }]);
+  });
+
+  test('versão 4: cotações sem coordenadas e com dinheiro em centavos inteiros', async () => {
+    await migrateDbIfNeeded(db);
+    const colunas = await db.getAllAsync<{ name: string }>("SELECT name FROM pragma_table_info('quotes')", []);
+    expect(colunas.map((coluna) => coluna.name)).toEqual([
+      'id',
+      'criado_em',
+      'app',
+      'modo',
+      'distancia_m',
+      'duracao_s',
+      'horario',
+      'valor_centavos',
+      'estimativa_centavos',
+    ]);
+
+    const inserir = (app: string, modo: string, horario: string, valor: string) =>
+      db.execRaw(`INSERT INTO quotes (criado_em, app, modo, distancia_m, duracao_s, horario,
+        valor_centavos, estimativa_centavos) VALUES ('', '${app}', '${modo}', 6200, 420, ${horario}, ${valor}, 1500)`);
+
+    inserir('uber', 'app_carro', '450', '1840');
+    expect(() => inserir('uber', 'app_carro', '450', '18.4')).toThrow(/CHECK constraint failed/);
+    expect(() => inserir('uber', 'app_carro', '450', '0')).toThrow(/CHECK constraint failed/);
+    expect(() => inserir('cabify', 'app_carro', '450', '1840')).toThrow(/CHECK constraint failed/);
+    expect(() => inserir('99', 'onibus', '450', '1840')).toThrow(/CHECK constraint failed/);
+    expect(() => inserir('99', 'app_moto', '1440', '1840')).toThrow(/CHECK constraint failed/);
   });
 
   test('banco de uma versão mais nova do app não é alterado', async () => {
