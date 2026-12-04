@@ -1,3 +1,4 @@
+import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Alert, StyleSheet, View } from 'react-native';
 
@@ -44,6 +45,7 @@ const PEAK_WINDOWS = [
 ] as const;
 
 export default function AjustesScreen() {
+  const router = useRouter();
   const theme = useTheme();
   const { settings, updateSettings, resetSettings, loading } = useSettings();
   // Muda após "Restaurar padrões" para recriar os campos e descartar rascunhos e erros.
@@ -190,6 +192,23 @@ export default function AjustesScreen() {
             values={settings.rideApps.apps}
             onToggle={toggleRideApp}
             accessibilityLabel="Apps de corrida que você usa"
+          />
+        </SectionCard>
+
+        <SectionCard
+          title="Suas cotações"
+          description="Os preços que você viu nos apps de corrida ajustam as estimativas.">
+          <Button
+            title="Minhas cotações"
+            icon="receipt"
+            variant="outline"
+            onPress={() => router.push('/cotacoes')}
+          />
+          <Button
+            title="Calibrar tarifas"
+            icon="compare"
+            variant="outline"
+            onPress={() => router.push('/calibrar')}
           />
         </SectionCard>
 

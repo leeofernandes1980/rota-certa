@@ -29,7 +29,7 @@
 
 import { APPS, APPS_DE_CORRIDA, type AppDeCorridaId } from '@/lib/apps-de-corrida';
 import { custoCorrida } from '@/lib/comparador';
-import type { Quote, QuoteMode } from '@/lib/cotacoes';
+import { QUOTE_MODES, type Quote, type QuoteMode } from '@/lib/cotacoes';
 import {
   indicesForaDoIntervalo,
   media,
@@ -37,7 +37,7 @@ import {
   minimosQuadradosNaoNegativos,
   numeroDeCondicao,
 } from '@/lib/estatistica';
-import type { RideAppRates } from '@/lib/settings';
+import type { RideAppRates, SettingsPatch } from '@/lib/settings';
 
 // ---------------------------------------------------------------------------
 // Critérios
@@ -327,6 +327,43 @@ export function calibrarTarifa(
   };
 }
 
+/** "10,7%": percentual com uma casa decimal. */
+export function formatarPercentual(valor: number): string {
+  return `${valor.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`;
+}
+
+/** Por que a calibração parou no nível alcançado (ou o que falta para o próximo). */
+export function explicacaoDoNivel(resultado: ResultadoCalibracao): string {
+  const { nivel, usadas, variedade } = resultado;
+  if (nivel === 0) {
+    const faltam = MIN_COTACOES_NIVEL_1 - usadas;
+    return `Ainda não dá para calibrar: ${faltam === 1 ? 'falta 1 cotação' : `faltam ${faltam} cotações`} (mínimo de ${MIN_COTACOES_NIVEL_1}).`;
+  }
+  if (nivel === 2) {
+    return 'Nível 2: bandeirada, preço por km e preço por minuto calculados pelas suas corridas.';
+  }
+  const motivo =
+    usadas < MIN_COTACOES_NIVEL_2
+      ? `faltam ${MIN_COTACOES_NIVEL_2 - usadas} para o nível 2 (mínimo de ${MIN_COTACOES_NIVEL_2})`
+      : variedade.amplitudeKm < AMPLITUDE_MINIMA_KM
+        ? `para o nível 2, as distâncias precisam variar pelo menos ${AMPLITUDE_MINIMA_KM} km entre a mais curta e a mais longa`
+        : 'para o nível 2, faltam corridas mais variadas (curtas e longas, com e sem trânsito) para separar o preço por km do preço por minuto';
+  return `Nível 1: um fator único sobre os seus ajustes; ${motivo}.`;
+}
+
+/**
+ * Ids das cotações tratadas como fora do padrão pela calibração, nos dois modos (para marcar
+ * na lista "Minhas cotações").
+ */
+export function outliersDasCotacoes(
+  quotes: readonly Quote[],
+  tarifasPorModo: Record<QuoteMode, RideAppRates>
+): Set<number> {
+  return new Set(
+    QUOTE_MODES.flatMap((modo) => calibrarTarifa(quotes, modo, tarifasPorModo[modo]).outliers)
+  );
+}
+
 /** "Pelas suas N corridas, a tarifa real fica X% acima dos seus ajustes." */
 export function fraseDaCalibracao(resultado: ResultadoCalibracao): string | null {
   if (resultado.diferencaPercentual === null) return null;
@@ -457,3 +494,9 @@ export const GRUPO_DO_MODO = { app_carro: 'rideCar', app_moto: 'rideMoto' } as c
   QuoteMode,
   'rideCar' | 'rideMoto'
 >;
+
+/** Alteração dos Ajustes que troca só bandeirada, R$/km e R$/min do modo. */
+export function patchDasTarifas(modo: QuoteMode, tarifas: TarifasCalibraveis): SettingsPatch {
+  const valores = { baseFare: tarifas.baseFare, perKm: tarifas.perKm, perMinute: tarifas.perMinute };
+  return GRUPO_DO_MODO[modo] === 'rideCar' ? { rideCar: valores } : { rideMoto: valores };
+}

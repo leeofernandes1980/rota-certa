@@ -48,3 +48,46 @@ export function useRecentQuotes({ distanciaM, duracaoS }: RotaDaCotacao): Quote[
 
   return quotes;
 }
+
+/**
+ * Todas as cotações, mais novas primeiro, atualizadas sozinhas quando a tabela muda (inclusive
+ * por outra tela, como o modal de editar o valor).
+ */
+export function useAllQuotes(): { quotes: Quote[]; loading: boolean; error: string | null } {
+  const repository = useQuotesRepository();
+  const [quotes, setQuotes] = useState<Quote[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+
+    function load() {
+      repository
+        .listarTodas()
+        .then((list) => {
+          if (!active) return;
+          setQuotes(list);
+          setError(null);
+        })
+        .catch(() => {
+          if (active) setError('Não foi possível carregar suas cotações. Feche e abra o app de novo.');
+        })
+        .finally(() => {
+          if (active) setLoading(false);
+        });
+    }
+
+    load();
+    const subscription = addDatabaseChangeListener((event) => {
+      if (event.tableName === 'quotes') load();
+    });
+
+    return () => {
+      active = false;
+      subscription.remove();
+    };
+  }, [repository]);
+
+  return { quotes, loading, error };
+}

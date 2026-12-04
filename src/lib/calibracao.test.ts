@@ -4,12 +4,16 @@ import {
   CHAVE_TARIFAS_ANTERIORES,
   comparativoPorApp,
   CONDICAO_MAXIMA,
+  explicacaoDoNivel,
+  formatarPercentual,
   fraseDaCalibracao,
   fraseDoComparativo,
   guardarTarifasAnteriores,
   lerTarifasAnteriores,
   MELHORA_MINIMA_RELATIVA,
   MIN_COTACOES_NIVEL_1,
+  patchDasTarifas,
+  outliersDasCotacoes,
   pontosDoModo,
   semTarifasAnteriores,
   variedadeDosDados,
@@ -317,5 +321,65 @@ describe('desfazer a atualização', () => {
     expect(lerTarifasAnteriores('{')).toEqual({});
     expect(lerTarifasAnteriores('[1]')).toEqual({});
     expect(lerTarifasAnteriores('{"app_carro":{"baseFare":-1,"perKm":1,"perMinute":1}}')).toEqual({});
+  });
+});
+
+describe('outliers para a lista de cotações', () => {
+  test('junta os outliers dos dois modos, cada um com os seus ajustes', () => {
+    const carro = sinteticas();
+    const outlierCarro = cotacao(9, 18, precoReal(9, 18, 0, 0) * 10);
+    const moto = VARIADAS.map(([km, min], i) =>
+      cotacao(km, min, precoReal(km, min, i, 0.005) * 0.6, { modo: 'app_moto' })
+    );
+    const outlierMoto = cotacao(12.5, 24, precoReal(12.5, 24, 0, 0) * 0.6 * 8, { modo: 'app_moto' });
+    const ids = outliersDasCotacoes([...carro, outlierCarro, ...moto, outlierMoto], {
+      app_carro: TARIFAS,
+      app_moto: DEFAULT_SETTINGS.rideMoto,
+    });
+    expect([...ids].sort((a, b) => a - b)).toEqual([outlierCarro.id, outlierMoto.id]);
+  });
+
+  test('sem cotações suficientes, nenhum outlier', () => {
+    const ids = outliersDasCotacoes(sinteticas().slice(0, 3), {
+      app_carro: TARIFAS,
+      app_moto: DEFAULT_SETTINGS.rideMoto,
+    });
+    expect(ids.size).toBe(0);
+  });
+});
+
+describe('textos da tela', () => {
+  test('explica o nível alcançado e o que falta', () => {
+    expect(explicacaoDoNivel(calibrarTarifa(sinteticas().slice(0, 3), 'app_carro', TARIFAS))).toBe(
+      'Ainda não dá para calibrar: faltam 2 cotações (mínimo de 5).'
+    );
+    expect(explicacaoDoNivel(calibrarTarifa(sinteticas().slice(0, 4), 'app_carro', TARIFAS))).toBe(
+      'Ainda não dá para calibrar: falta 1 cotação (mínimo de 5).'
+    );
+    expect(explicacaoDoNivel(calibrarTarifa(sinteticas().slice(0, 6), 'app_carro', TARIFAS))).toBe(
+      'Nível 1: um fator único sobre os seus ajustes; faltam 2 para o nível 2 (mínimo de 8).'
+    );
+    const curtas = [3, 3.5, 4, 4.5, 5, 5.5, 6, 6.5].map((km, i) =>
+      cotacao(km, km * (2 + (i % 3)), precoReal(km, km * (2 + (i % 3)), i, 0))
+    );
+    expect(explicacaoDoNivel(calibrarTarifa(curtas, 'app_carro', TARIFAS))).toMatch(
+      /^Nível 1: .*variar pelo menos 5 km/
+    );
+    expect(explicacaoDoNivel(calibrarTarifa(sinteticas(), 'app_carro', TARIFAS))).toMatch(/^Nível 2:/);
+  });
+
+  test('percentual com uma casa', () => {
+    expect(formatarPercentual(10.66)).toBe('10,7%');
+    expect(formatarPercentual(7)).toBe('7,0%');
+  });
+});
+
+test('a alteração dos Ajustes troca só bandeirada, R$/km e R$/min do grupo do modo', () => {
+  const tarifas = { ...TARIFAS, baseFare: 3, perKm: 1.5, perMinute: 0.2 };
+  expect(patchDasTarifas('app_carro', tarifas)).toEqual({
+    rideCar: { baseFare: 3, perKm: 1.5, perMinute: 0.2 },
+  });
+  expect(patchDasTarifas('app_moto', tarifas)).toEqual({
+    rideMoto: { baseFare: 3, perKm: 1.5, perMinute: 0.2 },
   });
 });
