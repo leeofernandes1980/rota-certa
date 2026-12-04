@@ -245,10 +245,22 @@ Google). O iOS usa o Apple Maps e não precisa de chave.
 ## Git e GitHub — fluxo obrigatório
 Você (agente) cuida de todo o Git. Use o terminal com git e GitHub CLI (gh).
 
+### A main é protegida (ruleset do GitHub)
+- **Nenhum commit direto na main, nem de documentação.** Toda mudança vai por branch + PR.
+- Merge **só com o CI verde** (check obrigatório "Tipos, lint e testes") e **só por squash**
+  (`gh pr merge --squash`). O ruleset exige PR (0 aprovações), histórico linear e bloqueia force
+  push e exclusão da main. Nunca contornar as regras (ex.: `--admin`).
+- Tipos de branch, com descrição curta em kebab-case:
+  - `feat/`: funcionalidade (ex.: feat/fase-2-ajustes)
+  - `fix/`: correção de bug
+  - `docs/`: só documentação
+  - `chore/`: dependências, configuração, build
+  - `test/`: só testes
+
 ### Pode fazer SEM perguntar
 - `git status`, `git diff`, `git log`, `git pull`, `git fetch`
-- Criar branch por fase: `feat/fase-N-descricao-curta` (ex.: feat/fase-2-ajustes)
-- `git add` e `git commit` ao concluir cada etapa que passou no tsc e no lint
+- Criar branch a partir da main atualizada, com um dos tipos acima
+- `git add` e `git commit` na branch ao concluir cada etapa que passou no tsc e no lint
 - Mensagens em Conventional Commits em português
   (ex.: "feat: adiciona tela de ajustes", "fix: corrige cálculo da tarifa", "docs: atualiza README")
 
@@ -275,11 +287,11 @@ continuam visíveis depois do squash), e os textos de PRs e issues ficam públic
   telefones; prints e GIFs só com dados de demonstração
 - Commitar dados de terceiros sem licença para redistribuir (ex.: o CSV do Cittamobi)
 
-### Ao terminar cada fase
+### Ao terminar cada fase ou mudança
 1. Rodar tsc e lint
-2. Commitar na branch da fase
+2. Commitar na branch
 3. Me perguntar: "Posso fazer push da branch X e abrir PR para main?"
-4. Após o merge autorizado: voltar para main e rodar `git pull`
-5. Após o merge confirmado e o git pull, comparar a branch da fase com a main
-   (git diff main feat/fase-N-...) e, se não houver diferença, apagar a branch local
-   com git branch -D sem perguntar.
+4. Merge autorizado: esperar o CI verde no PR e fazer o merge por squash
+5. Voltar para main e rodar `git pull`
+6. Comparar a branch com a main (git diff main <branch>) e, se não houver diferença, apagar a
+   branch local com git branch -D sem perguntar.
