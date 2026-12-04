@@ -35,7 +35,7 @@ describe('migrateDbIfNeeded', () => {
     await migrateDbIfNeeded(db);
 
     expect(await getDatabaseVersion(db)).toBe(DATABASE_VERSION);
-    expect(DATABASE_VERSION).toBe(4);
+    expect(DATABASE_VERSION).toBe(5);
     expect(await schemaObjects()).toEqual(SCHEMA_ATUAL);
   });
 
@@ -107,7 +107,7 @@ describe('migrateDbIfNeeded', () => {
 
     await migrateDbIfNeeded(db);
 
-    expect(await getDatabaseVersion(db)).toBe(4);
+    expect(await getDatabaseVersion(db)).toBe(DATABASE_VERSION);
     expect(await schemaObjects()).toEqual(SCHEMA_ATUAL);
     // Linhas idênticas, coluna a coluna, e a tabela nova começa vazia.
     expect(await db.getAllAsync('SELECT * FROM places ORDER BY id', [])).toEqual(placesAntes);
@@ -128,6 +128,8 @@ describe('migrateDbIfNeeded', () => {
       'horario',
       'valor_centavos',
       'estimativa_centavos',
+      'exemplo',
+      'viagem_s',
     ]);
 
     const inserir = (app: string, modo: string, horario: string, valor: string) =>
@@ -140,6 +142,58 @@ describe('migrateDbIfNeeded', () => {
     expect(() => inserir('cabify', 'app_carro', '450', '1840')).toThrow(/CHECK constraint failed/);
     expect(() => inserir('99', 'onibus', '450', '1840')).toThrow(/CHECK constraint failed/);
     expect(() => inserir('99', 'app_moto', '1440', '1840')).toThrow(/CHECK constraint failed/);
+  });
+
+  test('versão 5: banco da versão 4 com cotações ganha exemplo e viagem_s sem perder nada', async () => {
+    await migrateDbIfNeeded(db);
+    // Volta a tabela de cotações para como era na versão 4.
+    db.execRaw(`
+      DROP TABLE quotes;
+      CREATE TABLE quotes (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        criado_em TEXT NOT NULL,
+        app TEXT NOT NULL CHECK (app IN ('uber', '99', 'indrive')),
+        modo TEXT NOT NULL CHECK (modo IN ('app_carro', 'app_moto')),
+        distancia_m INTEGER NOT NULL CHECK (typeof(distancia_m) = 'integer' AND distancia_m >= 0),
+        duracao_s INTEGER NOT NULL CHECK (typeof(duracao_s) = 'integer' AND duracao_s >= 0),
+        horario INTEGER NOT NULL
+          CHECK (typeof(horario) = 'integer' AND horario BETWEEN 0 AND 1439),
+        valor_centavos INTEGER NOT NULL
+          CHECK (typeof(valor_centavos) = 'integer' AND valor_centavos > 0),
+        estimativa_centavos INTEGER NOT NULL
+          CHECK (typeof(estimativa_centavos) = 'integer' AND estimativa_centavos >= 0)
+      );
+      CREATE INDEX quotes_criado_em ON quotes (criado_em);
+      INSERT INTO quotes (criado_em, app, modo, distancia_m, duracao_s, horario, valor_centavos,
+          estimativa_centavos)
+        VALUES ('2026-12-04T12:46:00.000Z', 'uber', 'app_carro', 6200, 420, 586, 1490, 1425),
+               ('2026-12-04T13:00:00.000Z', '99', 'app_moto', 6200, 420, 600, 990, 1001);
+      INSERT INTO places (nome, tipo, endereco, latitude, longitude, criado_em, atualizado_em)
+        VALUES ('Casa', 'casa', 'Rua A', -3.1, -60, '', '');
+      PRAGMA user_version = 4;
+    `);
+    const antes = await db.getAllAsync<Record<string, unknown>>('SELECT * FROM quotes ORDER BY id', []);
+    const placesAntes = await db.getAllAsync('SELECT * FROM places ORDER BY id', []);
+
+    await migrateDbIfNeeded(db);
+
+    expect(await getDatabaseVersion(db)).toBe(5);
+    expect(await schemaObjects()).toEqual(SCHEMA_ATUAL);
+    // As cotações antigas ficam iguais, como reais e sem o tempo de viagem.
+    expect(await db.getAllAsync('SELECT * FROM quotes ORDER BY id', [])).toEqual(
+      antes.map((linha) => ({ ...linha, exemplo: 0, viagem_s: null }))
+    );
+    expect(await db.getAllAsync('SELECT * FROM places ORDER BY id', [])).toEqual(placesAntes);
+
+    const inserir = (exemplo: string, viagem: string) =>
+      db.execRaw(`INSERT INTO quotes (criado_em, app, modo, distancia_m, duracao_s, horario,
+        valor_centavos, estimativa_centavos, exemplo, viagem_s)
+        VALUES ('', 'uber', 'app_carro', 6200, 420, 450, 1840, 1500, ${exemplo}, ${viagem})`);
+    inserir('1', '480');
+    inserir('0', 'NULL');
+    expect(() => inserir('2', '480')).toThrow(/CHECK constraint failed/);
+    expect(() => inserir('0', '48.5')).toThrow(/CHECK constraint failed/);
+    expect(() => inserir('0', '-1')).toThrow(/CHECK constraint failed/);
   });
 
   test('banco de uma versão mais nova do app não é alterado', async () => {

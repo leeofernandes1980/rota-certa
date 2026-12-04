@@ -40,6 +40,7 @@ import {
   esperaCotacao,
   quoteModeDoComparador,
   rotaDaCotacao,
+  viagemDaOpcao,
 } from '@/lib/cotacoes';
 import { centavos } from '@/lib/currency';
 import { corredoresPorId } from '@/lib/corredores';
@@ -135,6 +136,7 @@ function ComparisonView({ rota }: { rota: ComparisonRoute }) {
         modo,
         rota: rotaCotacao,
         estimativaCentavos: centavos((opcao.total ?? opcao).custo),
+        viagemS: viagemDaOpcao(opcao, opcao.modo === 'moto' ? settings.rideMoto : settings.rideCar),
         abertoEm,
       },
     });

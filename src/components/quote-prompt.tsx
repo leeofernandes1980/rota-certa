@@ -52,6 +52,7 @@ export function QuotePrompt({ pendente, onClose }: QuotePromptProps) {
           horario: minutosDoDia(agora),
           valorCentavos,
           estimativaCentavos: pendente.estimativaCentavos,
+          viagemS: pendente.viagemS,
         },
         agora
       );

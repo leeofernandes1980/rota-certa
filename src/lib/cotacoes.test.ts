@@ -1,5 +1,6 @@
 import {
   cotacoesRecentes,
+  diferencaPercentual,
   ESPERA_PARADA,
   esperaCotacao,
   VALIDADE_PENDENTE_MS,
@@ -8,6 +9,7 @@ import {
   rotaDaCotacao,
   validarValorCotacao,
   validateQuoteInput,
+  viagemDaOpcao,
   type Quote,
   type QuoteInput,
 } from '@/lib/cotacoes';
@@ -24,6 +26,7 @@ function entrada(extra: Partial<QuoteInput> = {}): QuoteInput {
     horario: 450,
     valorCentavos: 1_840,
     estimativaCentavos: 1_525,
+    viagemS: 480,
     ...extra,
   };
 }
@@ -34,6 +37,7 @@ function cotacao(minutosAtras: number, extra: Partial<Quote> = {}): Quote {
     ...entrada(),
     id: proximoId++,
     criadoEm: new Date(AGORA.getTime() - minutosAtras * 60_000).toISOString(),
+    exemplo: false,
     ...extra,
   };
 }
@@ -132,6 +136,7 @@ describe('esperaCotacao (voltar do app de corrida)', () => {
     modo: 'app_carro' as const,
     rota: ROTA,
     estimativaCentavos: 1_525,
+    viagemS: 480,
     abertoEm: 0,
   };
   // Por padrão, um minuto depois de abrir o app de corrida.
@@ -217,5 +222,24 @@ describe('esperaCotacao (voltar do app de corrida)', () => {
     expect(esperaCotacao(esperaCotacao(perguntando, estadoDoApp('background')), estadoDoApp('active'))).toEqual(
       perguntando
     );
+  });
+});
+
+describe('tempo de viagem e diferença', () => {
+  test('tempo de viagem: porta a porta menos a espera pelo motorista', () => {
+    expect(viagemDaOpcao({ tempoSegundos: 1_200.4 }, { waitMinutes: 5 } as never)).toBe(900);
+    expect(viagemDaOpcao({ tempoSegundos: 100 }, { waitMinutes: 5 } as never)).toBe(0);
+  });
+
+  test('cotação sem tempo de viagem (versão 4) é válida; tempo inválido não', () => {
+    expect(validateQuoteInput(entrada({ viagemS: null }))).toBeNull();
+    expect(validateQuoteInput(entrada({ viagemS: 12.5 }))).toBe('Os dados da rota da cotação são inválidos.');
+    expect(validateQuoteInput(entrada({ viagemS: -1 }))).toBe('Os dados da rota da cotação são inválidos.');
+  });
+
+  test('diferença em %: positiva quando o app cobrou mais que a estimativa', () => {
+    expect(diferencaPercentual({ valorCentavos: 1_100, estimativaCentavos: 1_000 })).toBeCloseTo(10);
+    expect(diferencaPercentual({ valorCentavos: 900, estimativaCentavos: 1_000 })).toBeCloseTo(-10);
+    expect(diferencaPercentual({ valorCentavos: 900, estimativaCentavos: 0 })).toBeNull();
   });
 });

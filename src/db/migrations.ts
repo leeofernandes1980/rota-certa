@@ -91,6 +91,18 @@ const MIGRATIONS: readonly Migration[] = [
       CREATE INDEX quotes_criado_em ON quotes (criado_em);
     `);
   },
+
+  // Versão 5: calibração das tarifas e cotações de exemplo.
+  // - `exemplo`: cotações de demonstração, apagadas com os outros dados de exemplo.
+  // - `viagem_s`: tempo de viagem (com trânsito, sem a espera) que a estimativa usou; são os
+  //   minutos da fórmula da tarifa. Fica NULL nas cotações antigas, que não o guardavam.
+  async (db) => {
+    await db.execAsync(`
+      ALTER TABLE quotes ADD COLUMN exemplo INTEGER NOT NULL DEFAULT 0 CHECK (exemplo IN (0, 1));
+      ALTER TABLE quotes ADD COLUMN viagem_s INTEGER
+        CHECK (viagem_s IS NULL OR (typeof(viagem_s) = 'integer' AND viagem_s >= 0));
+    `);
+  },
 ];
 
 export const DATABASE_VERSION = MIGRATIONS.length;
