@@ -1,0 +1,220 @@
+/**
+ * Atalhos para conferir o preço real nos apps de corrida (Uber, 99, inDrive). Só abre os apps:
+ * nada de API de preço nem raspagem (os termos da API do Uber proíbem usá-la para comparar
+ * preços com concorrentes). Lógica pura: quem chama passa as funções do aparelho.
+ *
+ * - Uber: link universal com origem e destino preenchidos, sem `client_id` (o repositório é
+ *   público e o Uber não permite expor credenciais em código aberto).
+ * - 99 e inDrive: não publicam um link com destino. O endereço do destino vai para a área de
+ *   transferência e o app é aberto pelo pacote (Android) para o usuário colar.
+ */
+
+import { formatCoordinates, type Coordinates } from '@/lib/address';
+import { confirmarUmaVez, type Armazenamento, type Confirmar } from '@/lib/aviso-unico';
+import { isValidCoordinates } from '@/lib/geo';
+
+// ---------------------------------------------------------------------------
+// Apps
+// ---------------------------------------------------------------------------
+
+export const APPS_DE_CORRIDA = ['uber', '99', 'indrive'] as const;
+export type AppDeCorridaId = (typeof APPS_DE_CORRIDA)[number];
+
+export type AppDeCorrida = {
+  id: AppDeCorridaId;
+  nome: string;
+  /** Pacote na Google Play (conferido em 04/12/2026). */
+  androidPackage: string;
+  /** `link`: abre com origem e destino; `copiar`: copia o destino e abre o app. */
+  abertura: 'link' | 'copiar';
+};
+
+export const APPS: Record<AppDeCorridaId, AppDeCorrida> = {
+  uber: { id: 'uber', nome: 'Uber', androidPackage: 'com.ubercab', abertura: 'link' },
+  '99': { id: '99', nome: '99', androidPackage: 'com.taxis99', abertura: 'copiar' },
+  indrive: {
+    id: 'indrive',
+    nome: 'inDrive',
+    androidPackage: 'sinet.startup.inDriver',
+    abertura: 'copiar',
+  },
+};
+
+/** Apps marcados nos Ajustes de quem nunca escolheu. */
+export const APPS_PADRAO: readonly AppDeCorridaId[] = ['uber', '99'];
+
+export function isAppDeCorridaId(value: unknown): value is AppDeCorridaId {
+  return typeof value === 'string' && (APPS_DE_CORRIDA as readonly string[]).includes(value);
+}
+
+/**
+ * Lista de apps salva: só ids válidos, sem repetição, na ordem de `APPS_DE_CORRIDA`. `null` se o
+ * valor não for uma lista (aí vale o padrão).
+ */
+export function normalizarApps(value: unknown): AppDeCorridaId[] | null {
+  if (!Array.isArray(value)) return null;
+  return APPS_DE_CORRIDA.filter((id) => value.includes(id));
+}
+
+/** Liga ou desliga um app na lista, mantendo a ordem de `APPS_DE_CORRIDA`. */
+export function alternarApp(
+  apps: readonly AppDeCorridaId[],
+  id: AppDeCorridaId
+): AppDeCorridaId[] {
+  const set = new Set(apps);
+  if (set.has(id)) set.delete(id);
+  else set.add(id);
+  return APPS_DE_CORRIDA.filter((item) => set.has(item));
+}
+
+// ---------------------------------------------------------------------------
+// Pontos
+// ---------------------------------------------------------------------------
+
+/** Ponto fixo da corrida: coordenadas, nome para mostrar e endereço por extenso (se houver). */
+export type PontoFixo = Coordinates & { nome: string; endereco: string | null };
+
+/** Origem: a localização atual (o app de corrida descobre sozinho) ou um ponto fixo. */
+export type OrigemCorrida = { tipo: 'atual' } | ({ tipo: 'ponto' } & PontoFixo);
+
+function limpar(texto: string | null | undefined): string {
+  return texto?.replace(/\s+/g, ' ').trim() ?? '';
+}
+
+// ---------------------------------------------------------------------------
+// Uber
+// ---------------------------------------------------------------------------
+
+export const UBER_LINK_BASE = 'https://m.uber.com/ul/';
+
+/** 6 casas decimais ≈ 0,1 m, sempre com ponto decimal (nunca a vírgula do pt-BR). */
+function coordenada(valor: number): string {
+  return valor.toFixed(6);
+}
+
+/** `chave=valor` com o valor codificado; a chave fica literal, com os colchetes. */
+function parametro(chave: string, valor: string): string {
+  return `${chave}=${encodeURIComponent(valor)}`;
+}
+
+function parametrosDoPonto(prefixo: 'pickup' | 'dropoff', ponto: PontoFixo): string[] {
+  const nome = limpar(ponto.nome);
+  const endereco = limpar(ponto.endereco);
+  return [
+    parametro(`${prefixo}[latitude]`, coordenada(ponto.latitude)),
+    parametro(`${prefixo}[longitude]`, coordenada(ponto.longitude)),
+    // O destino só aparece no app do Uber com um apelido ou um endereço.
+    parametro(`${prefixo}[nickname]`, nome || endereco || formatCoordinates(ponto)),
+    ...(endereco ? [parametro(`${prefixo}[formatted_address]`, endereco)] : []),
+  ];
+}
+
+/**
+ * Link universal do Uber com a origem e o destino preenchidos: abre o app, se instalado, ou o
+ * site. "Minha localização" vira `pickup=my_location`. `null` se alguma coordenada for inválida.
+ */
+export function buildUberUrl(origem: OrigemCorrida, destino: PontoFixo): string | null {
+  if (!isValidCoordinates(destino)) return null;
+  if (origem.tipo === 'ponto' && !isValidCoordinates(origem)) return null;
+
+  const pickup =
+    origem.tipo === 'atual' ? [parametro('pickup', 'my_location')] : parametrosDoPonto('pickup', origem);
+  return [`${UBER_LINK_BASE}?action=setPickup`, ...pickup, ...parametrosDoPonto('dropoff', destino)].join(
+    '&'
+  );
+}
+
+// ---------------------------------------------------------------------------
+// 99 e inDrive
+// ---------------------------------------------------------------------------
+
+/** O que vai para a área de transferência: o endereço do destino ou, sem ele, o nome. */
+export function textoDoDestino(destino: PontoFixo): string {
+  return limpar(destino.endereco) || limpar(destino.nome) || formatCoordinates(destino);
+}
+
+export const MENSAGEM_ENDERECO_COPIADO = 'Endereço do destino copiado: cole no app.';
+
+/** No iOS não há como abrir esses apps por um link: o usuário abre e cola. */
+export function mensagemCopiadoSemAbrir(app: AppDeCorrida): string {
+  return `Endereço do destino copiado: abra o ${app.nome} e cole.`;
+}
+
+export function paginaNaPlayStore(app: AppDeCorrida): string {
+  return `https://play.google.com/store/apps/details?id=${app.androidPackage}`;
+}
+
+// ---------------------------------------------------------------------------
+// Abrir
+// ---------------------------------------------------------------------------
+
+export const AVISO_APPS_DE_CORRIDA = 'A origem e o destino serão enviados ao app escolhido.';
+
+const CHAVE_AVISO_APPS_DE_CORRIDA = 'aviso-apps-de-corrida.v1';
+
+export type AbrirAppDeCorrida = {
+  app: AppDeCorrida;
+  origem: OrigemCorrida;
+  destino: PontoFixo;
+  plataforma: string;
+  armazenamento: Armazenamento;
+  confirmar: Confirmar;
+  /** Copia o texto para a área de transferência. */
+  copiar: (texto: string) => Promise<unknown>;
+  /** Mostra uma mensagem curta ao usuário. */
+  avisar: (mensagem: string) => void;
+  /** Abre um app Android pelo pacote; lança erro se não conseguir. */
+  abrirPacote: (pacote: string) => void;
+  abrirUrl: (url: string) => Promise<unknown>;
+  /** Recebe o link do Uber antes de abrir (para o log de desenvolvimento). */
+  aoMontarLink?: (url: string) => void;
+};
+
+/**
+ * - `cancelado`: o usuário não aceitou o aviso.
+ * - `link`: abriu o link do Uber.
+ * - `app` / `loja`: copiou o destino e abriu o app (ou a loja, se não estiver instalado).
+ * - `copiado`: copiou o destino, sem abrir nada (iOS).
+ */
+export type ResultadoAbertura = 'cancelado' | 'link' | 'app' | 'loja' | 'copiado';
+
+/**
+ * Abre o app de corrida para conferir o preço. Antes da primeira vez, avisa que a origem e o
+ * destino serão enviados.
+ */
+export async function abrirAppDeCorrida(opcoes: AbrirAppDeCorrida): Promise<ResultadoAbertura> {
+  const { app, origem, destino, plataforma, armazenamento, confirmar } = opcoes;
+
+  const aceito = await confirmarUmaVez(
+    armazenamento,
+    CHAVE_AVISO_APPS_DE_CORRIDA,
+    AVISO_APPS_DE_CORRIDA,
+    confirmar
+  );
+  if (!aceito) return 'cancelado';
+
+  if (app.abertura === 'link') {
+    const url = buildUberUrl(origem, destino);
+    if (!url) throw new Error('Coordenadas inválidas para abrir o app de corrida.');
+    opcoes.aoMontarLink?.(url);
+    await opcoes.abrirUrl(url);
+    return 'link';
+  }
+
+  await opcoes.copiar(textoDoDestino(destino));
+
+  if (plataforma !== 'android') {
+    opcoes.avisar(mensagemCopiadoSemAbrir(app));
+    return 'copiado';
+  }
+
+  opcoes.avisar(MENSAGEM_ENDERECO_COPIADO);
+  try {
+    opcoes.abrirPacote(app.androidPackage);
+    return 'app';
+  } catch {
+    // Não instalado (ou não visível para este app): abre a loja.
+  }
+  await opcoes.abrirUrl(paginaNaPlayStore(app));
+  return 'loja';
+}
