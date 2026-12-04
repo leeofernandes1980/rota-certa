@@ -3,7 +3,6 @@ import {
   ESPERA_PARADA,
   esperaCotacao,
   JANELA_COTACAO_MS,
-  minutosDoDia,
   quoteModeDoComparador,
   rotaDaCotacao,
   validarValorCotacao,
@@ -11,6 +10,7 @@ import {
   type Quote,
   type QuoteInput,
 } from '@/lib/cotacoes';
+import { minutosDoDia } from '@/lib/transito';
 
 const AGORA = new Date(2026, 11, 4, 7, 30);
 const ROTA = { distanciaM: 6_200, duracaoS: 420 };

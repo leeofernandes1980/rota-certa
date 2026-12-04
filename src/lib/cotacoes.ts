@@ -82,11 +82,6 @@ export function validateQuoteInput(input: QuoteInput): string | null {
   return null;
 }
 
-/** Hora local de uma data, em minutos desde a meia-noite. */
-export function minutosDoDia(data: Date): number {
-  return data.getHours() * 60 + data.getMinutes();
-}
-
 /** Rota comparada, como a cotação a identifica. */
 export type RotaDaCotacao = { distanciaM: number; duracaoS: number };
 
