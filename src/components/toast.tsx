@@ -19,6 +19,8 @@ export type ToastOptions = {
   message: string;
   /** Ação opcional (ex.: "Ver histórico"). */
   action?: { label: string; onPress: () => void };
+  /** Tempo na tela, em ms; padrão de 6 s. Use mais para textos longos. */
+  durationMs?: number;
 };
 
 type ShowToast = (options: ToastOptions) => void;
@@ -40,7 +42,7 @@ export function ToastProvider({ children }: PropsWithChildren) {
 
   useEffect(() => {
     if (!toast) return;
-    const timer = setTimeout(() => setToast(null), VISIBLE_MS);
+    const timer = setTimeout(() => setToast(null), toast.durationMs ?? VISIBLE_MS);
     return () => clearTimeout(timer);
   }, [toast]);
 

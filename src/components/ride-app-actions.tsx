@@ -11,6 +11,8 @@ import { useSingleFlight } from '@/hooks/use-single-flight';
 import {
   abrirAppDeCorrida,
   APPS,
+  DURACAO_AVISO_COPIA_MS,
+  noApp,
   pontosDaCorrida,
   type AppDeCorridaId,
 } from '@/lib/apps-de-corrida';
@@ -45,7 +47,7 @@ function confirmar(aviso: string): Promise<boolean> {
   });
 }
 
-/** Botões "Conferir preço no [app]" dos cartões de carro e moto por app. */
+/** Botões "Conferir preço no [app]" (ou "na 99") dos cartões de carro e moto por app. */
 export function RideAppActions({ apps, rota, cidade, onOpen, onFail }: RideAppActionsProps) {
   const showToast = useToast();
   const { busy, run } = useSingleFlight();
@@ -65,7 +67,7 @@ export function RideAppActions({ apps, rota, cidade, onOpen, onFail }: RideAppAc
         armazenamento: Storage,
         confirmar,
         copiar: Clipboard.setStringAsync,
-        avisar: (message) => showToast({ message }),
+        avisar: (message) => showToast({ message, durationMs: DURACAO_AVISO_COPIA_MS }),
         abrirPacote: IntentLauncher.openApplication,
         abrirUrl: Linking.openURL,
         aoAbrir: () => {
@@ -84,13 +86,13 @@ export function RideAppActions({ apps, rota, cidade, onOpen, onFail }: RideAppAc
       {apps.map((id) => (
         <Button
           key={id}
-          title={`Conferir preço no ${APPS[id].nome}`}
+          title={`Conferir preço ${noApp(APPS[id])}`}
           variant="outline"
           icon="search"
           accessibilityHint={
             APPS[id].abertura === 'link'
-              ? `Abre o ${APPS[id].nome} com a origem e o destino`
-              : `Copia o endereço do destino e abre o ${APPS[id].nome}`
+              ? `Abre ${APPS[id].artigo} ${APPS[id].nome} com a origem e o destino`
+              : `Copia o endereço do destino e abre ${APPS[id].artigo} ${APPS[id].nome}`
           }
           disabled={busy}
           onPress={() => conferir(id)}

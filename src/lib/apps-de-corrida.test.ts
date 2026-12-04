@@ -8,8 +8,10 @@ import {
   APPS_PADRAO,
   AVISO_APPS_DE_CORRIDA,
   buildUberUrl,
-  MENSAGEM_ENDERECO_COPIADO,
-  mensagemCopiadoSemAbrir,
+  DURACAO_AVISO_COPIA_MS,
+  mensagemEnderecoCopiado,
+  noApp,
+  resumirEndereco,
   mensagemSemEndereco,
   normalizarApps,
   paginaNaPlayStore,
@@ -159,6 +161,34 @@ describe('textoDoDestino', () => {
   });
 });
 
+describe('aviso de cópia', () => {
+  test('resume o endereço nas duas primeiras partes, com no máximo 48 caracteres', () => {
+    expect(resumirEndereco('Teatro Amazonas, Largo de São Sebastião, Centro, Manaus')).toBe(
+      'Teatro Amazonas, Largo de São Sebastião'
+    );
+    expect(resumirEndereco('  Rua X,\n 123 ')).toBe('Rua X, 123');
+    expect(resumirEndereco('Avenida Governador José Lindoso, 1234 - Bloco B, Apto 1201')).toBe(
+      'Avenida Governador José Lindoso, 1234 - Bloco B'
+    );
+    expect(resumirEndereco('Avenida Presidente Getúlio Dornelles Vargas, 12345678')).toBe(
+      'Avenida Presidente Getúlio Dornelles Vargas, 12…'
+    );
+    expect(resumirEndereco('Avenida Presidente Getúlio Dornelles Vargas, 12345678')).toHaveLength(48);
+  });
+
+  test('instrução para colar, com o artigo certo e tempo de leitura maior', () => {
+    expect(mensagemEnderecoCopiado('Rua A, 1', APPS.indrive, 'android')).toBe(
+      'Endereço copiado: Rua A, 1. Toque em “Para onde?” e cole.'
+    );
+    expect(mensagemEnderecoCopiado('Rua A, 1', APPS.indrive, 'ios')).toBe(
+      'Endereço copiado: Rua A, 1. Abra o inDrive, toque em “Para onde?” e cole.'
+    );
+    expect(noApp(APPS.uber)).toBe('no Uber');
+    expect(noApp(APPS['99'])).toBe('na 99');
+    expect(DURACAO_AVISO_COPIA_MS).toBeGreaterThanOrEqual(10_000);
+  });
+});
+
 describe('abrirAppDeCorrida', () => {
   function preparar({
     app = APPS.uber as AppDeCorrida,
@@ -229,8 +259,9 @@ describe('abrirAppDeCorrida', () => {
     expect(opcoes.copiar).toHaveBeenCalledWith(
       'Teatro Amazonas, Largo de São Sebastião, Centro, Manaus'
     );
-    expect(opcoes.avisar).toHaveBeenCalledWith(MENSAGEM_ENDERECO_COPIADO);
-    expect(MENSAGEM_ENDERECO_COPIADO).toBe('Endereço do destino copiado: cole no app.');
+    expect(opcoes.avisar).toHaveBeenCalledWith(
+      'Endereço copiado: Teatro Amazonas, Largo de São Sebastião. Toque em “Para onde?” e cole.'
+    );
     expect(opcoes.abrirPacote).toHaveBeenCalledWith('com.taxis99');
     expect(opcoes.abrirUrl).not.toHaveBeenCalled();
   });
@@ -252,9 +283,8 @@ describe('abrirAppDeCorrida', () => {
     const opcoes = preparar({ app: APPS['99'], plataforma: 'ios' });
 
     expect(await abrirAppDeCorrida(opcoes)).toBe('copiado');
-    expect(opcoes.avisar).toHaveBeenCalledWith(mensagemCopiadoSemAbrir(APPS['99']));
-    expect(mensagemCopiadoSemAbrir(APPS['99'])).toBe(
-      'Endereço do destino copiado: abra o 99 e cole.'
+    expect(opcoes.avisar).toHaveBeenCalledWith(
+      'Endereço copiado: Teatro Amazonas, Largo de São Sebastião. Abra a 99, toque em “Para onde?” e cole.'
     );
     expect(opcoes.abrirPacote).not.toHaveBeenCalled();
     expect(opcoes.abrirUrl).not.toHaveBeenCalled();
@@ -265,7 +295,9 @@ describe('abrirAppDeCorrida', () => {
 
     expect(await abrirAppDeCorrida(opcoes)).toBe('app');
     expect(opcoes.copiar).toHaveBeenCalledWith('Trabalho (exemplo), Manaus');
-    expect(opcoes.avisar).toHaveBeenCalledWith(MENSAGEM_ENDERECO_COPIADO);
+    expect(opcoes.avisar).toHaveBeenCalledWith(
+      'Endereço copiado: Trabalho (exemplo), Manaus. Toque em “Para onde?” e cole.'
+    );
   });
 
   test('inDrive sem endereço e fora das cidades conhecidas: não copia, avisa e abre o app', async () => {
@@ -277,7 +309,7 @@ describe('abrirAppDeCorrida', () => {
     expect(mensagemSemEndereco(APPS.indrive)).toBe(
       'Endereço do destino desconhecido: digite o destino no inDrive.'
     );
-    expect(opcoes.avisar).not.toHaveBeenCalledWith(MENSAGEM_ENDERECO_COPIADO);
+    expect(opcoes.avisar).toHaveBeenCalledTimes(1);
     expect(opcoes.abrirPacote).toHaveBeenCalledWith('sinet.startup.inDriver');
   });
 
