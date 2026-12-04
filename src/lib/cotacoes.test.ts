@@ -194,6 +194,13 @@ describe('esperaCotacao (voltar do app de corrida)', () => {
     expect(esperaCotacao(fora, estadoDoApp('active', VALIDADE_PENDENTE_MS + 1))).toEqual(ESPERA_PARADA);
   });
 
+  test('relógio injetado: voltar 29 min depois pergunta; 31 min depois, não', () => {
+    const minuto = 60_000;
+    const fora = rodar([{ tipo: 'abriu', pendente }, estadoDoApp('background', 1 * minuto)]);
+    expect(esperaCotacao(fora, estadoDoApp('active', 29 * minuto))).toMatchObject({ fase: 'perguntar' });
+    expect(esperaCotacao(fora, estadoDoApp('active', 31 * minuto))).toEqual(ESPERA_PARADA);
+  });
+
   test('pergunta esquecida na tela também vence ao sair e voltar depois de 30 minutos', () => {
     const perguntando = rodar([{ tipo: 'abriu', pendente }, estadoDoApp('background'), estadoDoApp('active')]);
     expect(esperaCotacao(perguntando, estadoDoApp('background', VALIDADE_PENDENTE_MS + 1))).toEqual(
