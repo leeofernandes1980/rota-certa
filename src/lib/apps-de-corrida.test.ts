@@ -168,7 +168,6 @@ describe('abrirAppDeCorrida', () => {
         if (!instalado) throw new Error('Package not found');
       }),
       abrirUrl: jest.fn(async (_url: string) => true),
-      aoMontarLink: jest.fn((_url: string) => {}),
       aoAbrir: jest.fn(() => {}),
     };
   }
@@ -194,12 +193,11 @@ describe('abrirAppDeCorrida', () => {
     expect(opcoes.abrirUrl).not.toHaveBeenCalled();
   });
 
-  test('Uber: abre o link com origem e destino e o entrega para o log', async () => {
+  test('Uber: abre o link com origem e destino', async () => {
     const opcoes = preparar();
 
     expect(await abrirAppDeCorrida(opcoes)).toBe('link');
     const url = buildUberUrl(ORIGEM_ARENA, TEATRO);
-    expect(opcoes.aoMontarLink).toHaveBeenCalledWith(url);
     expect(opcoes.abrirUrl).toHaveBeenCalledWith(url);
     expect(opcoes.copiar).not.toHaveBeenCalled();
   });

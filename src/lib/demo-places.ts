@@ -8,8 +8,6 @@
  * pico da manhã.
  */
 
-import type { Coordinates } from '@/lib/address';
-import { distanciaEmMetros } from '@/lib/geo';
 import { isUniquePlaceType, type PlaceInput, type PlaceType } from '@/lib/places';
 
 export const LOCAIS_DE_EXEMPLO: readonly PlaceInput[] = [
@@ -54,15 +52,4 @@ export function gerarLocaisDeExemplo(tiposOcupados: readonly PlaceType[]): {
     return { ...local };
   });
   return { locais, convertidos };
-}
-
-/** Pontos a menos disso são o mesmo lugar (arredondamentos nas telas e nos links). */
-const TOLERANCIA_METROS = 2;
-
-/**
- * Se o ponto é um dos locais de exemplo. Serve para só registrar no log (ex.: o link do Uber)
- * quando ele não contém coordenadas reais do usuário.
- */
-export function ehLocalDeExemplo(ponto: Coordinates): boolean {
-  return LOCAIS_DE_EXEMPLO.some((local) => distanciaEmMetros(local, ponto) < TOLERANCIA_METROS);
 }

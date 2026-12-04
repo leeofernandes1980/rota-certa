@@ -166,8 +166,6 @@ export type AbrirAppDeCorrida = {
   /** Abre um app Android pelo pacote; lança erro se não conseguir. */
   abrirPacote: (pacote: string) => void;
   abrirUrl: (url: string) => Promise<unknown>;
-  /** Recebe o link do Uber antes de abrir (para o log de desenvolvimento). */
-  aoMontarLink?: (url: string) => void;
   /**
    * Chamado depois do aceite e antes de abrir o outro app. Antes, e não depois: o Android pode
    * mandar o Rota Certa para o segundo plano antes de a abertura terminar.
@@ -202,7 +200,6 @@ export async function abrirAppDeCorrida(opcoes: AbrirAppDeCorrida): Promise<Resu
   if (app.abertura === 'link') {
     const url = buildUberUrl(origem, destino);
     if (!url) throw new Error('Coordenadas inválidas para abrir o app de corrida.');
-    opcoes.aoMontarLink?.(url);
     await opcoes.abrirUrl(url);
     return 'link';
   }

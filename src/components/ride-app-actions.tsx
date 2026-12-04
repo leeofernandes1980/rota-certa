@@ -6,7 +6,6 @@ import { Alert, Platform, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { useToast } from '@/components/toast';
-import { MOSTRAR_DADOS_DE_DEMONSTRACAO } from '@/constants/app';
 import { Spacing } from '@/constants/theme';
 import { useSingleFlight } from '@/hooks/use-single-flight';
 import {
@@ -16,15 +15,17 @@ import {
   type OrigemCorrida,
   type PontoFixo,
 } from '@/lib/apps-de-corrida';
-import { ehLocalDeExemplo } from '@/lib/demo-places';
 import type { ComparisonRoute } from '@/lib/route-endpoints';
 
 export type RideAppActionsProps = {
   /** Apps escolhidos nos Ajustes. */
   apps: readonly AppDeCorridaId[];
   rota: ComparisonRoute;
-  /** Chamado depois do aceite do aviso e antes de abrir o app (para perguntar o valor na volta). */
-  onOpen: (app: AppDeCorridaId) => void;
+  /**
+   * Chamado depois do aceite do aviso e antes de abrir o app (para perguntar o valor na volta),
+   * com o horário da abertura em ms.
+   */
+  onOpen: (app: AppDeCorridaId, abertoEm: number) => void;
   /** Chamado se a abertura falhar depois de `onOpen`. */
   onFail: () => void;
 };
@@ -57,18 +58,6 @@ function pontosDaCorrida(rota: ComparisonRoute): { origem: OrigemCorrida; destin
   return { origem, destino };
 }
 
-/**
- * Log do link do Uber para conferir no aparelho (`adb logcat`). Só em desenvolvimento ou no APK
- * de demonstração, e só com locais de exemplo: nunca registra coordenadas reais do usuário.
- */
-function registrarLinkDeExemplo(rota: ComparisonRoute, url: string) {
-  if (!(__DEV__ || MOSTRAR_DADOS_DE_DEMONSTRACAO) || !rota.trajeto) return;
-  const origemOk = rota.origemAtual || ehLocalDeExemplo(rota.trajeto.origem);
-  if (origemOk && ehLocalDeExemplo(rota.trajeto.destino)) {
-    console.log(`[apps-de-corrida] link do Uber: ${url}`);
-  }
-}
-
 /** Botões "Conferir preço no [app]" dos cartões de carro e moto por app. */
 export function RideAppActions({ apps, rota, onOpen, onFail }: RideAppActionsProps) {
   const showToast = useToast();
@@ -91,10 +80,9 @@ export function RideAppActions({ apps, rota, onOpen, onFail }: RideAppActionsPro
         avisar: (message) => showToast({ message }),
         abrirPacote: IntentLauncher.openApplication,
         abrirUrl: Linking.openURL,
-        aoMontarLink: (url) => registrarLinkDeExemplo(rota, url),
         aoAbrir: () => {
           abriu = true;
-          onOpen(id);
+          onOpen(id, Date.now());
         },
       });
     }).catch(() => {
