@@ -16,8 +16,8 @@
  * R$/min). A corrida mínima e a espera nunca mudam.
  *
  * Robustez: ajusta, marca como outlier quem fica fora de ±`LIMITE_OUTLIER_MAD` MAD (escalonado
- * como desvio-padrão) dos resíduos e reajusta uma vez sem eles. No nível 1 o "resíduo" é a
- * própria razão valor ÷ estimativa. Escolhemos o corte por MAD em vez de Huber/IRLS por ser
+ * como desvio-padrão) dos resíduos **relativos** (valor ÷ previsto − 1) e reajusta uma vez sem
+ * eles. No nível 1 o "resíduo" é a própria razão valor ÷ estimativa. Escolhemos o corte por MAD em vez de Huber/IRLS por ser
  * simples de explicar na tela ("cotação fora do padrão") e de conferir à mão.
  *
  * Validação: leave-one-out. Cada cotação é prevista por um modelo ajustado sem ela (no mesmo
@@ -57,7 +57,7 @@ export const CONDICAO_MAXIMA = 30;
 /** Outlier: resíduo fora de ±3 MAD (escalonado como desvio-padrão). */
 export const LIMITE_OUTLIER_MAD = 3;
 /**
- * Piso da dispersão, relativo ao valor típico (5%; o corte fica em ±15%). Com dados muito
+ * Piso da dispersão dos resíduos relativos (5%; o corte fica em pelo menos ±15%). Com dados muito
  * regulares o MAD vai a zero e qualquer diferença viraria outlier, inclusive a de um app que
  * cobra 10% menos que o outro: isso é preço, não erro de digitação.
  */
@@ -182,11 +182,13 @@ function ajustarNivel2(pontos: readonly PontoCalibracao[]): Ajuste | null {
   if (!variedadeDosDados(pontos).suficiente) return null;
 
   const primeiro = regressao(pontos);
-  const residuos = pontos.map(
-    (ponto) => ponto.valor - (primeiro[0] + primeiro[1] * ponto.km + primeiro[2] * ponto.minutos)
-  );
-  const piso = PISO_DISPERSAO_RELATIVA * (mediana(pontos.map((ponto) => ponto.valor)) ?? 0);
-  const indices = indicesForaDoIntervalo(residuos, LIMITE_OUTLIER_MAD, piso);
+  // Resíduo relativo (valor ÷ previsto − 1): a variação de preço é proporcional ao valor, e o
+  // resíduo em R$ marcaria as corridas longas só por serem caras.
+  const residuos = pontos.map((ponto) => {
+    const previsto = primeiro[0] + primeiro[1] * ponto.km + primeiro[2] * ponto.minutos;
+    return previsto > 0 ? ponto.valor / previsto - 1 : Infinity;
+  });
+  const indices = indicesForaDoIntervalo(residuos, LIMITE_OUTLIER_MAD, PISO_DISPERSAO_RELATIVA);
   const restantes = semIndices(pontos, indices);
   // Sem os outliers, a variedade precisa continuar suficiente.
   if (!variedadeDosDados(restantes).suficiente) return null;
