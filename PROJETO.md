@@ -109,10 +109,10 @@ erros com mensagem em português.
 - Dados de demonstração ficam marcados (`exemplo = 1`, em `trips`, desde a versão 3 em
   `places` e desde a versão 5 em `quotes`) e podem ser apagados sem tocar nos reais. Viagens
   (src/lib/demo-trips.ts), locais (src/lib/demo-places.ts) e cotações (src/lib/demo-quotes.ts)
-  são gerados e apagados juntos, numa transação só (src/db/demo-data.ts). As 25 cotações de
-  exemplo saem de uma tarifa conhecida (3,20 + 1,62/km + 0,21/min), com tarifa dinâmica por
-  horário, a 99 8% abaixo do Uber, ruído de ±2% e 1 valor fora do padrão (× 2,5), com semente
-  fixa: os prints mostram a calibração de nível 2, o comparativo por app e a dica de horário.
+  são gerados e apagados juntos, numa transação só (src/db/demo-data.ts). As 26 cotações de
+  exemplo saem de uma tarifa conhecida (3,50 + 1,75/km + 0,22/min), com tarifa dinâmica só nos
+  picos dos dias úteis (+10% às 7h, +20% às 17h, +4% às 18h), a 99 8% abaixo do Uber, ruído de
+  ±1% e 1 valor fora do padrão (× 2,5), com semente fixa: os prints mostram a calibração de nível 2, o comparativo por app e a dica de horário.
   Os locais de exemplo ficam em pontos públicos de Manaus (Arena da Amazônia, Teatro Amazonas,
   Parque do Mindu), para os prints nunca mostrarem endereços reais; se o usuário já tem Casa ou
   Trabalho, o de exemplo entra como "Outro".
@@ -149,6 +149,36 @@ As cotações reais ajustam a estimativa dos apps de corrida (src/lib/calibracao
 em src/lib/estatistica.ts; tudo puro, sem dependência nova). Tela: Ajustes → Calibrar tarifas.
 Cada modo (carro por app, moto por app) é calibrado à parte.
 
+### Decisão de modelagem: pico é tarifa dinâmica, não tarifa
+No pico o trânsito alonga a corrida **e** a tarifa dinâmica sobe ao mesmo tempo. Uma regressão
+com todas as cotações atribui a dinâmica ao R$/min: na primeira versão desta fase, os dados de
+exemplo davam 0,36/min para uma tarifa real de 0,21/min (+71%), e esse valor iria para os
+Ajustes. Por isso:
+- A **tarifa base** (nível 2: bandeirada, R$/km e R$/min) é ajustada **só com as cotações fora
+  dos horários de pico** dos Ajustes (padrão 07:00–09:00 e 17:00–19:00), com a mesma regra
+  semiaberta do comparador (`isHorarioDePico`: o início conta como pico, o fim não). Vale para
+  dias úteis e fim de semana, como no comparador.
+- O **pico** aparece à parte, como dinâmica: "No pico, suas corridas saem X% acima da base
+  (N corridas)" = mediana(valor ÷ previsão da base) no pico ÷ a mesma mediana fora do pico − 1
+  (`DinamicaNoPico`), a estatística do "Quando sai mais caro" (mediana da razão, mínimo de
+  `MIN_COTACOES_POR_FAIXA` = 3 cotações em cada grupo). Sem nível 2, a base é a estimativa dos
+  ajustes atuais (a divisão pela mediana fora do pico normaliza). Não altera os Ajustes: o
+  comparador já mostra os apps como faixa de −10% a +25%.
+- O **nível 1** continua usando todas as cotações válidas: é um fator médio, sem pretensão de
+  separar componentes.
+- Teste com dados sintéticos com dinâmica de +25% no pico e corridas 50% mais lentas no pico
+  (tarifa real 3,20 + 1,62/km + 0,21/min, ruído de ±0,5%): o nível 2 recupera
+  **3,231 + 1,624/km + 0,2070/min** e o pico sai **+25,1%**. Com todas as cotações juntas, a
+  mesma regressão daria **0,515/min** (o teste confere que fica acima de 1,4 × 0,21).
+
+### Diferença entre apps
+Se um app mais barato aparece mais em corridas rápidas (ou lentas), a regressão confunde o
+desconto do app com o R$/min. Antes do nível 2, cada valor é dividido pelo fator do seu app
+(`normalizarPorApp`: mediana de valor ÷ previsto no app sobre a de todas), em 3 iterações de
+regressão → fatores → regressão. A tarifa fica no nível de um app típico das suas corridas.
+Apps com menos de 3 cotações ficam com fator 1. A previsão da validação não usa o app (os
+Ajustes têm uma tarifa só).
+
 ### Pontos usados
 - Saem do cálculo as cotações **sem `viagem_s`** (gravadas antes da migração 5) e as em que a
   estimativa com os ajustes atuais cai na **corrida mínima**: o preço delas não informa
@@ -160,14 +190,16 @@ Cada modo (carro por app, moto por app) é calibrado à parte.
 | Nível | Quando | Modelo | Ao atualizar |
 | --- | --- | --- | --- |
 | 0 | menos de `MIN_COTACOES_NIVEL_1` = 5 válidas | nenhum | nada |
-| 1 | 5 ou mais | fator pessoal = mediana(valor ÷ estimativa) | multiplica bandeirada, R$/km e R$/min |
-| 2 | `MIN_COTACOES_NIVEL_2` = 8 ou mais **e** dados variados | valor = bandeirada + a·km + b·min | substitui os três |
+| 1 | 5 ou mais (pico e fora do pico) | fator pessoal = mediana(valor ÷ estimativa) | multiplica bandeirada, R$/km e R$/min |
+| 2 | `MIN_COTACOES_NIVEL_2` = 8 ou mais **fora do pico**, com dados variados | valor = bandeirada + a·km + b·min | substitui os três |
 
-- **Dados variados**: amplitude de distância ≥ `AMPLITUDE_MINIMA_KM` = 5 km **e** número de
-  condição da matriz de projeto [1, km, min] < `CONDICAO_MAXIMA` = 30. O número de condição é
-  √(λmáx/λmín) de XᵀX com as colunas normalizadas (norma 1), autovalores por Jacobi. Com ritmo
-  quase fixo (min/km), km e minutos andam juntos e o número passa de 80; com corridas de ritmos
-  variados fica entre 10 e 20.
+- **Dados variados** (sobre as cotações fora do pico): amplitude de distância ≥
+  `AMPLITUDE_MINIMA_KM` = 5 km **e** número de condição da matriz de projeto [1, km, min] <
+  `CONDICAO_MAXIMA` = 30. O número de condição é √(λmáx/λmín) de XᵀX com as colunas
+  normalizadas (norma 1), autovalores por Jacobi. Com ritmo quase fixo (min/km), km e minutos
+  andam juntos e o número passa de 80; com corridas de ritmos variados fica entre 10 e 20.
+- O nível 2 exige 8 cotações, não 5: com 3 parâmetros, 5 pontos deixam 2 graus de liberdade, e
+  o corte de outliers e o leave-one-out (que ajusta com uma a menos) ficam instáveis.
 - **Coeficientes não negativos** (NNLS por subconjuntos ativos): com 3 parâmetros há 2³ − 1 = 7
   subconjuntos; para cada um, mínimos quadrados só com as colunas dele (as outras valem 0); fica
   o de menor soma dos quadrados entre os que dão todos os coeficientes ≥ 0. Exato e simples de
@@ -181,6 +213,9 @@ valor ÷ estimativa), marca como fora do padrão quem fica além de ±`LIMITE_OU
 escalonados (× 1,4826, equivalente ao desvio-padrão numa normal) da mediana, e reajusta **uma
 vez** sem eles. A dispersão tem piso de `PISO_DISPERSAO_RELATIVA` = 5%: com dados quase
 perfeitos, o MAD seria minúsculo e marcaria variações normais (ex.: um app 8% mais barato).
+- No nível 1 o corte é feito **dentro de cada grupo** (pico e fora do pico): a dinâmica desloca
+  a razão do grupo inteiro, e um corte único marcaria o grupo menor como fora do padrão. No
+  nível 2, as cotações fora do pico são julgadas pela regressão e as do pico, pelo fator.
 - Por que resíduo relativo: com o absoluto, as corridas longas (R$ 40, R$ 50) tinham resíduos
   maiores só pelo tamanho e eram marcadas por engano.
 - Por que corte por MAD e não Huber/IRLS: dá uma lista clara de "cotações fora do padrão" para
@@ -188,12 +223,18 @@ perfeitos, o MAD seria minúsculo e marcaria variações normais (ex.: um app 8%
 
 ### Validação leave-one-out
 Cada cotação é prevista por um modelo ajustado **sem ela** (no mesmo nível do ajuste completo,
-ou no nível 1 se sem ela os dados perderem a variedade). Compara-se o MAPE (erro absoluto médio
-percentual) dessas previsões com o dos ajustes atuais, nas mesmas cotações (fora os outliers do
-ajuste completo, que dominariam as duas médias). Só sugere atualizar se
+ou no nível 1 se sem ela os dados perderem a variedade), **no domínio do modelo**: só as
+cotações fora do pico no nível 2 (a tarifa base não pretende prever o pico); todas no nível 1.
+Compara-se o MAPE (erro absoluto médio percentual) dessas previsões com o dos ajustes atuais,
+nas mesmas cotações (fora os outliers, que dominariam as duas médias). Só sugere atualizar se
 MAPE calibrado ≤ MAPE atual × (1 − `MELHORA_MINIMA_RELATIVA`), com `MELHORA_MINIMA_RELATIVA` =
 0,1 (10% relativos). "Atualizar ajustes" pede confirmação e guarda os valores anteriores no
 kv-store (`calibracao-tarifas-anteriores.v1`, por modo) para o "Desfazer".
+
+Nos dados de exemplo (26 cotações, 14 na base): **3,23 + 1,67/km + 0,23/min** para o gerador
+3,50 + 1,75/km + 0,22/min (a base fica no nível de um app típico, entre o Uber e a 99, 8% mais
+barata), pico **+13%** (gerador: +10% às 7h, +20% às 17h, +4% às 18h) e MAPE de 11,2% para
+7,1%.
 
 ### Comparativo por app (informativo)
 Com pelo menos `MIN_COTACOES_POR_APP` = 5 cotações de cada app no modo (fora outliers e
@@ -210,16 +251,16 @@ os ajustes.
   Só aparece se as duas tiverem 3 cotações e a seguinte for pelo menos `DIFERENCA_MINIMA_DICA`
   = 10% mais barata na mediana. A saída sugerida é o início da hora seguinte, ou 20 minutos
   depois da partida se o início estiver mais perto. Às 23h não olha o dia seguinte. Sem dados,
-  nada é mostrado.
+  nada é mostrado. A dica usa o horário de **partida** da Comparar ("Agora" ou um horário
+  escolhido), e não o relógio: escolher 17:10 mostra a dica das 17h.
+- O botão "Comparar saindo às HH:MM" só troca o horário de partida da tela
+  (`partidaDaDica`); não grava viagem, cotação nem ajuste.
 
 ### Limitações conhecidas
-- **Tarifa dinâmica × preço por minuto.** No pico, o trânsito alonga a corrida e a tarifa
-  dinâmica sobe ao mesmo tempo: a regressão tende a atribuir parte da dinâmica ao R$/min. Nos
-  dados de exemplo (R$/min real 0,21), o ajuste dá 2,80 + 1,38/km + 0,36/min, que ainda reduz o
-  MAPE de 10,7% para 7,5% porque prevê bem as corridas típicas do usuário. Os coeficientes são
-  "o que melhor descreve as suas corridas", não a tabela oficial do app.
 - A amostra é do próprio usuário (rotas e horários que ele usa): a calibração pode errar mais
-  em rotas muito diferentes.
+  em rotas muito diferentes. Com poucas cotações fora do pico e ruído de alguns por cento, os
+  coeficientes têm incerteza grande; a validação leave-one-out é que decide se vale sugerir.
+- Dinâmica fora do pico (chuva, eventos) entra na tarifa base como ruído.
 - Os apps não publicam a fórmula; nenhum preço é obtido por API ou raspagem.
 
 ## Trânsito por cidade e espera do ônibus

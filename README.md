@@ -85,8 +85,9 @@ Teatro Amazonas, Parque do Mindu) e viagens fictícias. Nenhum endereço real ap
 - **Minhas cotações**: os preços vistos nos apps, com a estimativa e a diferença; corrigir,
   excluir, excluir todas e exportar em CSV (portabilidade, LGPD).
 - **Calibrar tarifas**: as cotações ajustam a estimativa dos apps, por modo. Com 5 corridas, um
-  fator pessoal; com corridas variadas, bandeirada, preço por km e por minuto por regressão
-  robusta. A sugestão só aparece se reduzir o erro numa validação leave-one-out, e dá para
+  fator pessoal; com corridas variadas fora do pico, bandeirada, preço por km e por minuto por
+  regressão robusta, e o pico à parte, como tarifa dinâmica ("No pico, suas corridas saem 13%
+  acima da base"). A sugestão só aparece se reduzir o erro numa validação leave-one-out, e dá para
   desfazer. Também compara os apps ("a 99 saiu em média 8% abaixo do Uber").
 - **Locais salvos**: casa, trabalho e outros endereços frequentes.
 - **Ajustes**: carro (motor, consumo, combustível ou energia, estacionamento), ônibus (tarifa,
@@ -188,8 +189,8 @@ sentido são estimativas do projeto. Premissas completas no [PROJETO.md](PROJETO
 
 - ~~**Fase 9b: "Minhas cotações"**~~ (feito): lista, edição, exclusão e CSV das cotações,
   calibração da tarifa, "Quando sai mais caro para você" e a dica de horário.
-- **Calibração e tarifa dinâmica:** separar melhor a tarifa dinâmica do preço por minuto (hoje
-  as duas sobem juntas no pico) e, com mais dados, calibrar o fator de trânsito pelas cotações.
+- **Calibração:** com mais dados, calibrar também o fator de trânsito e a faixa da tarifa
+  dinâmica (hoje −10% a +25%) pelas cotações.
 - **Deep links da 99 e do inDrive:** os dois não têm link público com destino; o app copia o
   endereço e o usuário cola. Se as empresas publicarem deep links, integrar.
 - **v1.1: atribuição do OpenStreetMap tocável.** O texto "© colaboradores do OpenStreetMap" da
