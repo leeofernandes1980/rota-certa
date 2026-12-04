@@ -59,9 +59,9 @@ erros com mensagem em português.
     `manifestQueries`); sem o app, a Play Store. No iOS só copia e pede para abrir o app.
   - Antes da primeira vez, aviso "A origem e o destino serão enviados ao app escolhido."
     (src/lib/aviso-unico.ts, o mesmo mecanismo do Google Maps).
-  - Log de conferência: em `__DEV__` ou no APK de demonstração, o link do Uber vai para o
-    `console.log` (visível no `adb logcat`) **só quando origem e destino são locais de exemplo**
-    (ou a origem é "Minha localização"), para nunca registrar coordenadas reais.
+  - **O link não vai para log nenhum** (nem em desenvolvimento): ele leva a rota do usuário. A
+    montagem é coberta pelos testes; no aparelho, o intent aparece no logcat do sistema
+    (`adb logcat -d | Select-String "m.uber.com"`).
   - Pacotes conferidos na Play Store em 04/12/2026. A documentação atual do Uber não mostra mais
     o `m.uber.com/ul`; o formato segue a especificação desta fase (conferir no aparelho a cada
     build).
@@ -80,8 +80,10 @@ erros com mensagem em português.
   tratando como "não mudado" o campo igual ao padrão antigo.
   Um grupo novo (como `rideApps`) não exige versão nova: sem o campo salvo, vale o padrão.
 - **Cotações (`quotes`, migração 4)**: o preço que o usuário viu no app de corrida, registrado
-  em "Quanto deu no [app]?" ao voltar para o Rota Certa (AppState: segundo plano → ativo, depois
-  de abrir o app; src/lib/cotacoes.ts). Colunas: id, criado_em, app, modo (`app_carro` ou
+  em "Quanto deu no [app]?" ao voltar para o Rota Certa (src/lib/cotacoes.ts). O cartão só
+  aparece se houver uma pendência (app, modo, rota e horário) criada pelo botão "Conferir
+  preço" e o Rota Certa tiver ido ao segundo plano e voltado; não a cada volta ao primeiro
+  plano. A pendência vence em 30 minutos e é limpa ao salvar ou ignorar. Colunas: id, criado_em, app, modo (`app_carro` ou
   `app_moto`), distancia_m, duracao_s, horario (minutos do dia), valor_centavos e
   estimativa_centavos (o valor central estimado da corrida inteira). **Sem coordenadas**: a rota
   é identificada pela distância e pela duração sem trânsito. A Comparar mostra "Cotado agora"
