@@ -12,6 +12,7 @@
 import { formatCoordinates, type Coordinates } from '@/lib/address';
 import { confirmarUmaVez, type Armazenamento, type Confirmar } from '@/lib/aviso-unico';
 import { isValidCoordinates } from '@/lib/geo';
+import type { ComparisonRoute } from '@/lib/route-endpoints';
 
 // ---------------------------------------------------------------------------
 // Apps
@@ -81,6 +82,26 @@ function limpar(texto: string | null | undefined): string {
   return texto?.replace(/\s+/g, ' ').trim() ?? '';
 }
 
+/**
+ * Origem e destino da corrida a partir da rota que a Comparar recebeu, ou `null` sem
+ * coordenadas. "Minha localização" vira origem `atual`: as coordenadas do aparelho não vão para
+ * o app de corrida, que descobre a posição sozinho.
+ */
+export function pontosDaCorrida(
+  rota: ComparisonRoute
+): { origem: OrigemCorrida; destino: PontoFixo } | null {
+  if (!rota.trajeto) return null;
+  const origem: OrigemCorrida = rota.origemAtual
+    ? { tipo: 'atual' }
+    : { tipo: 'ponto', ...rota.trajeto.origem, nome: rota.origemNome, endereco: rota.origemEndereco };
+  const destino: PontoFixo = {
+    ...rota.trajeto.destino,
+    nome: rota.destinoNome,
+    endereco: rota.destinoEndereco,
+  };
+  return { origem, destino };
+}
+
 // ---------------------------------------------------------------------------
 // Uber
 // ---------------------------------------------------------------------------
@@ -128,9 +149,22 @@ export function buildUberUrl(origem: OrigemCorrida, destino: PontoFixo): string 
 // 99 e inDrive
 // ---------------------------------------------------------------------------
 
-/** O que vai para a área de transferência: o endereço do destino ou, sem ele, o nome. */
-export function textoDoDestino(destino: PontoFixo): string {
-  return limpar(destino.endereco) || limpar(destino.nome) || formatCoordinates(destino);
+/**
+ * O que vai para a área de transferência: o endereço do destino; sem ele, o nome com a cidade
+ * (ex.: "Trabalho, Manaus"), para o app de corrida achar o lugar; sem cidade conhecida (ou sem
+ * nome), `null`: não copia nada, porque o nome sozinho ("Casa") levaria a um lugar errado.
+ */
+export function textoDoDestino(destino: PontoFixo, cidade: string | null): string | null {
+  const endereco = limpar(destino.endereco);
+  if (endereco) return endereco;
+  const nome = limpar(destino.nome);
+  const nomeDaCidade = limpar(cidade);
+  return nome && nomeDaCidade ? `${nome}, ${nomeDaCidade}` : null;
+}
+
+/** Sem endereço para copiar: o usuário digita o destino no app. */
+export function mensagemSemEndereco(app: AppDeCorrida): string {
+  return `Endereço do destino desconhecido: digite o destino no ${app.nome}.`;
 }
 
 export const MENSAGEM_ENDERECO_COPIADO = 'Endereço do destino copiado: cole no app.';
@@ -157,6 +191,8 @@ export type AbrirAppDeCorrida = {
   origem: OrigemCorrida;
   destino: PontoFixo;
   plataforma: string;
+  /** Cidade da viagem (ex.: "Manaus"), para completar o nome quando falta o endereço. */
+  cidade: string | null;
   armazenamento: Armazenamento;
   confirmar: Confirmar;
   /** Copia o texto para a área de transferência. */
@@ -176,10 +212,12 @@ export type AbrirAppDeCorrida = {
 /**
  * - `cancelado`: o usuário não aceitou o aviso.
  * - `link`: abriu o link do Uber.
- * - `app` / `loja`: copiou o destino e abriu o app (ou a loja, se não estiver instalado).
+ * - `app` / `loja`: abriu o app (ou a loja, se não estiver instalado), com o destino copiado
+ *   ou, sem endereço, com o aviso para digitar.
  * - `copiado`: copiou o destino, sem abrir nada (iOS).
+ * - `sem-endereco`: só avisou para digitar o destino, sem abrir nada (iOS).
  */
-export type ResultadoAbertura = 'cancelado' | 'link' | 'app' | 'loja' | 'copiado';
+export type ResultadoAbertura = 'cancelado' | 'link' | 'app' | 'loja' | 'copiado' | 'sem-endereco';
 
 /**
  * Abre o app de corrida para conferir o preço. Antes da primeira vez, avisa que a origem e o
@@ -204,14 +242,19 @@ export async function abrirAppDeCorrida(opcoes: AbrirAppDeCorrida): Promise<Resu
     return 'link';
   }
 
-  await opcoes.copiar(textoDoDestino(destino));
-
-  if (plataforma !== 'android') {
-    opcoes.avisar(mensagemCopiadoSemAbrir(app));
-    return 'copiado';
+  const texto = textoDoDestino(destino, opcoes.cidade);
+  if (texto === null) {
+    opcoes.avisar(mensagemSemEndereco(app));
+    if (plataforma !== 'android') return 'sem-endereco';
+  } else {
+    await opcoes.copiar(texto);
+    if (plataforma !== 'android') {
+      opcoes.avisar(mensagemCopiadoSemAbrir(app));
+      return 'copiado';
+    }
+    opcoes.avisar(MENSAGEM_ENDERECO_COPIADO);
   }
 
-  opcoes.avisar(MENSAGEM_ENDERECO_COPIADO);
   try {
     opcoes.abrirPacote(app.androidPackage);
     return 'app';

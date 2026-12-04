@@ -11,9 +11,8 @@ import { useSingleFlight } from '@/hooks/use-single-flight';
 import {
   abrirAppDeCorrida,
   APPS,
+  pontosDaCorrida,
   type AppDeCorridaId,
-  type OrigemCorrida,
-  type PontoFixo,
 } from '@/lib/apps-de-corrida';
 import type { ComparisonRoute } from '@/lib/route-endpoints';
 
@@ -21,6 +20,8 @@ export type RideAppActionsProps = {
   /** Apps escolhidos nos Ajustes. */
   apps: readonly AppDeCorridaId[];
   rota: ComparisonRoute;
+  /** Cidade da viagem, para completar o nome do destino quando falta o endereço. */
+  cidade: string | null;
   /**
    * Chamado depois do aceite do aviso e antes de abrir o app (para perguntar o valor na volta),
    * com o horário da abertura em ms.
@@ -44,22 +45,8 @@ function confirmar(aviso: string): Promise<boolean> {
   });
 }
 
-/** Origem e destino da corrida a partir da rota comparada, ou `null` sem coordenadas. */
-function pontosDaCorrida(rota: ComparisonRoute): { origem: OrigemCorrida; destino: PontoFixo } | null {
-  if (!rota.trajeto) return null;
-  const origem: OrigemCorrida = rota.origemAtual
-    ? { tipo: 'atual' }
-    : { tipo: 'ponto', ...rota.trajeto.origem, nome: rota.origemNome, endereco: rota.origemEndereco };
-  const destino: PontoFixo = {
-    ...rota.trajeto.destino,
-    nome: rota.destinoNome,
-    endereco: rota.destinoEndereco,
-  };
-  return { origem, destino };
-}
-
 /** Botões "Conferir preço no [app]" dos cartões de carro e moto por app. */
-export function RideAppActions({ apps, rota, onOpen, onFail }: RideAppActionsProps) {
+export function RideAppActions({ apps, rota, cidade, onOpen, onFail }: RideAppActionsProps) {
   const showToast = useToast();
   const { busy, run } = useSingleFlight();
   const pontos = pontosDaCorrida(rota);
@@ -74,6 +61,7 @@ export function RideAppActions({ apps, rota, onOpen, onFail }: RideAppActionsPro
         origem,
         destino,
         plataforma: Platform.OS,
+        cidade,
         armazenamento: Storage,
         confirmar,
         copiar: Clipboard.setStringAsync,

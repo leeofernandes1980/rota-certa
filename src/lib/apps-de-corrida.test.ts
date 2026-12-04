@@ -10,14 +10,22 @@ import {
   buildUberUrl,
   MENSAGEM_ENDERECO_COPIADO,
   mensagemCopiadoSemAbrir,
+  mensagemSemEndereco,
   normalizarApps,
   paginaNaPlayStore,
+  pontosDaCorrida,
   textoDoDestino,
   type AppDeCorrida,
   type OrigemCorrida,
   type PontoFixo,
 } from '@/lib/apps-de-corrida';
 import type { Armazenamento } from '@/lib/aviso-unico';
+import {
+  buildComparisonParams,
+  parseComparisonParams,
+  readComparisonParams,
+  type ComparisonRoute,
+} from '@/lib/route-endpoints';
 
 // Locais de exemplo (pontos públicos de Manaus).
 const ARENA: PontoFixo = {
@@ -131,14 +139,23 @@ describe('buildUberUrl', () => {
 });
 
 describe('textoDoDestino', () => {
-  test('o endereço; sem ele, o nome; sem os dois, as coordenadas', () => {
-    expect(textoDoDestino(TEATRO)).toBe('Teatro Amazonas, Largo de São Sebastião, Centro, Manaus');
-    expect(textoDoDestino({ ...TEATRO, endereco: null })).toBe('Trabalho (exemplo)');
-    expect(textoDoDestino({ ...TEATRO, endereco: ' ', nome: ' ' })).toBe('-3.13028, -60.02341');
+  test('1º o endereço', () => {
+    expect(textoDoDestino(TEATRO, 'Manaus')).toBe('Teatro Amazonas, Largo de São Sebastião, Centro, Manaus');
+    expect(textoDoDestino(TEATRO, null)).toBe('Teatro Amazonas, Largo de São Sebastião, Centro, Manaus');
+  });
+
+  test('2º sem endereço, o nome com a cidade', () => {
+    expect(textoDoDestino({ ...TEATRO, endereco: null }, 'Manaus')).toBe('Trabalho (exemplo), Manaus');
+    expect(textoDoDestino({ ...TEATRO, endereco: '  ' }, 'Manaus')).toBe('Trabalho (exemplo), Manaus');
+  });
+
+  test('3º sem endereço e sem cidade (ou sem nome), não copia nada', () => {
+    expect(textoDoDestino({ ...TEATRO, endereco: null }, null)).toBeNull();
+    expect(textoDoDestino({ ...TEATRO, endereco: null, nome: ' ' }, 'Manaus')).toBeNull();
   });
 
   test('junta espaços repetidos', () => {
-    expect(textoDoDestino({ ...TEATRO, endereco: '  Rua X,\n 123  ' })).toBe('Rua X, 123');
+    expect(textoDoDestino({ ...TEATRO, endereco: '  Rua X,\n 123  ' }, null)).toBe('Rua X, 123');
   });
 });
 
@@ -146,6 +163,8 @@ describe('abrirAppDeCorrida', () => {
   function preparar({
     app = APPS.uber as AppDeCorrida,
     origem = ORIGEM_ARENA as OrigemCorrida,
+    destino = TEATRO,
+    cidade = 'Manaus' as string | null,
     plataforma = 'android',
     instalado = true,
     continuar = true,
@@ -158,8 +177,9 @@ describe('abrirAppDeCorrida', () => {
     return {
       app,
       origem,
-      destino: TEATRO,
+      destino,
       plataforma,
+      cidade,
       armazenamento,
       confirmar: jest.fn(async (_aviso: string) => continuar),
       copiar: jest.fn(async (_texto: string) => true),
@@ -240,6 +260,42 @@ describe('abrirAppDeCorrida', () => {
     expect(opcoes.abrirUrl).not.toHaveBeenCalled();
   });
 
+  test('99 sem endereço, em Manaus: copia o nome com a cidade', async () => {
+    const opcoes = preparar({ app: APPS['99'], destino: { ...TEATRO, endereco: null } });
+
+    expect(await abrirAppDeCorrida(opcoes)).toBe('app');
+    expect(opcoes.copiar).toHaveBeenCalledWith('Trabalho (exemplo), Manaus');
+    expect(opcoes.avisar).toHaveBeenCalledWith(MENSAGEM_ENDERECO_COPIADO);
+  });
+
+  test('inDrive sem endereço e fora das cidades conhecidas: não copia, avisa e abre o app', async () => {
+    const opcoes = preparar({ app: APPS.indrive, destino: { ...TEATRO, endereco: null }, cidade: null });
+
+    expect(await abrirAppDeCorrida(opcoes)).toBe('app');
+    expect(opcoes.copiar).not.toHaveBeenCalled();
+    expect(opcoes.avisar).toHaveBeenCalledWith(mensagemSemEndereco(APPS.indrive));
+    expect(mensagemSemEndereco(APPS.indrive)).toBe(
+      'Endereço do destino desconhecido: digite o destino no inDrive.'
+    );
+    expect(opcoes.avisar).not.toHaveBeenCalledWith(MENSAGEM_ENDERECO_COPIADO);
+    expect(opcoes.abrirPacote).toHaveBeenCalledWith('sinet.startup.inDriver');
+  });
+
+  test('sem endereço no iOS: só avisa, sem copiar nem abrir', async () => {
+    const opcoes = preparar({
+      app: APPS['99'],
+      destino: { ...TEATRO, endereco: null },
+      cidade: null,
+      plataforma: 'ios',
+    });
+
+    expect(await abrirAppDeCorrida(opcoes)).toBe('sem-endereco');
+    expect(opcoes.copiar).not.toHaveBeenCalled();
+    expect(opcoes.avisar).toHaveBeenCalledWith(mensagemSemEndereco(APPS['99']));
+    expect(opcoes.abrirPacote).not.toHaveBeenCalled();
+    expect(opcoes.abrirUrl).not.toHaveBeenCalled();
+  });
+
   test('erro ao copiar não abre o app e segue para quem chamou', async () => {
     const opcoes = preparar({ app: APPS['99'] });
     opcoes.copiar.mockRejectedValueOnce(new Error('sem área de transferência'));
@@ -267,5 +323,90 @@ describe('abrirAppDeCorrida', () => {
     const opcoes = preparar({ origem: { ...ORIGEM_ARENA, latitude: 999 } });
     await expect(abrirAppDeCorrida(opcoes)).rejects.toThrow();
     expect(opcoes.abrirUrl).not.toHaveBeenCalled();
+  });
+});
+
+describe('regressão: da tela Rota ao app de corrida', () => {
+  // Coordenadas fictícias de "Minha localização": não podem aparecer no link do Uber.
+  const MINHA_POSICAO = { latitude: -3.0987654, longitude: -60.0123456 };
+
+  function rotaDaTelaRota(origemAtual: boolean): ComparisonRoute {
+    return {
+      origemNome: origemAtual ? 'Minha localização' : ARENA.nome,
+      destinoNome: TEATRO.nome,
+      origemAtual,
+      origemEndereco: origemAtual ? null : ARENA.endereco,
+      destinoEndereco: TEATRO.endereco,
+      distanciaMetros: 6_200,
+      duracaoSegundos: 420,
+      trajeto: { origem: origemAtual ? MINHA_POSICAO : ARENA, destino: TEATRO },
+      corredores: [],
+    };
+  }
+
+  /**
+   * O caminho real: a Rota monta os parâmetros da URL, a Comparar lê os parâmetros (com outros
+   * do Expo Router misturados) e monta a origem e o destino da corrida.
+   */
+  function pontosNaComparar(origemAtual: boolean) {
+    const daUrl = { ...buildComparisonParams(rotaDaTelaRota(origemAtual)), screen: 'comparar' };
+    const rota = parseComparisonParams(readComparisonParams(daUrl));
+    if (!rota) throw new Error('rota inválida');
+    const pontos = pontosDaCorrida(rota);
+    if (!pontos) throw new Error('sem pontos');
+    return pontos;
+  }
+
+  async function abrir(app: AppDeCorrida, origemAtual: boolean) {
+    const { origem, destino } = pontosNaComparar(origemAtual);
+    const copiar = jest.fn(async (_texto: string) => true);
+    const abrirUrl = jest.fn(async (_url: string) => true);
+    await abrirAppDeCorrida({
+      app,
+      origem,
+      destino,
+      plataforma: 'android',
+      cidade: 'Manaus',
+      armazenamento: { getItemAsync: async () => '1', setItemAsync: async () => {} },
+      confirmar: async () => true,
+      copiar,
+      avisar: () => {},
+      abrirPacote: () => {},
+      abrirUrl,
+    });
+    return { copiar, abrirUrl };
+  }
+
+  test.each([APPS['99'], APPS.indrive])('$nome: copia o endereço, não o nome do local', async (app) => {
+    const { copiar } = await abrir(app, false);
+    expect(copiar).toHaveBeenCalledWith('Teatro Amazonas, Largo de São Sebastião, Centro, Manaus');
+    expect(copiar).not.toHaveBeenCalledWith(expect.stringContaining('Trabalho (exemplo)'));
+  });
+
+  test('Uber: formatted_address com o endereço e nickname com o nome', async () => {
+    const { abrirUrl } = await abrir(APPS.uber, false);
+    const dados = new Map(parametros(abrirUrl.mock.calls[0][0]));
+    expect(dados.get('dropoff[formatted_address]')).toBe(
+      'Teatro Amazonas, Largo de São Sebastião, Centro, Manaus'
+    );
+    expect(dados.get('dropoff[nickname]')).toBe('Trabalho (exemplo)');
+    expect(dados.get('pickup[formatted_address]')).toBe(ARENA.endereco);
+    expect(dados.get('pickup[nickname]')).toBe('Casa (exemplo)');
+  });
+
+  test('Uber com "Minha localização": pickup=my_location e nenhuma coordenada da origem', async () => {
+    const { abrirUrl } = await abrir(APPS.uber, true);
+    const url = abrirUrl.mock.calls[0][0];
+    const chaves = parametros(url).map(([chave]) => chave);
+
+    expect(new Map(parametros(url)).get('pickup')).toBe('my_location');
+    expect(chaves.filter((chave) => chave.startsWith('pickup'))).toEqual(['pickup']);
+    expect(url).not.toContain('3.098765');
+    expect(url).not.toContain('60.012345');
+    // As únicas coordenadas são as do destino, que o Uber precisa para a corrida.
+    expect(chaves.filter((chave) => /\[(latitude|longitude)\]/.test(chave))).toEqual([
+      'dropoff[latitude]',
+      'dropoff[longitude]',
+    ]);
   });
 });
