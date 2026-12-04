@@ -222,8 +222,12 @@ Google). O iOS usa o Apple Maps e não precisa de chave.
 - A chave vai dentro do APK de qualquer forma; a proteção real é a restrição no Google Cloud
   (só o pacote `com.leeofernandes.rotacerta` com a SHA-1 do certificado do EAS, só a API
   "Maps SDK for Android").
-- **Pendência:** Antes de publicar na Play Store, gerar um keystore novo no EAS (as senhas do
-  atual foram expostas) e atualizar a SHA-1 na chave do Google Maps.
+- **Keystore (avaliado em 04/12/2026):** mantido o atual. Risco baixo: o arquivo `.jks` existe
+  só no EAS (nunca entrou no repositório) e trocá-lo impediria atualizar por cima os APKs já
+  instalados. Gerar um keystore novo apenas se houver suspeita de vazamento do arquivo; nesse
+  caso, atualizar a SHA-1 na chave do Google Maps. Na Play Store, usar o Play App Signing (a
+  chave de assinatura do app fica com o Google; a do EAS vira chave de upload, substituível).
+- Restrições da chave conferidas em 04/12/2026: pacote + SHA-1 + só "Maps SDK for Android".
 - Custo (tabela do Google conferida em 02/12/2026): o SKU "Maps SDK" (mapas nativos em
   Android/iOS) tem uso gratuito ilimitado, mas o projeto do Google Cloud precisa ter
   **faturamento ativado**.
@@ -247,9 +251,6 @@ Você (agente) cuida de todo o Git. Use o terminal com git e GitHub CLI (gh).
 - `git add` e `git commit` ao concluir cada etapa que passou no tsc e no lint
 - Mensagens em Conventional Commits em português
   (ex.: "feat: adiciona tela de ajustes", "fix: corrige cálculo da tarifa", "docs: atualiza README")
-- Criar o repositório no GitHub se ele ainda não existir, SEMPRE PRIVADO:
-  `gh repo create rota-certa --private --source=. --remote=origin --description "App de locomoção urbana: compara custo e tempo entre carro, ônibus e apps de corrida"`
-  (sem a flag --push)
 
 ### SEMPRE perguntar antes e esperar meu "ok" explícito
 - Qualquer `git push`
@@ -261,9 +262,18 @@ Você (agente) cuida de todo o Git. Use o terminal com git e GitHub CLI (gh).
 Ao pedir autorização, mostre: branch atual, lista dos commits que vão subir
 (`git log origin/main..HEAD --oneline`) e o título/descrição do PR.
 
+### Repositório público
+O repositório (github.com/leeofernandes1980/rota-certa) é público, como vitrine do portfólio,
+desde a v1.0.0, depois da auditoria em [docs/auditoria-publicacao.md](docs/auditoria-publicacao.md).
+Tudo o que entra no histórico, inclusive os commits das branches de PR (`refs/pull/*`, que
+continuam visíveis depois do squash), e os textos de PRs e issues ficam públicos.
+
 ### Nunca
-- Tornar o repositório público
-- Commitar segredos (.env, chaves de API, credenciais). Garanta que .env* está no .gitignore
+- Commitar segredos (.env, chaves de API, keystores, credenciais). Garanta que .env* está no
+  .gitignore
+- Commitar dados pessoais: endereços ou coordenadas reais do usuário, e-mails pessoais,
+  telefones; prints e GIFs só com dados de demonstração
+- Commitar dados de terceiros sem licença para redistribuir (ex.: o CSV do Cittamobi)
 
 ### Ao terminar cada fase
 1. Rodar tsc e lint

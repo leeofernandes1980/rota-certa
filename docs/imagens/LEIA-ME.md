@@ -10,7 +10,7 @@ vão para o repositório.
 | --- | --- |
 | `01-rota.png` | (a) rota Casa → Trabalho no mapa |
 | `02-comparar.png` | (b) comparação no pico, com o aviso de corredor |
-| `03-historico.png` | (c) histórico do mês com o gasto por modo |
+| `03-historico.png` | (c) histórico do mês: totais, destaques e os últimos 6 meses |
 | `04-ajustes-escuro.png` | (d) Ajustes no modo escuro |
 | `comparar.gif` | (b) troca de horário na comparação |
 | `registrar.gif` | (c) registrar uma viagem e vê-la no histórico |

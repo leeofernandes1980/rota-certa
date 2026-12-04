@@ -18,7 +18,6 @@ críticos do estudo de mobilidade da SEINFRA/AM, mas o app funciona em qualquer 
 
 ## Download
 
-<!-- Troque o link abaixo pelo do APK anexado ao GitHub Release. -->
 **[Baixar o APK para Android](https://github.com/leeofernandes1980/rota-certa/releases/latest)**
 
 - APK de demonstração (perfil `preview` do EAS). Em Ajustes → Dados de demonstração, toque em
@@ -32,7 +31,7 @@ críticos do estudo de mobilidade da SEINFRA/AM, mas o app funciona em qualquer 
   <tr>
     <td align="center"><img src="docs/imagens/01-rota.png" alt="Rota de carro entre Casa e Trabalho no mapa" width="200"></td>
     <td align="center"><img src="docs/imagens/02-comparar.png" alt="Comparação de custo e tempo no pico, com aviso de corredor crítico" width="200"></td>
-    <td align="center"><img src="docs/imagens/03-historico.png" alt="Histórico do mês com o gasto por modo" width="200"></td>
+    <td align="center"><img src="docs/imagens/03-historico.png" alt="Histórico do mês com totais, destaques e os últimos 6 meses" width="200"></td>
     <td align="center"><img src="docs/imagens/04-ajustes-escuro.png" alt="Tela de Ajustes no modo escuro" width="200"></td>
   </tr>
   <tr>
@@ -164,6 +163,9 @@ sentido são estimativas do projeto. Premissas completas no [PROJETO.md](PROJETO
 
 ## Roadmap
 
+- **v1.1: atribuição do OpenStreetMap tocável.** O texto "© colaboradores do OpenStreetMap" da
+  busca e da rota passa a abrir openstreetmap.org/copyright, como pedem as diretrizes de
+  atribuição da OSMF. Exige um build novo.
 - **BRS no modelo do ônibus:** em trechos com faixa exclusiva, o ônibus sofreria só parte do
   atraso do pico, como a moto. Depende de quantificar o efeito da faixa, que o estudo da
   SEINFRA/AM não traz.
