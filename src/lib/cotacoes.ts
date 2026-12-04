@@ -60,6 +60,9 @@ export type Quote = QuoteInput & {
   exemplo: boolean;
 };
 
+/** Cotação com a data já definida (dados de exemplo). */
+export type QuoteSeed = QuoteInput & { criadoEm: string; exemplo: boolean };
+
 /** Tempo de viagem de uma opção de app: o porta a porta menos a espera pelo motorista. */
 export function viagemDaOpcao(opcao: Pick<OpcaoTransporte, 'tempoSegundos'>, tarifas: RideAppRates): number {
   return Math.max(0, Math.round(opcao.tempoSegundos - tarifas.waitMinutes * 60));

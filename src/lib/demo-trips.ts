@@ -7,6 +7,7 @@
  * batem com os da tela Comparar.
  */
 
+import { criarAleatorio } from '@/lib/aleatorio';
 import { calcularOpcoes, type Modo } from '@/lib/comparador';
 import { centavos } from '@/lib/currency';
 import { DEFAULT_SETTINGS } from '@/lib/settings';
@@ -57,18 +58,6 @@ export const NOMES_DE_EXEMPLO: readonly string[] = [
 ];
 
 const OBSERVACOES = ['Chuva forte', 'Tarifa dinâmica alta', 'Ônibus lotado', 'Trânsito parado na Torquato'];
-
-/** Gerador pseudoaleatório pequeno e determinístico (mulberry32). */
-function criarAleatorio(semente: number) {
-  let estado = semente >>> 0;
-  return function aleatorio(): number {
-    estado = (estado + 0x6d2b79f5) >>> 0;
-    let t = estado;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4_294_967_296;
-  };
-}
 
 function escolherPorPeso<T>(opcoes: readonly (readonly [T, number])[], sorteio: number): T {
   const total = opcoes.reduce((soma, [, peso]) => soma + peso, 0);

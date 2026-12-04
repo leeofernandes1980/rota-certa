@@ -1,23 +1,26 @@
 /**
- * Dados de demonstração (viagens e locais salvos de exemplo), gerados e apagados juntos, numa
- * transação só: ou entra tudo, ou nada. Nada aqui toca nos dados reais do usuário.
+ * Dados de demonstração (viagens, locais salvos e cotações de exemplo), gerados e apagados
+ * juntos, numa transação só: ou entra tudo, ou nada. Nada aqui toca nos dados reais do usuário.
  */
 
 import type { DatabaseConnection } from '@/db/connection';
 import { createPlacesRepository } from '@/db/places-repository';
+import { createQuotesRepository } from '@/db/quotes-repository';
 import { createTripsRepository } from '@/db/trips-repository';
 import { gerarLocaisDeExemplo } from '@/lib/demo-places';
+import { gerarCotacoesDeExemplo } from '@/lib/demo-quotes';
 import { gerarViagensDeExemplo } from '@/lib/demo-trips';
 import { getTakenUniqueTypes, type PlaceType } from '@/lib/places';
 
-export type ContagemExemplos = { viagens: number; locais: number };
+export type ContagemExemplos = { viagens: number; locais: number; cotacoes: number };
 
 export async function contarDadosDeExemplo(db: DatabaseConnection): Promise<ContagemExemplos> {
-  const [viagens, locais] = await Promise.all([
+  const [viagens, locais, cotacoes] = await Promise.all([
     createTripsRepository(db).contarExemplos(),
     createPlacesRepository(db).contarExemplos(),
+    createQuotesRepository(db).contarExemplos(),
   ]);
-  return { viagens, locais };
+  return { viagens, locais, cotacoes };
 }
 
 /**
@@ -31,6 +34,7 @@ export async function gerarDadosDeExemplo(
   let resultado: ContagemExemplos & { convertidos: PlaceType[] } = {
     viagens: 0,
     locais: 0,
+    cotacoes: 0,
     convertidos: [],
   };
 
@@ -43,21 +47,25 @@ export async function gerarDadosDeExemplo(
       await places.criar(local, { exemplo: true });
     }
     const viagens = await trips.criarVariasNaTransacao(gerarViagensDeExemplo(hoje), hoje);
+    const cotacoes = await createQuotesRepository(txn).inserirVariasNaTransacao(
+      gerarCotacoesDeExemplo(hoje)
+    );
 
-    resultado = { viagens, locais: locais.length, convertidos };
+    resultado = { viagens, locais: locais.length, cotacoes, convertidos };
   });
 
   return resultado;
 }
 
-/** Apaga as viagens e os locais de exemplo. Retorna quantos de cada apagou. */
+/** Apaga as viagens, os locais e as cotações de exemplo. Retorna quantos de cada apagou. */
 export async function apagarDadosDeExemplo(db: DatabaseConnection): Promise<ContagemExemplos> {
-  let resultado: ContagemExemplos = { viagens: 0, locais: 0 };
+  let resultado: ContagemExemplos = { viagens: 0, locais: 0, cotacoes: 0 };
 
   await db.withExclusiveTransactionAsync(async (txn) => {
     const viagens = await createTripsRepository(txn).excluirExemplos();
     const locais = await createPlacesRepository(txn).excluirExemplos();
-    resultado = { viagens, locais };
+    const cotacoes = await createQuotesRepository(txn).excluirExemplos();
+    resultado = { viagens, locais, cotacoes };
   });
 
   return resultado;

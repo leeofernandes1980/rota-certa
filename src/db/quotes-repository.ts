@@ -9,6 +9,7 @@ import {
   type Quote,
   type QuoteInput,
   type QuoteMode,
+  type QuoteSeed,
   type RotaDaCotacao,
 } from '@/lib/cotacoes';
 
@@ -64,9 +65,6 @@ export function describeQuoteError(error: unknown): string {
   }
   return 'Não foi possível salvar a cotação. Tente de novo.';
 }
-
-/** Cotação com a data já definida (dados de exemplo). */
-export type QuoteSeed = QuoteInput & { criadoEm: string; exemplo: boolean };
 
 const ORDEM_MAIS_NOVAS = 'ORDER BY criado_em DESC, id DESC';
 
