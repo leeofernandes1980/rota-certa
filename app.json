@@ -58,7 +58,9 @@
             "extraProguardRules": "-keep class * extends androidx.room.RoomDatabase { <init>(); }",
             "manifestQueries": {
               "package": [
-                "solucoes.zeno.sinetram"
+                "solucoes.zeno.sinetram",
+                "com.taxis99",
+                "sinet.startup.inDriver"
               ]
             }
           }

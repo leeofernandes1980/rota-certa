@@ -2,13 +2,13 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { CIDADES, MANAUS, type AppDeOnibus } from '@/constants/cidades';
+import type { Armazenamento } from '@/lib/aviso-unico';
 import {
   abrirAppDeOnibus,
   abrirGoogleMaps,
   AVISO_GOOGLE_MAPS,
   buildGoogleMapsTransitUrl,
   paginaNaLoja,
-  type Armazenamento,
 } from '@/lib/onibus-links';
 
 const T1 = { latitude: -3.1228534, longitude: -60.02667 };

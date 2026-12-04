@@ -43,6 +43,36 @@ erros com mensagem em português.
     o que vale no app compilado. No Expo Go (Android), testado em 02/12/2026, o botão abriu o
     Cadê Meu Ônibus instalado. No iOS o app não publica um link
     próprio: o botão abre a App Store, que mostra "Abrir" se ele estiver instalado.
+- **Apps de corrida** (src/lib/apps-de-corrida.ts): botões "Conferir preço no [app]" nos cartões
+  de carro e moto por app, só para os apps marcados em Ajustes (padrão: Uber e 99). Só abrem
+  os apps: **nada de API de preço nem raspagem** (os termos da API do Uber proíbem usá-la para
+  comparar preços com concorrentes).
+  - Uber: link universal `https://m.uber.com/ul/?action=setPickup` com `pickup[...]` e
+    `dropoff[...]` (latitude, longitude, nickname e formatted_address; coordenadas com 6 casas e
+    ponto decimal). "Minha localização" vira `pickup=my_location`. O destino só aparece no app
+    com nickname ou formatted_address, por isso o nickname cai para o endereço ou as
+    coordenadas. **Nunca usar `client_id`**: o repositório é público e o Uber proíbe expor
+    credenciais em código aberto.
+  - 99 (`com.taxis99`) e inDrive (`sinet.startup.inDriver`): não publicam link com destino. O
+    endereço do destino vai para a área de transferência (expo-clipboard), o app avisa
+    "Endereço do destino copiado: cole no app" e abre o app pelo pacote (declarado em
+    `manifestQueries`); sem o app, a Play Store. No iOS só copia e pede para abrir o app.
+  - O que é copiado: o endereço; sem ele, o nome com a cidade da viagem ("Trabalho, Manaus");
+    fora das cidades configuradas, nada: o app avisa para digitar o destino (o nome sozinho
+    levaria a outro lugar).
+  - Os pontos saem da rota da Comparar (`pontosDaCorrida`), que lê **todos** os parâmetros da
+    Rota com `readComparisonParams` (src/lib/route-endpoints.ts), sem lista à mão na tela: a
+    Fase 9a teve um bug em que a tela não repassava os endereços e a origem atual (a 99 recebia
+    o nome do local; o Uber, sem `formatted_address`). O teste "da tela Rota ao app de corrida"
+    cobre esse caminho.
+  - Antes da primeira vez, aviso "A origem e o destino serão enviados ao app escolhido."
+    (src/lib/aviso-unico.ts, o mesmo mecanismo do Google Maps).
+  - **O link não vai para log nenhum** (nem em desenvolvimento): ele leva a rota do usuário. A
+    montagem é coberta pelos testes; no aparelho, o intent aparece no logcat do sistema
+    (`adb logcat -d | Select-String "m.uber.com"`).
+  - Pacotes conferidos na Play Store em 04/12/2026. A documentação atual do Uber não mostra mais
+    o `m.uber.com/ul`; o formato segue a especificação desta fase (conferir no aparelho a cada
+    build).
 - Atribuição obrigatória: "© colaboradores do OpenStreetMap" onde aparecem endereços ou rotas.
 
 ## Dados locais (SQLite)
@@ -56,6 +86,16 @@ erros com mensagem em português.
 - **Ajustes salvos têm versão** (`SETTINGS_VERSION` em src/lib/settings.ts). O app salva todos os
   ajustes juntos; por isso, ao mudar um padrão ou um campo, aumente a versão e escreva a migração,
   tratando como "não mudado" o campo igual ao padrão antigo.
+  Um grupo novo (como `rideApps`) não exige versão nova: sem o campo salvo, vale o padrão.
+- **Cotações (`quotes`, migração 4)**: o preço que o usuário viu no app de corrida, registrado
+  em "Quanto deu no [app]?" ao voltar para o Rota Certa (src/lib/cotacoes.ts). O cartão só
+  aparece se houver uma pendência (app, modo, rota e horário) criada pelo botão "Conferir
+  preço" e o Rota Certa tiver ido ao segundo plano e voltado; não a cada volta ao primeiro
+  plano. A pendência vence em 30 minutos e é limpa ao salvar ou ignorar. Colunas: id, criado_em, app, modo (`app_carro` ou
+  `app_moto`), distancia_m, duracao_s, horario (minutos do dia), valor_centavos e
+  estimativa_centavos (o valor central estimado da corrida inteira). **Sem coordenadas**: a rota
+  é identificada pela distância e pela duração sem trânsito. A Comparar mostra "Cotado agora"
+  com a cotação mais nova de cada app na mesma rota e no mesmo modo, até 15 minutos.
 - Datas em ISO 8601 UTC; meses e dias calculados no fuso do aparelho (src/lib/calendar.ts).
 - Dados de demonstração ficam marcados (`exemplo = 1`, em `trips` e, desde a versão 3, em
   `places`) e podem ser apagados sem tocar nos reais. Viagens (src/lib/demo-trips.ts) e locais
@@ -83,6 +123,10 @@ constantes nomeadas para serem calibrados (ou trocados por dados de verdade) dep
 - **Classificação**: custo e tempo normalizados de 0 a 1 e combinados pela preferência
   Economia ↔ Rapidez (0 = só economia, 1 = só rapidez). Empates (no centavo e no minuto) dão
   o selo a todos os empatados.
+- **Dividir a corrida** (1 a 4 pessoas, estado da tela, não salvo): carro próprio e carro por
+  app são divididos, e o cartão mostra também o total. Ônibus é sempre por pessoa (cada um paga
+  a tarifa) e **moto por app também** (leva um passageiro só: cada pessoa pega a sua). A
+  classificação, o gráfico e a projeção mensal usam o custo por pessoa.
 - **Projeção mensal**: custo da viagem × 2 (ida e volta, com a volta igual à ida) × dias por
   mês (padrão 22).
 
@@ -200,6 +244,15 @@ faixa e aponta falta de fiscalização (p. 58).
   (ffmpeg: 360 px, 12 fps, paleta otimizada, até ~5 MB), com saída em docs/imagens/. Os vídeos
   brutos (docs/imagens/videos/) ficam fora do Git. Roteiro e nomes dos arquivos em
   docs/imagens/LEIA-ME.md.
+  - Os scripts exigem o **PowerShell 7** (`pwsh -NoProfile -File scripts/...`): no Windows
+    PowerShell 5.1 falham (`ProcessStartInfo.ArgumentList` não existe). Nunca `cmd /c`.
+- **Testes no aparelho por adb** (usuário de teste, com os locais de exemplo):
+  - App em primeiro plano: `adb shell dumpsys activity activities | Select-String "ResumedActivity:"`
+    (neste Android a linha é `ResumedActivity:`, não `mResumedActivity`).
+  - Apps de corrida logados: nenhum toque, digitação ou print com eles em primeiro plano. Para
+    voltar ao Rota Certa, use **HOME** e reabra pelo ícone: o BACK fica dentro do Uber.
+  - A área de transferência não é legível pelo shell (`cmd clipboard` não existe): cole com
+    `adb shell input keyevent 279` (PASTE) num campo do Rota Certa e leia pelo uiautomator.
 - **Minificação (R8)**: o template do SDK 58 liga `android.enableMinifyInReleaseBuilds`, então o
   APK/AAB passa pelo R8 e o Expo Go não. O react-native-maps traz o WorkManager 2.9.1 com o Room
   2.5.0, cuja regra ProGuard não preserva o construtor do banco gerado; no modo completo do R8 o

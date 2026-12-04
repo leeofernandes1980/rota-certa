@@ -530,3 +530,34 @@ describe('migração da versão 1 dos ajustes', () => {
     expect(parseStoredSettings(serializeSettings(migrado))).toEqual(migrado);
   });
 });
+
+describe('apps de corrida que o usuário usa', () => {
+  test('padrão: Uber e 99, também para ajustes salvos antes deste campo existir', () => {
+    expect(DEFAULT_SETTINGS.rideApps.apps).toEqual(['uber', '99']);
+    expect(parseStoredSettings(JSON.stringify({ version: 2, bus: { fare: 4 } })).rideApps.apps).toEqual([
+      'uber',
+      '99',
+    ]);
+  });
+
+  test('lê a escolha salva, inclusive nenhuma, e descarta ids desconhecidos', () => {
+    const ler = (apps: unknown) =>
+      parseStoredSettings(JSON.stringify({ version: 2, rideApps: { apps } })).rideApps.apps;
+    expect(ler(['indrive'])).toEqual(['indrive']);
+    expect(ler([])).toEqual([]);
+    expect(ler(['indrive', 'cabify', 'uber'])).toEqual(['uber', 'indrive']);
+    expect(ler('uber')).toEqual(['uber', '99']);
+  });
+
+  test('salvar e ler de novo mantém a escolha', () => {
+    const escolhidos = mergeSettings(DEFAULT_SETTINGS, { rideApps: { apps: ['99', 'indrive'] } });
+    expect(parseStoredSettings(serializeSettings(escolhidos))).toEqual(escolhidos);
+  });
+
+  test('a alteração troca a lista inteira e é validada', () => {
+    expect(mergeSettings(DEFAULT_SETTINGS, { rideApps: { apps: [] } }).rideApps.apps).toEqual([]);
+    expect(validateChange(DEFAULT_SETTINGS, { rideApps: { apps: ['indrive'] } })).toBeNull();
+    const invalido = { rideApps: { apps: ['taxi'] } } as unknown as Parameters<typeof validateChange>[1];
+    expect(validateChange(DEFAULT_SETTINGS, invalido)).toBe('Lista de apps de corrida inválida.');
+  });
+});

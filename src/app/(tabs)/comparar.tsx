@@ -1,9 +1,10 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useMemo, useState } from 'react';
-import { Alert, StyleSheet, View } from 'react-native';
+import { useEffect, useMemo, useReducer, useState } from 'react';
+import { Alert, AppState, StyleSheet, View } from 'react-native';
 
 import { BusActions } from '@/components/bus-actions';
 import { Button } from '@/components/button';
+import { ChoiceChips } from '@/components/choice-chips';
 import { CorridorNotice } from '@/components/corridor-notice';
 import { CostChart } from '@/components/cost-chart';
 import { DeparturePicker, type Partida } from '@/components/departure-picker';
@@ -13,6 +14,8 @@ import { Icon, type IconName } from '@/components/icon';
 import { ModeCard } from '@/components/mode-card';
 import { MonthlySummary } from '@/components/monthly-summary';
 import { PreferenceSlider } from '@/components/preference-slider';
+import { QuotePrompt } from '@/components/quote-prompt';
+import { RideAppActions } from '@/components/ride-app-actions';
 import { Screen } from '@/components/screen';
 import { SectionCard } from '@/components/section-card';
 import { LabelText } from '@/components/label-text';
@@ -20,14 +23,30 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
 import { useCurrentMinute } from '@/hooks/use-current-minute';
+import { useRecentQuotes } from '@/hooks/use-quotes';
 import { useSettings } from '@/hooks/use-settings';
 import { useTheme } from '@/hooks/use-theme';
-import { calcularOpcoes, classificarOpcoes } from '@/lib/comparador';
+import type { AppDeCorridaId } from '@/lib/apps-de-corrida';
+import {
+  calcularOpcoes,
+  classificarOpcoes,
+  dividirOpcoes,
+  PESSOAS_OPCOES,
+  type OpcaoDividida,
+} from '@/lib/comparador';
+import {
+  cotacoesRecentes,
+  ESPERA_PARADA,
+  esperaCotacao,
+  quoteModeDoComparador,
+  rotaDaCotacao,
+} from '@/lib/cotacoes';
+import { centavos } from '@/lib/currency';
 import { corredoresPorId } from '@/lib/corredores';
 import {
   buildRegisterTripParams,
   parseComparisonParams,
-  type ComparisonParams,
+  readComparisonParams,
   type ComparisonRoute,
 } from '@/lib/route-endpoints';
 import { formatarDistancia } from '@/lib/routing';
@@ -41,28 +60,10 @@ import {
 
 export default function CompararScreen() {
   const router = useRouter();
-  const params = useLocalSearchParams<Partial<ComparisonParams>>();
-  const rota = useMemo(
-    () =>
-      parseComparisonParams({
-        origemNome: params.origemNome,
-        destinoNome: params.destinoNome,
-        distancia: params.distancia,
-        duracao: params.duracao,
-        origem: params.origem,
-        destino: params.destino,
-        corredores: params.corredores,
-      }),
-    [
-      params.origemNome,
-      params.destinoNome,
-      params.distancia,
-      params.duracao,
-      params.origem,
-      params.destino,
-      params.corredores,
-    ]
-  );
+  // Lê todos os parâmetros que a Rota escreve (src/lib/route-endpoints.ts), sem lista à mão.
+  // A chave em texto mantém a rota estável enquanto os parâmetros não mudam.
+  const chaveDaRota = JSON.stringify(readComparisonParams(useLocalSearchParams()));
+  const rota = useMemo(() => parseComparisonParams(JSON.parse(chaveDaRota)), [chaveDaRota]);
 
   if (!rota) {
     return (
@@ -91,13 +92,29 @@ function ComparisonView({ rota }: { rota: ComparisonRoute }) {
 
   const partidaMinutos = partida.tipo === 'agora' ? currentMinute : partida.minutos;
   const preferencia = draggingPreference ?? settings.comparison.preference;
-  const opcoes = calcularOpcoes({
-    distanciaMetros: rota.distanciaMetros,
-    duracaoBaseSegundos: rota.duracaoSegundos,
-    partidaMinutos,
-    ajustes: settings,
-    trajeto: rota.trajeto,
-  });
+  const [pessoas, setPessoas] = useState(1);
+  const [espera, dispatchEspera] = useReducer(esperaCotacao, ESPERA_PARADA);
+  const rotaCotacao = rotaDaCotacao(rota.distanciaMetros, rota.duracaoSegundos);
+  const quotes = useRecentQuotes(rotaCotacao);
+
+  // "Quanto deu no app?": percebe quando o usuário sai para o app de corrida e volta.
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', (estado) =>
+      dispatchEspera({ tipo: 'estadoDoApp', estado, agora: Date.now() })
+    );
+    return () => subscription.remove();
+  }, []);
+
+  const opcoes = dividirOpcoes(
+    calcularOpcoes({
+      distanciaMetros: rota.distanciaMetros,
+      duracaoBaseSegundos: rota.duracaoSegundos,
+      partidaMinutos,
+      ajustes: settings,
+      trajeto: rota.trajeto,
+    }),
+    pessoas
+  );
   const classificadas = classificarOpcoes(opcoes, preferencia);
   const situacao = situacaoDoPico(partidaMinutos, rota.trajeto, settings.traffic);
   const cidade = cidadeDaViagem(rota.trajeto);
@@ -106,6 +123,22 @@ function ComparisonView({ rota }: { rota: ComparisonRoute }) {
     partida.tipo === 'agora'
       ? `Partida agora (${formatTimeHHMM(currentMinute)})`
       : `Partida às ${formatTimeHHMM(partidaMinutos)}`;
+
+  function aoAbrirApp(opcao: OpcaoDividida, app: AppDeCorridaId, abertoEm: number) {
+    const modo = quoteModeDoComparador(opcao.modo);
+    if (!modo) return;
+    dispatchEspera({
+      tipo: 'abriu',
+      // A estimativa guardada é a da corrida inteira, como o preço que o app mostra.
+      pendente: {
+        app,
+        modo,
+        rota: rotaCotacao,
+        estimativaCentavos: centavos((opcao.total ?? opcao).custo),
+        abertoEm,
+      },
+    });
+  }
 
   function save(patch: SettingsPatch) {
     updateSettings(patch).catch(() => {
@@ -148,17 +181,68 @@ function ComparisonView({ rota }: { rota: ComparisonRoute }) {
         />
       </SectionCard>
 
+      <SectionCard
+        title="Dividir com"
+        description="Pessoas na viagem, contando você. Ônibus e moto por app são sempre por pessoa.">
+        <ChoiceChips
+          options={PESSOAS_OPCOES.map((n) => ({
+            value: String(n),
+            label: String(n),
+            accessibilityLabel: n === 1 ? '1 pessoa, só você' : `${n} pessoas`,
+          }))}
+          value={String(pessoas)}
+          onPress={(value) => setPessoas(Number(value))}
+          accessibilityLabel="Dividir a corrida com quantas pessoas"
+        />
+      </SectionCard>
+
       <View style={styles.options}>
         <ThemedText type="smallBold" accessibilityRole="header" style={styles.sectionTitle}>
           Opções, da mais equilibrada para a menos
         </ThemedText>
-        {classificadas.map((opcao) => (
-          <ModeCard key={opcao.modo} opcao={opcao}>
-            {opcao.modo === 'onibus' ? (
-              <BusActions trajeto={rota.trajeto} app={cidade?.appDeOnibus ?? null} />
-            ) : null}
-          </ModeCard>
-        ))}
+        {pessoas > 1 ? (
+          <ThemedText type="small" themeColor="textSecondary">
+            Valores por pessoa, divididos entre {pessoas}: também no gráfico e no mês.
+          </ThemedText>
+        ) : null}
+        {classificadas.map((opcao) => {
+          const modoCotacao = quoteModeDoComparador(opcao.modo);
+          const perguntar =
+            espera.fase === 'perguntar' && modoCotacao !== null && espera.pendente.modo === modoCotacao
+              ? espera.pendente
+              : null;
+          return (
+            <ModeCard
+              key={opcao.modo}
+              opcao={opcao}
+              pessoas={pessoas}
+              cotacoes={
+                modoCotacao
+                  ? cotacoesRecentes(quotes, { modo: modoCotacao, rota: rotaCotacao, agora: new Date() })
+                  : []
+              }>
+              {opcao.modo === 'onibus' ? (
+                <BusActions trajeto={rota.trajeto} app={cidade?.appDeOnibus ?? null} />
+              ) : null}
+              {modoCotacao ? (
+                <RideAppActions
+                  apps={settings.rideApps.apps}
+                  rota={rota}
+                  cidade={cidade?.nome ?? null}
+                  onOpen={(app, abertoEm) => aoAbrirApp(opcao, app, abertoEm)}
+                  onFail={() => dispatchEspera({ tipo: 'fechar' })}
+                />
+              ) : null}
+              {perguntar ? (
+                <QuotePrompt
+                  key={`${perguntar.app}-${perguntar.modo}`}
+                  pendente={perguntar}
+                  onClose={() => dispatchEspera({ tipo: 'fechar' })}
+                />
+              ) : null}
+            </ModeCard>
+          );
+        })}
       </View>
 
       <SectionCard title="Custo por viagem">

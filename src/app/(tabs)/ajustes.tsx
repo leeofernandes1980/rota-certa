@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ActivityIndicator, Alert, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
+import { MultiChoiceChips } from '@/components/choice-chips';
 import { DemoDataSection } from '@/components/demo-data-section';
 import { NumberField } from '@/components/number-field';
 import { Screen } from '@/components/screen';
@@ -13,6 +14,7 @@ import { MOSTRAR_DADOS_DE_DEMONSTRACAO } from '@/constants/app';
 import { Spacing } from '@/constants/theme';
 import { useSettings } from '@/hooks/use-settings';
 import { useTheme } from '@/hooks/use-theme';
+import { alternarApp, APPS, APPS_DE_CORRIDA, type AppDeCorridaId } from '@/lib/apps-de-corrida';
 import {
   ENGINE_LABELS,
   ENGINE_TYPES,
@@ -26,6 +28,8 @@ import {
   type SettingsGroup,
   type SettingsPatch,
 } from '@/lib/settings';
+
+const RIDE_APP_OPTIONS = APPS_DE_CORRIDA.map((value) => ({ value, label: APPS[value].nome }));
 
 const ENGINE_OPTIONS = ENGINE_TYPES.map((value) => ({ value, label: ENGINE_LABELS[value] }));
 
@@ -84,6 +88,12 @@ export default function AjustesScreen() {
   function changeEngine(engine: EngineType) {
     updateSettings({ car: { engine } }).catch(() => {
       Alert.alert('Não foi possível salvar', 'Tente escolher o tipo de motor novamente.');
+    });
+  }
+
+  function toggleRideApp(app: AppDeCorridaId) {
+    updateSettings({ rideApps: { apps: alternarApp(settings.rideApps.apps, app) } }).catch(() => {
+      Alert.alert('Não foi possível salvar', 'Tente escolher o app novamente.');
     });
   }
 
@@ -169,6 +179,17 @@ export default function AjustesScreen() {
             suffix="min"
             decimals={0}
             {...bind('bus', 'walkMinutes')}
+          />
+        </SectionCard>
+
+        <SectionCard
+          title="Apps de corrida que você usa"
+          description="Os cartões de carro e moto por app mostram um botão para conferir o preço em cada um.">
+          <MultiChoiceChips
+            options={RIDE_APP_OPTIONS}
+            values={settings.rideApps.apps}
+            onToggle={toggleRideApp}
+            accessibilityLabel="Apps de corrida que você usa"
           />
         </SectionCard>
 

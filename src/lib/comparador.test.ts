@@ -4,12 +4,15 @@ import {
   classificarOpcoes,
   compararModos,
   custoCarro,
+  dividirOpcoes,
   custoCorrida,
   duracaoMoto,
   economiaMensal,
   esperaOnibus,
   fraseEconomia,
+  normalizarPessoas,
   OBSERVACAO_ONIBUS,
+  PESSOAS_OPCOES,
   projetarMes,
   type EntradaComparacao,
   type Modo,
@@ -444,5 +447,65 @@ describe('projeção mensal', () => {
     });
     expect(economiaMensal(iguais)).toBeNull();
     expect(economiaMensal([])).toBeNull();
+  });
+});
+
+describe('dividir a corrida', () => {
+  test('seletor de 1 a 4 pessoas; valores inválidos viram 1 e o máximo é 4', () => {
+    expect(PESSOAS_OPCOES).toEqual([1, 2, 3, 4]);
+    expect(normalizarPessoas(3)).toBe(3);
+    expect(normalizarPessoas(0)).toBe(1);
+    expect(normalizarPessoas(-2)).toBe(1);
+    expect(normalizarPessoas(Number.NaN)).toBe(1);
+    expect(normalizarPessoas(2.7)).toBe(2);
+    expect(normalizarPessoas(9)).toBe(4);
+  });
+
+  test('sozinho: nada muda e não há total', () => {
+    const opcoes = calcularOpcoes(entrada('12:00'));
+    const divididas = dividirOpcoes(opcoes, 1);
+    divididas.forEach((dividida, index) => {
+      expect(dividida).toEqual({ ...opcoes[index], total: null });
+    });
+  });
+
+  test('carro próprio e carro por app divididos; ônibus e moto por pessoa', () => {
+    const opcoes = porModo(calcularOpcoes(entrada('12:00')));
+    const divididas = porModo(dividirOpcoes(Object.values(opcoes), 4));
+
+    // Carro: R$ 6,50 da viagem, R$ 1,625 por pessoa.
+    expect(divididas.carro.custo).toBeCloseTo(opcoes.carro.custo / 4);
+    expect(divididas.carro.total).toEqual({
+      custo: opcoes.carro.custo,
+      custoMinimo: opcoes.carro.custoMinimo,
+      custoMaximo: opcoes.carro.custoMaximo,
+    });
+    // App: a faixa inteira é dividida.
+    expect(divididas.app.custoMinimo).toBeCloseTo(opcoes.app.custoMinimo / 4);
+    expect(divididas.app.custoMaximo).toBeCloseTo(opcoes.app.custoMaximo / 4);
+    expect(divididas.app.total?.custo).toBe(opcoes.app.custo);
+    // Ônibus: cada um paga a sua tarifa. Moto: um passageiro por moto.
+    expect(divididas.onibus).toEqual({ ...opcoes.onibus, total: null });
+    expect(divididas.moto).toEqual({ ...opcoes.moto, total: null });
+  });
+
+  test('o tempo não muda com a divisão', () => {
+    const opcoes = calcularOpcoes(entrada('18:00'));
+    const divididas = dividirOpcoes(opcoes, 3);
+    expect(divididas.map((o) => o.tempoSegundos)).toEqual(opcoes.map((o) => o.tempoSegundos));
+  });
+
+  test('a classificação usa o custo por pessoa e mantém o total', () => {
+    const opcoes = [opcao('onibus', 5, 60), opcao('app', 16, 25), opcao('moto', 12, 22)];
+
+    const sozinho = classificarOpcoes(dividirOpcoes(opcoes, 1), 0);
+    expect(sozinho[0].modo).toBe('onibus');
+
+    // Em 4, o carro por app sai R$ 4,00 por pessoa: mais barato que o ônibus.
+    const emQuatro = classificarOpcoes(dividirOpcoes(opcoes, 4), 0);
+    expect(emQuatro[0].modo).toBe('app');
+    expect(emQuatro[0].selos).toContain('mais-barato');
+    expect(emQuatro[0].custo).toBe(4);
+    expect(emQuatro[0].total?.custo).toBe(16);
   });
 });

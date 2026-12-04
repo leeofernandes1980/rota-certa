@@ -4,6 +4,7 @@
  */
 
 import { MANAUS } from '@/constants/cidades';
+import { APPS_PADRAO, normalizarApps, type AppDeCorridaId } from '@/lib/apps-de-corrida';
 
 export const ENGINE_TYPES = ['gasolina', 'etanol', 'flex', 'eletrico'] as const;
 export type EngineType = (typeof ENGINE_TYPES)[number];
@@ -79,11 +80,17 @@ export type ComparisonSettings = {
   roundTrip: boolean;
 };
 
+/** Apps de corrida que o usuário usa: só eles aparecem nos cartões de carro e moto por app. */
+export type RideAppsSettings = {
+  apps: AppDeCorridaId[];
+};
+
 export type Settings = {
   car: CarSettings;
   bus: BusSettings;
   rideCar: RideAppRates;
   rideMoto: RideAppRates;
+  rideApps: RideAppsSettings;
   traffic: TrafficSettings;
   comparison: ComparisonSettings;
 };
@@ -107,6 +114,7 @@ export type PeakTimeKey = (typeof PEAK_TIME_KEYS)[number];
 export type SettingsField =
   | 'car.engine'
   | 'comparison.roundTrip'
+  | 'rideApps.apps'
   | `traffic.${PeakTimeKey}`
   | { [G in SettingsGroup]: `${G}.${NumericKey<G> & string}` }[SettingsGroup];
 
@@ -143,6 +151,9 @@ export const DEFAULT_SETTINGS: Settings = {
     minimumFare: 6,
     waitMinutes: 5,
   },
+  rideApps: {
+    apps: [...APPS_PADRAO],
+  },
   traffic: {
     peakFactor: 1.6,
     contraflowFactor: 1.25,
@@ -165,6 +176,7 @@ const SETTINGS_GROUPS: readonly SettingsGroup[] = [
   'bus',
   'rideCar',
   'rideMoto',
+  'rideApps',
   'traffic',
   'comparison',
 ];
@@ -315,6 +327,7 @@ const NUMERIC_RULES = {
   },
   rideCar: RIDE_APP_RULES,
   rideMoto: RIDE_APP_RULES,
+  rideApps: {},
   traffic: {
     peakFactor: 'trafficFactor',
     contraflowFactor: 'trafficFactor',
@@ -420,6 +433,10 @@ export function validateSettings(settings: Settings): SettingsValidation {
   if (typeof settings.comparison.roundTrip !== 'boolean') {
     errors['comparison.roundTrip'] = 'Valor inválido.';
   }
+  const apps = normalizarApps(settings.rideApps.apps);
+  if (!apps || apps.length !== settings.rideApps.apps.length) {
+    errors['rideApps.apps'] = 'Lista de apps de corrida inválida.';
+  }
 
   for (const group of SETTINGS_GROUPS) {
     const values: Record<string, unknown> = settings[group];
@@ -481,6 +498,7 @@ export function mergeSettings(base: Settings, patch: SettingsPatch): Settings {
     bus: { ...base.bus, ...patch.bus },
     rideCar: { ...base.rideCar, ...patch.rideCar },
     rideMoto: { ...base.rideMoto, ...patch.rideMoto },
+    rideApps: { ...base.rideApps, ...patch.rideApps },
     traffic: { ...base.traffic, ...patch.traffic },
     comparison: { ...base.comparison, ...patch.comparison },
   };
@@ -619,6 +637,10 @@ export function parseStoredSettings(raw: string | null): Settings {
     }
     if (group === 'comparison' && typeof source.roundTrip === 'boolean') {
       valid.roundTrip = source.roundTrip;
+    }
+    if (group === 'rideApps') {
+      const apps = normalizarApps(source.apps);
+      if (apps) valid.apps = apps;
     }
     patch[group] = valid;
   }

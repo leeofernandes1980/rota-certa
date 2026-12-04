@@ -29,35 +29,86 @@ export function ChoiceChips<T extends string>({
   onPress,
   accessibilityLabel,
 }: ChoiceChipsProps<T>) {
-  const theme = useTheme();
-
   return (
     <View accessibilityRole="radiogroup" accessibilityLabel={accessibilityLabel} style={styles.row}>
-      {options.map((option) => {
-        const selected = option.value === value;
-        const color = selected ? theme.background : theme.text;
-        return (
-          <Pressable
-            key={option.value}
-            accessibilityRole="radio"
-            accessibilityState={{ checked: selected }}
-            accessibilityLabel={option.accessibilityLabel ?? option.label}
-            onPress={() => onPress(option.value)}
-            style={({ pressed }) => [
-              styles.chip,
-              selected
-                ? { backgroundColor: theme.primary, borderColor: theme.primary }
-                : { backgroundColor: theme.background, borderColor: theme.backgroundSelected },
-              pressed && styles.pressed,
-            ]}>
-            {option.icon ? <Icon name={option.icon} color={color} size={14} /> : null}
-            <LabelText type="smallBold" style={{ color }}>
-              {option.label}
-            </LabelText>
-          </Pressable>
-        );
-      })}
+      {options.map((option) => (
+        <Chip
+          key={option.value}
+          option={option}
+          role="radio"
+          selected={option.value === value}
+          onPress={() => onPress(option.value)}
+        />
+      ))}
     </View>
+  );
+}
+
+export type MultiChoiceChipsProps<T extends string> = {
+  options: readonly ChoiceChip<T>[];
+  values: readonly T[];
+  /** Chamado ao tocar numa opção, para ligá-la ou desligá-la. */
+  onToggle: (value: T) => void;
+  /** Rótulo do grupo para o leitor de tela. */
+  accessibilityLabel: string;
+};
+
+/** Opções em "pílulas", várias escolhidas ao mesmo tempo (ou nenhuma). */
+export function MultiChoiceChips<T extends string>({
+  options,
+  values,
+  onToggle,
+  accessibilityLabel,
+}: MultiChoiceChipsProps<T>) {
+  return (
+    <View accessibilityLabel={accessibilityLabel} style={styles.row}>
+      {options.map((option) => (
+        <Chip
+          key={option.value}
+          option={option}
+          role="checkbox"
+          selected={values.includes(option.value)}
+          onPress={() => onToggle(option.value)}
+        />
+      ))}
+    </View>
+  );
+}
+
+function Chip<T extends string>({
+  option,
+  role,
+  selected,
+  onPress,
+}: {
+  option: ChoiceChip<T>;
+  role: 'radio' | 'checkbox';
+  selected: boolean;
+  onPress: () => void;
+}) {
+  const theme = useTheme();
+  const color = selected ? theme.background : theme.text;
+  // Na múltipla escolha, o "✓" mostra o que está marcado sem depender só da cor.
+  const icon = role === 'checkbox' && selected ? 'check' : option.icon;
+
+  return (
+    <Pressable
+      accessibilityRole={role}
+      accessibilityState={{ checked: selected }}
+      accessibilityLabel={option.accessibilityLabel ?? option.label}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.chip,
+        selected
+          ? { backgroundColor: theme.primary, borderColor: theme.primary }
+          : { backgroundColor: theme.background, borderColor: theme.backgroundSelected },
+        pressed && styles.pressed,
+      ]}>
+      {icon ? <Icon name={icon} color={color} size={14} /> : null}
+      <LabelText type="smallBold" style={{ color }}>
+        {option.label}
+      </LabelText>
+    </Pressable>
   );
 }
 
