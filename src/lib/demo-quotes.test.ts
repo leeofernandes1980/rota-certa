@@ -12,9 +12,9 @@ function comoCotacoes(hoje = HOJE): Quote[] {
 }
 
 describe('cotações de exemplo', () => {
-  test('cerca de 25, válidas, marcadas como exemplo, todas antes de hoje', () => {
+  test('cerca de 25 (26), válidas, marcadas como exemplo, todas antes de hoje', () => {
     const seeds = gerarCotacoesDeExemplo(HOJE);
-    expect(seeds).toHaveLength(25);
+    expect(seeds).toHaveLength(26);
     for (const seed of seeds) {
       expect(validateQuoteInput(seed)).toBeNull();
       expect(seed.exemplo).toBe(true);
@@ -42,23 +42,31 @@ describe('cotações de exemplo', () => {
 
   test('mostram a calibração nível 2, com o outlier marcado e a sugestão', () => {
     const quotes = comoCotacoes();
-    const resultado = calibrarTarifa(quotes, 'app_carro', DEFAULT_SETTINGS.rideCar);
+    const resultado = calibrarTarifa(quotes, 'app_carro', DEFAULT_SETTINGS.rideCar, DEFAULT_SETTINGS.traffic);
 
     expect(resultado.nivel).toBe(2);
     expect(resultado.outliers).toEqual([INDICE_OUTLIER_DE_EXEMPLO + 1]);
     expect(resultado.sugerir).toBe(true);
     expect(resultado.mapeCalibrado).toBeLessThan(resultado.mapeAtual ?? 0);
-    // Não é a tarifa de exemplo exata: a tarifa dinâmica e a diferença entre os apps entram no
-    // ajuste (a recuperação exata é testada em calibracao.test.ts, sem dinâmica).
+    // A tarifa base sai só das corridas fora do pico, no nível de um app típico (entre o Uber e
+    // a 99, 8% mais barata): perto da tarifa do gerador, sem a dinâmica do pico no R$/min.
+    // Com ±1% de ruído e 14 corridas: 3,23 + 1,67/km + 0,23/min (gerador: 3,50 + 1,75 + 0,22).
     const sugeridas = resultado.tarifasSugeridas;
-    expect(sugeridas?.perKm).toBeGreaterThan(TARIFA_DE_EXEMPLO.porKm * 0.7);
-    expect(sugeridas?.perKm).toBeLessThan(TARIFA_DE_EXEMPLO.porKm * 1.3);
-    expect(sugeridas?.perMinute).toBeGreaterThan(0);
-    expect(sugeridas?.perMinute).toBeLessThan(0.5);
+    expect(resultado.usadasNaBase).toBe(14);
+    expect(sugeridas?.baseFare).toBeGreaterThan(TARIFA_DE_EXEMPLO.bandeirada * 0.8);
+    expect(sugeridas?.baseFare).toBeLessThan(TARIFA_DE_EXEMPLO.bandeirada * 1.05);
+    expect(sugeridas?.perKm).toBeGreaterThan(TARIFA_DE_EXEMPLO.porKm * 0.9);
+    expect(sugeridas?.perKm).toBeLessThan(TARIFA_DE_EXEMPLO.porKm * 1.05);
+    expect(sugeridas?.perMinute).toBeGreaterThan(TARIFA_DE_EXEMPLO.porMinuto * 0.9);
+    expect(sugeridas?.perMinute).toBeLessThan(TARIFA_DE_EXEMPLO.porMinuto * 1.1);
+    // Dinâmica do gerador no pico: +10% (7h), +20% (17h) e +4% (18h); a mediana fica perto de +10%.
+    expect(resultado.pico?.cotacoesNoPico).toBe(11);
+    expect(resultado.pico?.percentual).toBeGreaterThan(8);
+    expect(resultado.pico?.percentual).toBeLessThan(16);
   });
 
   test('mostram o comparativo: a 99 abaixo do Uber', () => {
-    const itens = comparativoPorApp(comoCotacoes(), 'app_carro', DEFAULT_SETTINGS.rideCar);
+    const itens = comparativoPorApp(comoCotacoes(), 'app_carro', DEFAULT_SETTINGS.rideCar, DEFAULT_SETTINGS.traffic);
     expect(itens).toHaveLength(1);
     expect(itens[0]).toMatchObject({ app: '99', referencia: 'uber' });
     expect(fraseDoComparativo(itens[0])).toMatch(/^Nas suas corridas, a 99 saiu em média \d+% abaixo do Uber\.$/);
@@ -68,7 +76,7 @@ describe('cotações de exemplo', () => {
     const quotes = comoCotacoes();
     const dica = dicaDeHorario(quotes, 17 * 60 + 10, HOJE);
     expect(dica).not.toBeNull();
-    expect(dica && fraseDaDica(dica)).toMatch(/^Saindo às 18:00, suas corridas costumam sair cerca de \d+% mais baratas \(base: 9 corridas\)\.$/);
+    expect(dica && fraseDaDica(dica)).toMatch(/^Saindo às 18:00, suas corridas costumam sair cerca de \d+% mais baratas \(base: 8 corridas\)\.$/);
     expect(faixasDeHorario(quotes, 'util').map((f) => f.hora)).toEqual([7, 12, 17, 18]);
     expect(faixasDeHorario(quotes, 'fimDeSemana').map((f) => f.hora)).toEqual([10, 20]);
   });
