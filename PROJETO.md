@@ -482,6 +482,11 @@ continuam visíveis depois do squash), e os textos de PRs e issues ficam públic
   telefones; prints e GIFs só com dados de demonstração
 - Commitar dados de terceiros sem licença para redistribuir (ex.: o CSV do Cittamobi)
 
+### Relatórios
+Relatórios só afirmam o que foi verificado. Antes de citar um teste, confirme que ele existe no
+arquivo e que aparece na saída do jest (cite o nome exato). Se um script de edição falhar no
+meio, rode `git status` e `git diff` antes de relatar.
+
 ### Ao terminar cada fase ou mudança
 1. Rodar tsc e lint
 2. Commitar na branch
