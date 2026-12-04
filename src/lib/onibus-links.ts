@@ -6,6 +6,7 @@
 
 import type { AppDeOnibus } from '@/constants/cidades';
 import type { Coordinates } from '@/lib/address';
+import { confirmarUmaVez, type Armazenamento, type Confirmar } from '@/lib/aviso-unico';
 import { isValidCoordinates, type Trajeto } from '@/lib/geo';
 
 // ---------------------------------------------------------------------------
@@ -39,17 +40,10 @@ export const AVISO_GOOGLE_MAPS = 'A origem e o destino serão enviados ao Google
 
 const CHAVE_AVISO_GOOGLE_MAPS = 'aviso-google-maps.v1';
 
-/** Armazenamento de chave e valor (expo-sqlite/kv-store no app). */
-export type Armazenamento = {
-  getItemAsync(chave: string): Promise<string | null>;
-  setItemAsync(chave: string, valor: string): Promise<void>;
-};
-
 export type AbrirGoogleMaps = {
   url: string;
   armazenamento: Armazenamento;
-  /** Mostra o aviso e devolve se o usuário quis continuar. */
-  confirmar: (aviso: string) => Promise<boolean>;
+  confirmar: Confirmar;
   abrirUrl: (url: string) => Promise<unknown>;
 };
 
@@ -63,12 +57,8 @@ export async function abrirGoogleMaps({
   confirmar,
   abrirUrl,
 }: AbrirGoogleMaps): Promise<boolean> {
-  // Sem conseguir ler, avisa de novo: é melhor repetir o aviso que enviar sem avisar.
-  const aceito = await armazenamento.getItemAsync(CHAVE_AVISO_GOOGLE_MAPS).catch(() => null);
-  if (!aceito) {
-    if (!(await confirmar(AVISO_GOOGLE_MAPS))) return false;
-    // Se não salvar, o aviso só aparece de novo na próxima vez.
-    await armazenamento.setItemAsync(CHAVE_AVISO_GOOGLE_MAPS, 'aceito').catch(() => {});
+  if (!(await confirmarUmaVez(armazenamento, CHAVE_AVISO_GOOGLE_MAPS, AVISO_GOOGLE_MAPS, confirmar))) {
+    return false;
   }
   await abrirUrl(url);
   return true;
