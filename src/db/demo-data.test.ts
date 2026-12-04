@@ -1,3 +1,4 @@
+import { mudancasNoBanco, type TabelaObservada } from '@/db/avisos';
 import { apagarDadosDeExemplo, contarDadosDeExemplo, gerarDadosDeExemplo } from '@/db/demo-data';
 import { migrateDbIfNeeded } from '@/db/migrations';
 import { createPlacesRepository } from '@/db/places-repository';
@@ -145,5 +146,46 @@ describe('apagarDadosDeExemplo', () => {
     await apagarDadosDeExemplo(db);
 
     expect(await places.listar()).toEqual([]);
+  });
+});
+
+describe('aviso às telas abertas', () => {
+  // Os eventos nativos podem chegar antes do commit. O aviso é publicado com os dados confirmados.
+  test('gerar e apagar avisam viagens, locais e cotações, já com os dados gravados', async () => {
+    const avisos: { tabelas: TabelaObservada[]; contagem: Promise<unknown> }[] = [];
+    const parar = mudancasNoBanco.ouvir((tabelas) =>
+      avisos.push({ tabelas: [...tabelas].sort(), contagem: contarDadosDeExemplo(db) })
+    );
+    try {
+      const criados = await gerarDadosDeExemplo(db, HOJE);
+      expect(avisos).toHaveLength(1);
+      expect(avisos[0].tabelas).toEqual(['places', 'quotes', 'trips']);
+      // Quando a tela recarrega, os dados já estão lá.
+      expect(await avisos[0].contagem).toEqual({
+        viagens: criados.viagens,
+        locais: criados.locais,
+        cotacoes: criados.cotacoes,
+      });
+
+      await apagarDadosDeExemplo(db);
+      expect(avisos).toHaveLength(2);
+      expect(avisos[1].tabelas).toEqual(['places', 'quotes', 'trips']);
+      expect(await avisos[1].contagem).toEqual({ viagens: 0, locais: 0, cotacoes: 0 });
+    } finally {
+      parar();
+    }
+  });
+
+  test('se a transação falhar, não avisa', async () => {
+    const ouvinte = jest.fn();
+    const parar = mudancasNoBanco.ouvir(ouvinte);
+    db.close();
+    try {
+      await expect(gerarDadosDeExemplo(db, HOJE)).rejects.toThrow();
+      expect(ouvinte).not.toHaveBeenCalled();
+    } finally {
+      parar();
+      db = createTestConnection();
+    }
   });
 });

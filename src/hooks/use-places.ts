@@ -1,7 +1,8 @@
-import { addDatabaseChangeListener, useSQLiteContext } from 'expo-sqlite';
-import { useEffect, useMemo, useState } from 'react';
+import { useSQLiteContext } from 'expo-sqlite';
+import { useCallback, useMemo } from 'react';
 
 import { createPlacesRepository, type PlacesRepository } from '@/db/places-repository';
+import { useObservedQuery } from '@/hooks/use-observed-query';
 import type { Place } from '@/lib/places';
 
 /** Repositório de locais ligado ao banco do app. */
@@ -16,39 +17,8 @@ export function usePlacesRepository(): PlacesRepository {
  */
 export function usePlaces(): { places: Place[]; loading: boolean; error: string | null } {
   const repository = usePlacesRepository();
-  const [places, setPlaces] = useState<Place[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    let active = true;
-
-    function load() {
-      repository
-        .listar()
-        .then((list) => {
-          if (!active) return;
-          setPlaces(list);
-          setError(null);
-        })
-        .catch(() => {
-          if (active) setError('Não foi possível carregar seus locais. Feche e abra o app de novo.');
-        })
-        .finally(() => {
-          if (active) setLoading(false);
-        });
-    }
-
-    load();
-    const subscription = addDatabaseChangeListener((event) => {
-      if (event.tableName === 'places') load();
-    });
-
-    return () => {
-      active = false;
-      subscription.remove();
-    };
-  }, [repository]);
-
+  const consultar = useCallback(() => repository.listar(), [repository]);
+  const { rows: places, loading, failed } = useObservedQuery('places', consultar);
+  const error = failed ? 'Não foi possível carregar seus locais. Feche e abra o app de novo.' : null;
   return { places, loading, error };
 }
