@@ -169,6 +169,7 @@ describe('abrirAppDeCorrida', () => {
       }),
       abrirUrl: jest.fn(async (_url: string) => true),
       aoMontarLink: jest.fn((_url: string) => {}),
+      aoAbrir: jest.fn(() => {}),
     };
   }
 
@@ -187,6 +188,7 @@ describe('abrirAppDeCorrida', () => {
     const opcoes = preparar({ app: APPS['99'], continuar: false });
 
     expect(await abrirAppDeCorrida(opcoes)).toBe('cancelado');
+    expect(opcoes.aoAbrir).not.toHaveBeenCalled();
     expect(opcoes.copiar).not.toHaveBeenCalled();
     expect(opcoes.abrirPacote).not.toHaveBeenCalled();
     expect(opcoes.abrirUrl).not.toHaveBeenCalled();
@@ -246,6 +248,21 @@ describe('abrirAppDeCorrida', () => {
 
     await expect(abrirAppDeCorrida(opcoes)).rejects.toThrow('sem área de transferência');
     expect(opcoes.abrirPacote).not.toHaveBeenCalled();
+  });
+
+  test('avisa a tela antes de abrir o outro app', async () => {
+    const opcoes = preparar({ app: APPS['99'] });
+    const ordem: string[] = [];
+    opcoes.aoAbrir.mockImplementation(() => void ordem.push('aoAbrir'));
+    opcoes.copiar.mockImplementation(async () => {
+      ordem.push('copiar');
+      return true;
+    });
+    opcoes.abrirPacote.mockImplementation(() => void ordem.push('abrirPacote'));
+
+    await abrirAppDeCorrida(opcoes);
+
+    expect(ordem).toEqual(['aoAbrir', 'copiar', 'abrirPacote']);
   });
 
   test('Uber com coordenada inválida lança erro', async () => {

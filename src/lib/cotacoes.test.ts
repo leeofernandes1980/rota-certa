@@ -1,5 +1,7 @@
 import {
   cotacoesRecentes,
+  ESPERA_PARADA,
+  esperaCotacao,
   JANELA_COTACAO_MS,
   minutosDoDia,
   quoteModeDoComparador,
@@ -120,5 +122,68 @@ describe('cotacoesRecentes', () => {
 
   test('cotação "no futuro" (relógio mudado) não conta', () => {
     expect(buscar([cotacao(-1)])).toEqual([]);
+  });
+});
+
+describe('esperaCotacao (voltar do app de corrida)', () => {
+  const pendente = { app: 'uber' as const, modo: 'app_carro' as const, rota: ROTA, estimativaCentavos: 1_525 };
+  const estadoDoApp = (estado: string) => ({ tipo: 'estadoDoApp' as const, estado });
+
+  function rodar(eventos: Parameters<typeof esperaCotacao>[1][]) {
+    return eventos.reduce(esperaCotacao, ESPERA_PARADA);
+  }
+
+  test('abriu, saiu e voltou: pergunta o valor', () => {
+    expect(
+      rodar([{ tipo: 'abriu', pendente }, estadoDoApp('background'), estadoDoApp('active')])
+    ).toEqual({ fase: 'perguntar', pendente });
+  });
+
+  test('o "inactive" do iOS no caminho não atrapalha', () => {
+    expect(
+      rodar([
+        { tipo: 'abriu', pendente },
+        estadoDoApp('inactive'),
+        estadoDoApp('background'),
+        estadoDoApp('inactive'),
+        estadoDoApp('active'),
+      ])
+    ).toMatchObject({ fase: 'perguntar' });
+  });
+
+  test('sem sair do app (ex.: só um aviso por cima), não pergunta', () => {
+    expect(
+      rodar([{ tipo: 'abriu', pendente }, estadoDoApp('inactive'), estadoDoApp('active')])
+    ).toEqual({ fase: 'abriu', pendente });
+  });
+
+  test('sem ter aberto um app de corrida, sair e voltar não pergunta nada', () => {
+    expect(rodar([estadoDoApp('background'), estadoDoApp('active')])).toEqual(ESPERA_PARADA);
+  });
+
+  test('salvar ou ignorar fecha; abrir outro app troca a pergunta', () => {
+    const perguntando = rodar([
+      { tipo: 'abriu', pendente },
+      estadoDoApp('background'),
+      estadoDoApp('active'),
+    ]);
+    expect(esperaCotacao(perguntando, { tipo: 'fechar' })).toEqual(ESPERA_PARADA);
+
+    const outro = { ...pendente, app: '99' as const };
+    expect(esperaCotacao(perguntando, { tipo: 'abriu', pendente: outro })).toEqual({
+      fase: 'abriu',
+      pendente: outro,
+    });
+  });
+
+  test('voltar de novo depois de perguntar mantém a pergunta', () => {
+    const perguntando = rodar([
+      { tipo: 'abriu', pendente },
+      estadoDoApp('background'),
+      estadoDoApp('active'),
+    ]);
+    expect(esperaCotacao(esperaCotacao(perguntando, estadoDoApp('background')), estadoDoApp('active'))).toEqual(
+      perguntando
+    );
   });
 });

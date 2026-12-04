@@ -127,3 +127,56 @@ export function cotacoesRecentes(
     (quote): quote is Quote => quote !== undefined
   );
 }
+
+// ---------------------------------------------------------------------------
+// "Quanto deu no app?" ao voltar para o Rota Certa
+// ---------------------------------------------------------------------------
+
+/** O que a tela sabe da corrida enquanto o usuário confere o preço no outro app. */
+export type CotacaoPendente = {
+  app: AppDeCorridaId;
+  modo: QuoteMode;
+  rota: RotaDaCotacao;
+  estimativaCentavos: number;
+};
+
+/**
+ * - `parado`: nada pendente.
+ * - `abriu`: o app de corrida está sendo aberto.
+ * - `fora`: o Rota Certa foi para o segundo plano.
+ * - `perguntar`: voltou; mostra "Quanto deu no [app]?".
+ */
+export type EsperaCotacao =
+  | { fase: 'parado' }
+  | { fase: 'abriu' | 'fora' | 'perguntar'; pendente: CotacaoPendente };
+
+export type EventoCotacao =
+  | { tipo: 'abriu'; pendente: CotacaoPendente }
+  /** Estado do app (AppState do React Native): `active`, `background` ou `inactive`. */
+  | { tipo: 'estadoDoApp'; estado: string }
+  /** Salvou, ignorou ou a abertura falhou. */
+  | { tipo: 'fechar' };
+
+export const ESPERA_PARADA: EsperaCotacao = { fase: 'parado' };
+
+/**
+ * Pergunta o valor só quando o usuário realmente saiu para o app de corrida e voltou. O
+ * `inactive` (iOS, na troca de apps; ou um aviso do sistema por cima) não conta como saída.
+ * Abrir outro app substitui a pergunta anterior.
+ */
+export function esperaCotacao(estado: EsperaCotacao, evento: EventoCotacao): EsperaCotacao {
+  switch (evento.tipo) {
+    case 'abriu':
+      return { fase: 'abriu', pendente: evento.pendente };
+    case 'fechar':
+      return ESPERA_PARADA;
+    case 'estadoDoApp':
+      if (estado.fase === 'abriu' && evento.estado === 'background') {
+        return { fase: 'fora', pendente: estado.pendente };
+      }
+      if (estado.fase === 'fora' && evento.estado === 'active') {
+        return { fase: 'perguntar', pendente: estado.pendente };
+      }
+      return estado;
+  }
+}
