@@ -118,7 +118,7 @@ function ComparisonView({ rota }: { rota: ComparisonRoute }) {
   // "Quanto deu no app?": percebe quando o usuário sai para o app de corrida e volta.
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (estado) =>
-      dispatchEspera({ tipo: 'estadoDoApp', estado })
+      dispatchEspera({ tipo: 'estadoDoApp', estado, agora: Date.now() })
     );
     return () => subscription.remove();
   }, []);
@@ -142,13 +142,19 @@ function ComparisonView({ rota }: { rota: ComparisonRoute }) {
       ? `Partida agora (${formatTimeHHMM(currentMinute)})`
       : `Partida às ${formatTimeHHMM(partidaMinutos)}`;
 
-  function aoAbrirApp(opcao: OpcaoDividida, app: AppDeCorridaId) {
+  function aoAbrirApp(opcao: OpcaoDividida, app: AppDeCorridaId, abertoEm: number) {
     const modo = quoteModeDoComparador(opcao.modo);
     if (!modo) return;
     dispatchEspera({
       tipo: 'abriu',
       // A estimativa guardada é a da corrida inteira, como o preço que o app mostra.
-      pendente: { app, modo, rota: rotaCotacao, estimativaCentavos: centavos((opcao.total ?? opcao).custo) },
+      pendente: {
+        app,
+        modo,
+        rota: rotaCotacao,
+        estimativaCentavos: centavos((opcao.total ?? opcao).custo),
+        abertoEm,
+      },
     });
   }
 
@@ -240,7 +246,7 @@ function ComparisonView({ rota }: { rota: ComparisonRoute }) {
                 <RideAppActions
                   apps={settings.rideApps.apps}
                   rota={rota}
-                  onOpen={(app) => aoAbrirApp(opcao, app)}
+                  onOpen={(app, abertoEm) => aoAbrirApp(opcao, app, abertoEm)}
                   onFail={() => dispatchEspera({ tipo: 'fechar' })}
                 />
               ) : null}

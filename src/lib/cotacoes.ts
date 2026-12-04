@@ -133,7 +133,12 @@ export type CotacaoPendente = {
   modo: QuoteMode;
   rota: RotaDaCotacao;
   estimativaCentavos: number;
+  /** Quando o app de corrida foi aberto pelo botão (ms desde 1970). */
+  abertoEm: number;
 };
+
+/** Depois disso a pendência vence: voltar ao Rota Certa não pergunta mais o valor. */
+export const VALIDADE_PENDENTE_MS = 30 * 60_000;
 
 /**
  * - `parado`: nada pendente.
@@ -147,17 +152,21 @@ export type EsperaCotacao =
 
 export type EventoCotacao =
   | { tipo: 'abriu'; pendente: CotacaoPendente }
-  /** Estado do app (AppState do React Native): `active`, `background` ou `inactive`. */
-  | { tipo: 'estadoDoApp'; estado: string }
+  /**
+   * Estado do app (AppState do React Native): `active`, `background` ou `inactive`. `agora` em
+   * ms desde 1970, para vencer a pendência.
+   */
+  | { tipo: 'estadoDoApp'; estado: string; agora: number }
   /** Salvou, ignorou ou a abertura falhou. */
   | { tipo: 'fechar' };
 
 export const ESPERA_PARADA: EsperaCotacao = { fase: 'parado' };
 
 /**
- * Pergunta o valor só quando o usuário realmente saiu para o app de corrida e voltou. O
- * `inactive` (iOS, na troca de apps; ou um aviso do sistema por cima) não conta como saída.
- * Abrir outro app substitui a pergunta anterior.
+ * Pergunta o valor só quando o usuário abriu um app de corrida pelo botão, saiu para ele e
+ * voltou: não a cada volta do Rota Certa ao primeiro plano. O `inactive` (iOS, na troca de apps;
+ * ou um aviso do sistema por cima) não conta como saída. Abrir outro app substitui a pergunta
+ * anterior; salvar ou ignorar limpa; depois de `VALIDADE_PENDENTE_MS` a pendência vence.
  */
 export function esperaCotacao(estado: EsperaCotacao, evento: EventoCotacao): EsperaCotacao {
   switch (evento.tipo) {
@@ -166,6 +175,8 @@ export function esperaCotacao(estado: EsperaCotacao, evento: EventoCotacao): Esp
     case 'fechar':
       return ESPERA_PARADA;
     case 'estadoDoApp':
+      if (estado.fase === 'parado') return estado;
+      if (evento.agora - estado.pendente.abertoEm > VALIDADE_PENDENTE_MS) return ESPERA_PARADA;
       if (estado.fase === 'abriu' && evento.estado === 'background') {
         return { fase: 'fora', pendente: estado.pendente };
       }

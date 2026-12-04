@@ -2,6 +2,7 @@ import {
   cotacoesRecentes,
   ESPERA_PARADA,
   esperaCotacao,
+  VALIDADE_PENDENTE_MS,
   JANELA_COTACAO_MS,
   quoteModeDoComparador,
   rotaDaCotacao,
@@ -126,8 +127,15 @@ describe('cotacoesRecentes', () => {
 });
 
 describe('esperaCotacao (voltar do app de corrida)', () => {
-  const pendente = { app: 'uber' as const, modo: 'app_carro' as const, rota: ROTA, estimativaCentavos: 1_525 };
-  const estadoDoApp = (estado: string) => ({ tipo: 'estadoDoApp' as const, estado });
+  const pendente = {
+    app: 'uber' as const,
+    modo: 'app_carro' as const,
+    rota: ROTA,
+    estimativaCentavos: 1_525,
+    abertoEm: 0,
+  };
+  // Por padrão, um minuto depois de abrir o app de corrida.
+  const estadoDoApp = (estado: string, agora = 60_000) => ({ tipo: 'estadoDoApp' as const, estado, agora });
 
   function rodar(eventos: Parameters<typeof esperaCotacao>[1][]) {
     return eventos.reduce(esperaCotacao, ESPERA_PARADA);
@@ -174,6 +182,23 @@ describe('esperaCotacao (voltar do app de corrida)', () => {
       fase: 'abriu',
       pendente: outro,
     });
+  });
+
+  test('a pendência vence em 30 minutos: voltar depois disso não pergunta', () => {
+    expect(VALIDADE_PENDENTE_MS).toBe(30 * 60_000);
+    const fora = rodar([{ tipo: 'abriu', pendente }, estadoDoApp('background')]);
+    expect(esperaCotacao(fora, estadoDoApp('active', VALIDADE_PENDENTE_MS))).toEqual({
+      fase: 'perguntar',
+      pendente,
+    });
+    expect(esperaCotacao(fora, estadoDoApp('active', VALIDADE_PENDENTE_MS + 1))).toEqual(ESPERA_PARADA);
+  });
+
+  test('pergunta esquecida na tela também vence ao sair e voltar depois de 30 minutos', () => {
+    const perguntando = rodar([{ tipo: 'abriu', pendente }, estadoDoApp('background'), estadoDoApp('active')]);
+    expect(esperaCotacao(perguntando, estadoDoApp('background', VALIDADE_PENDENTE_MS + 1))).toEqual(
+      ESPERA_PARADA
+    );
   });
 
   test('voltar de novo depois de perguntar mantém a pergunta', () => {
