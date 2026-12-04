@@ -57,6 +57,14 @@ erros com mensagem em português.
     endereço do destino vai para a área de transferência (expo-clipboard), o app avisa
     "Endereço do destino copiado: cole no app" e abre o app pelo pacote (declarado em
     `manifestQueries`); sem o app, a Play Store. No iOS só copia e pede para abrir o app.
+  - O que é copiado: o endereço; sem ele, o nome com a cidade da viagem ("Trabalho, Manaus");
+    fora das cidades configuradas, nada: o app avisa para digitar o destino (o nome sozinho
+    levaria a outro lugar).
+  - Os pontos saem da rota da Comparar (`pontosDaCorrida`), que lê **todos** os parâmetros da
+    Rota com `readComparisonParams` (src/lib/route-endpoints.ts), sem lista à mão na tela: a
+    Fase 9a teve um bug em que a tela não repassava os endereços e a origem atual (a 99 recebia
+    o nome do local; o Uber, sem `formatted_address`). O teste "da tela Rota ao app de corrida"
+    cobre esse caminho.
   - Antes da primeira vez, aviso "A origem e o destino serão enviados ao app escolhido."
     (src/lib/aviso-unico.ts, o mesmo mecanismo do Google Maps).
   - **O link não vai para log nenhum** (nem em desenvolvimento): ele leva a rota do usuário. A
@@ -236,6 +244,15 @@ faixa e aponta falta de fiscalização (p. 58).
   (ffmpeg: 360 px, 12 fps, paleta otimizada, até ~5 MB), com saída em docs/imagens/. Os vídeos
   brutos (docs/imagens/videos/) ficam fora do Git. Roteiro e nomes dos arquivos em
   docs/imagens/LEIA-ME.md.
+  - Os scripts exigem o **PowerShell 7** (`pwsh -NoProfile -File scripts/...`): no Windows
+    PowerShell 5.1 falham (`ProcessStartInfo.ArgumentList` não existe). Nunca `cmd /c`.
+- **Testes no aparelho por adb** (usuário de teste, com os locais de exemplo):
+  - App em primeiro plano: `adb shell dumpsys activity activities | Select-String "ResumedActivity:"`
+    (neste Android a linha é `ResumedActivity:`, não `mResumedActivity`).
+  - Apps de corrida logados: nenhum toque, digitação ou print com eles em primeiro plano. Para
+    voltar ao Rota Certa, use **HOME** e reabra pelo ícone: o BACK fica dentro do Uber.
+  - A área de transferência não é legível pelo shell (`cmd clipboard` não existe): cole com
+    `adb shell input keyevent 279` (PASTE) num campo do Rota Certa e leia pelo uiautomator.
 - **Minificação (R8)**: o template do SDK 58 liga `android.enableMinifyInReleaseBuilds`, então o
   APK/AAB passa pelo R8 e o Expo Go não. O react-native-maps traz o WorkManager 2.9.1 com o Room
   2.5.0, cuja regra ProGuard não preserva o construtor do banco gerado; no modo completo do R8 o
