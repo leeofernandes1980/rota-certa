@@ -15,6 +15,9 @@
  *   como faixa de −10% a +25% pela tarifa dinâmica (`FAIXA_APP`), sem ficar abaixo da corrida
  *   mínima.
  * - Ida e volta: a volta custa o mesmo que a ida.
+ * - Dividir a corrida: o custo do carro próprio e do carro por app é dividido entre as pessoas;
+ *   no ônibus cada um paga a sua tarifa e, na moto por app (um passageiro por moto), a sua
+ *   corrida.
  */
 
 import { centavos, formatarReais } from '@/lib/currency';
@@ -96,7 +99,7 @@ export type OpcaoTransporte = {
   observacao: string | null;
 };
 
-export type OpcaoClassificada = OpcaoTransporte & {
+export type OpcaoClassificada<T extends OpcaoTransporte = OpcaoTransporte> = T & {
   /** 0 = melhor possível; quanto menor, melhor o equilíbrio para a preferência dada. */
   pontuacao: number;
   selos: Selo[];
@@ -189,6 +192,51 @@ export function calcularOpcoes(entrada: EntradaComparacao): OpcaoTransporte[] {
 }
 
 // ---------------------------------------------------------------------------
+// Dividir a corrida
+// ---------------------------------------------------------------------------
+
+/** Opções do seletor "Dividir com": de 1 (sozinho) a 4 pessoas. */
+export const PESSOAS_OPCOES = [1, 2, 3, 4] as const;
+export const MAX_PESSOAS = PESSOAS_OPCOES[PESSOAS_OPCOES.length - 1];
+
+/**
+ * Modos em que o custo é da viagem inteira e pode ser dividido. A moto leva um passageiro só:
+ * cada pessoa pega a sua, como no ônibus.
+ */
+const MODOS_DIVISIVEIS: readonly Modo[] = ['carro', 'app'];
+
+export type CustoTotal = Pick<OpcaoTransporte, 'custo' | 'custoMinimo' | 'custoMaximo'>;
+
+export type OpcaoDividida = OpcaoTransporte & {
+  /** Custo da viagem inteira, antes de dividir; `null` se nada foi dividido. */
+  total: CustoTotal | null;
+};
+
+/** Número de pessoas válido: inteiro de 1 a `MAX_PESSOAS` (inválido vale 1). */
+export function normalizarPessoas(pessoas: number): number {
+  if (!Number.isFinite(pessoas)) return 1;
+  return Math.min(MAX_PESSOAS, Math.max(1, Math.floor(pessoas)));
+}
+
+/**
+ * Custos por pessoa. O carro próprio e o carro por app são divididos entre as pessoas (o total
+ * fica em `total`); no ônibus e na moto por app cada um paga o seu, então nada muda.
+ */
+export function dividirOpcoes(opcoes: readonly OpcaoTransporte[], pessoas: number): OpcaoDividida[] {
+  const n = normalizarPessoas(pessoas);
+  return opcoes.map((opcao) => {
+    if (n === 1 || !MODOS_DIVISIVEIS.includes(opcao.modo)) return { ...opcao, total: null };
+    return {
+      ...opcao,
+      custo: opcao.custo / n,
+      custoMinimo: opcao.custoMinimo / n,
+      custoMaximo: opcao.custoMaximo / n,
+      total: { custo: opcao.custo, custoMinimo: opcao.custoMinimo, custoMaximo: opcao.custoMaximo },
+    };
+  });
+}
+
+// ---------------------------------------------------------------------------
 // Classificação
 // ---------------------------------------------------------------------------
 
@@ -215,10 +263,10 @@ function normalizar(valor: number, minimo: number, maximo: number): number {
  *   melhor equilíbrio é o mais barato; com 1, o mais rápido.
  * - Desempate da ordem: menor custo, menor tempo e a ordem de `MODOS`.
  */
-export function classificarOpcoes(
-  opcoes: readonly OpcaoTransporte[],
+export function classificarOpcoes<T extends OpcaoTransporte>(
+  opcoes: readonly T[],
   preferencia: number
-): OpcaoClassificada[] {
+): OpcaoClassificada<T>[] {
   if (opcoes.length === 0) return [];
 
   const peso = Math.min(1, Math.max(0, Number.isFinite(preferencia) ? preferencia : 0.5));
@@ -234,7 +282,7 @@ export function classificarOpcoes(
   );
   const melhorPontuacao = Math.min(...pontuacoes);
 
-  const classificadas = opcoes.map((opcao, index): OpcaoClassificada => {
+  const classificadas = opcoes.map((opcao, index): OpcaoClassificada<T> => {
     const selos: Selo[] = [];
     if (custos[index] === menorCusto) selos.push('mais-barato');
     if (tempos[index] === menorTempo) selos.push('mais-rapido');
