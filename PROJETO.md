@@ -55,8 +55,11 @@ erros com mensagem em português.
     credenciais em código aberto.
   - 99 (`com.taxis99`) e inDrive (`sinet.startup.inDriver`): não publicam link com destino. O
     endereço do destino vai para a área de transferência (expo-clipboard), o app avisa
-    "Endereço do destino copiado: cole no app" e abre o app pelo pacote (declarado em
-    `manifestQueries`); sem o app, a Play Store. No iOS só copia e pede para abrir o app.
+    "Endereço copiado: <endereço resumido>. Toque em “Para onde?” e cole." e abre o app pelo
+    pacote (declarado em `manifestQueries`); sem o app, a Play Store. No iOS só copia e o aviso
+    pede para abrir o app ("Abra a 99, toque em…"). O aviso fica 10 s na tela
+    (`DURACAO_AVISO_COPIA_MS`) e é anunciado pelo leitor de tela; o resumo usa as duas primeiras
+    partes do endereço, com até 48 caracteres.
   - O que é copiado: o endereço; sem ele, o nome com a cidade da viagem ("Trabalho, Manaus");
     fora das cidades configuradas, nada: o app avisa para digitar o destino (o nome sozinho
     levaria a outro lugar).
@@ -96,10 +99,20 @@ erros com mensagem em português.
   estimativa_centavos (o valor central estimado da corrida inteira). **Sem coordenadas**: a rota
   é identificada pela distância e pela duração sem trânsito. A Comparar mostra "Cotado agora"
   com a cotação mais nova de cada app na mesma rota e no mesmo modo, até 15 minutos.
+  - **Migração 5** acrescenta `exemplo` (0 ou 1, como em `trips`) e `viagem_s`: os segundos de
+    viagem com trânsito, sem a espera pelo motorista, que são os minutos da fórmula da tarifa.
+    Sem eles a calibração não teria o tempo de cada corrida (a duração gravada é a sem
+    trânsito). As cotações da versão 4 ficam com `viagem_s` nulo e fora da calibração.
+  - Ajustes → **Minhas cotações** (src/app/cotacoes.tsx) lista, corrige o valor, exclui uma ou
+    todas e exporta em CSV (`gerarCsvCotacoes`, mesmas regras do CSV de viagens).
 - Datas em ISO 8601 UTC; meses e dias calculados no fuso do aparelho (src/lib/calendar.ts).
-- Dados de demonstração ficam marcados (`exemplo = 1`, em `trips` e, desde a versão 3, em
-  `places`) e podem ser apagados sem tocar nos reais. Viagens (src/lib/demo-trips.ts) e locais
-  (src/lib/demo-places.ts) são gerados e apagados juntos, numa transação só (src/db/demo-data.ts).
+- Dados de demonstração ficam marcados (`exemplo = 1`, em `trips`, desde a versão 3 em
+  `places` e desde a versão 5 em `quotes`) e podem ser apagados sem tocar nos reais. Viagens
+  (src/lib/demo-trips.ts), locais (src/lib/demo-places.ts) e cotações (src/lib/demo-quotes.ts)
+  são gerados e apagados juntos, numa transação só (src/db/demo-data.ts). As 25 cotações de
+  exemplo saem de uma tarifa conhecida (3,20 + 1,62/km + 0,21/min), com tarifa dinâmica por
+  horário, a 99 8% abaixo do Uber, ruído de ±2% e 1 valor fora do padrão (× 2,5), com semente
+  fixa: os prints mostram a calibração de nível 2, o comparativo por app e a dica de horário.
   Os locais de exemplo ficam em pontos públicos de Manaus (Arena da Amazônia, Teatro Amazonas,
   Parque do Mindu), para os prints nunca mostrarem endereços reais; se o usuário já tem Casa ou
   Trabalho, o de exemplo entra como "Outro".
@@ -129,6 +142,85 @@ constantes nomeadas para serem calibrados (ou trocados por dados de verdade) dep
   classificação, o gráfico e a projeção mensal usam o custo por pessoa.
 - **Projeção mensal**: custo da viagem × 2 (ida e volta, com a volta igual à ida) × dias por
   mês (padrão 22).
+
+## Calibração
+
+As cotações reais ajustam a estimativa dos apps de corrida (src/lib/calibracao.ts, estatística
+em src/lib/estatistica.ts; tudo puro, sem dependência nova). Tela: Ajustes → Calibrar tarifas.
+Cada modo (carro por app, moto por app) é calibrado à parte.
+
+### Pontos usados
+- Saem do cálculo as cotações **sem `viagem_s`** (gravadas antes da migração 5) e as em que a
+  estimativa com os ajustes atuais cai na **corrida mínima**: o preço delas não informa
+  bandeirada, R$/km nem R$/min.
+- A estimativa é recalculada com os ajustes **atuais** (`bandeirada + km × R$/km + min ×
+  R$/min`), não a gravada na hora: depois de uma atualização, a comparação continua justa.
+
+### Níveis
+| Nível | Quando | Modelo | Ao atualizar |
+| --- | --- | --- | --- |
+| 0 | menos de `MIN_COTACOES_NIVEL_1` = 5 válidas | nenhum | nada |
+| 1 | 5 ou mais | fator pessoal = mediana(valor ÷ estimativa) | multiplica bandeirada, R$/km e R$/min |
+| 2 | `MIN_COTACOES_NIVEL_2` = 8 ou mais **e** dados variados | valor = bandeirada + a·km + b·min | substitui os três |
+
+- **Dados variados**: amplitude de distância ≥ `AMPLITUDE_MINIMA_KM` = 5 km **e** número de
+  condição da matriz de projeto [1, km, min] < `CONDICAO_MAXIMA` = 30. O número de condição é
+  √(λmáx/λmín) de XᵀX com as colunas normalizadas (norma 1), autovalores por Jacobi. Com ritmo
+  quase fixo (min/km), km e minutos andam juntos e o número passa de 80; com corridas de ritmos
+  variados fica entre 10 e 20.
+- **Coeficientes não negativos** (NNLS por subconjuntos ativos): com 3 parâmetros há 2³ − 1 = 7
+  subconjuntos; para cada um, mínimos quadrados só com as colunas dele (as outras valem 0); fica
+  o de menor soma dos quadrados entre os que dão todos os coeficientes ≥ 0. Exato e simples de
+  conferir, ao contrário de um método iterativo. Se o R$/km sair 0 (os Ajustes exigem R$/km > 0),
+  fica o nível 1.
+- A corrida mínima e a espera pelo motorista nunca mudam. Valores arredondados aos centavos.
+
+### Robustez (outliers)
+Ajusta, calcula os resíduos **relativos** (valor ÷ previsto − 1; no nível 1, a razão
+valor ÷ estimativa), marca como fora do padrão quem fica além de ±`LIMITE_OUTLIER_MAD` = 3 MAD
+escalonados (× 1,4826, equivalente ao desvio-padrão numa normal) da mediana, e reajusta **uma
+vez** sem eles. A dispersão tem piso de `PISO_DISPERSAO_RELATIVA` = 5%: com dados quase
+perfeitos, o MAD seria minúsculo e marcaria variações normais (ex.: um app 8% mais barato).
+- Por que resíduo relativo: com o absoluto, as corridas longas (R$ 40, R$ 50) tinham resíduos
+  maiores só pelo tamanho e eram marcadas por engano.
+- Por que corte por MAD e não Huber/IRLS: dá uma lista clara de "cotações fora do padrão" para
+  mostrar em Minhas cotações, e é conferível à mão. Um valor × 10 não desloca o ajuste (teste).
+
+### Validação leave-one-out
+Cada cotação é prevista por um modelo ajustado **sem ela** (no mesmo nível do ajuste completo,
+ou no nível 1 se sem ela os dados perderem a variedade). Compara-se o MAPE (erro absoluto médio
+percentual) dessas previsões com o dos ajustes atuais, nas mesmas cotações (fora os outliers do
+ajuste completo, que dominariam as duas médias). Só sugere atualizar se
+MAPE calibrado ≤ MAPE atual × (1 − `MELHORA_MINIMA_RELATIVA`), com `MELHORA_MINIMA_RELATIVA` =
+0,1 (10% relativos). "Atualizar ajustes" pede confirmação e guarda os valores anteriores no
+kv-store (`calibracao-tarifas-anteriores.v1`, por modo) para o "Desfazer".
+
+### Comparativo por app (informativo)
+Com pelo menos `MIN_COTACOES_POR_APP` = 5 cotações de cada app no modo (fora outliers e
+corrida mínima), compara a média de valor ÷ estimativa de cada um com a do primeiro na ordem
+Uber, 99, inDrive. A razão desconta a diferença de distância e tempo das corridas. Não altera
+os ajustes.
+
+### "Quando sai mais caro para você" e a dica na Comparar (src/lib/horarios-caros.ts)
+- Razão valor ÷ estimativa gravada (a que o app mostrou na hora) por faixa de 1 hora e por tipo
+  de dia (útil × fim de semana, no fuso do aparelho; feriados contam como dia útil). Carro e
+  moto juntos. Cada faixa usa a mediana e só aparece com `MIN_COTACOES_POR_FAIXA` = 3 cotações,
+  com o N visível (aba Histórico).
+- Dica na Comparar: compara a faixa da partida com a hora seguinte (a que cai em 20 a 60 min).
+  Só aparece se as duas tiverem 3 cotações e a seguinte for pelo menos `DIFERENCA_MINIMA_DICA`
+  = 10% mais barata na mediana. A saída sugerida é o início da hora seguinte, ou 20 minutos
+  depois da partida se o início estiver mais perto. Às 23h não olha o dia seguinte. Sem dados,
+  nada é mostrado.
+
+### Limitações conhecidas
+- **Tarifa dinâmica × preço por minuto.** No pico, o trânsito alonga a corrida e a tarifa
+  dinâmica sobe ao mesmo tempo: a regressão tende a atribuir parte da dinâmica ao R$/min. Nos
+  dados de exemplo (R$/min real 0,21), o ajuste dá 2,80 + 1,38/km + 0,36/min, que ainda reduz o
+  MAPE de 10,7% para 7,5% porque prevê bem as corridas típicas do usuário. Os coeficientes são
+  "o que melhor descreve as suas corridas", não a tabela oficial do app.
+- A amostra é do próprio usuário (rotas e horários que ele usa): a calibração pode errar mais
+  em rotas muito diferentes.
+- Os apps não publicam a fórmula; nenhum preço é obtido por API ou raspagem.
 
 ## Trânsito por cidade e espera do ônibus
 
