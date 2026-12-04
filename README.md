@@ -189,8 +189,9 @@ sentido são estimativas do projeto. Premissas completas no [PROJETO.md](PROJETO
 
 - ~~**Fase 9b: "Minhas cotações"**~~ (feito): lista, edição, exclusão e CSV das cotações,
   calibração da tarifa, "Quando sai mais caro para você" e a dica de horário.
-- **Calibração:** com mais dados, calibrar também o fator de trânsito e a faixa da tarifa
-  dinâmica (hoje −10% a +25%) pelas cotações.
+- **Calibração:** com mais dados, calibrar também o fator de trânsito pelas cotações.
+- **Depois da Fase 9c:** usar a dinâmica observada no pico para ajustar a faixa estimada dos
+  apps na Comparar (hoje fixa em −10% a +25%), com N mínimo de cotações.
 - **Deep links da 99 e do inDrive:** os dois não têm link público com destino; o app copia o
   endereço e o usuário cola. Se as empresas publicarem deep links, integrar.
 - **v1.1: atribuição do OpenStreetMap tocável.** O texto "© colaboradores do OpenStreetMap" da

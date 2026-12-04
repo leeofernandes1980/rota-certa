@@ -176,8 +176,14 @@ Se um app mais barato aparece mais em corridas rápidas (ou lentas), a regressã
 desconto do app com o R$/min. Antes do nível 2, cada valor é dividido pelo fator do seu app
 (`normalizarPorApp`: mediana de valor ÷ previsto no app sobre a de todas), em 3 iterações de
 regressão → fatores → regressão. A tarifa fica no nível de um app típico das suas corridas.
-Apps com menos de 3 cotações ficam com fator 1. A previsão da validação não usa o app (os
+Apps com menos de 3 cotações ficam com fator 1; com um app só, o fator é 1 e os valores não
+mudam. Os fatores são medidos só entre as cotações fora do pico (as mesmas da regressão), então
+a dinâmica do pico não entra no fator de nenhum app. A previsão da validação não usa o app (os
 Ajustes têm uma tarifa só).
+- Teste: a 99 10% mais barata em 3 das 5 corridas rápidas e 2 das 7 lentas. Com a
+  normalização, 3,206 + 1,614/km + 0,2084/min (real 3,20 + 1,62 + 0,21); sem ela, 0,309/min.
+- Se um app aparecesse **só** nas corridas rápidas, desconto e R$/min seriam indistinguíveis:
+  nenhum método separa os dois, e a validação leave-one-out é a proteção.
 
 ### Pontos usados
 - Saem do cálculo as cotações **sem `viagem_s`** (gravadas antes da migração 5) e as em que a
