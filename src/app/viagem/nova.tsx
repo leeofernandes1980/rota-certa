@@ -18,38 +18,16 @@ import { calcularOpcoes, classificarOpcoes } from '@/lib/comparador';
 import { centavos, formatarFaixaReais, formatarReais } from '@/lib/currency';
 import {
   parseRegisterTripParams,
+  readRegisterTripParams,
   type ComparisonRoute,
-  type RegisterTripParams,
 } from '@/lib/route-endpoints';
 import { formatarDistancia, formatarDuracao } from '@/lib/routing';
 import { modoDoComparador, registroDaOpcao, tripModeDoComparador, type TripMode } from '@/lib/trips';
 
 export default function NovaViagemScreen() {
   const router = useRouter();
-  const params = useLocalSearchParams<Partial<RegisterTripParams>>();
-  const dados = useMemo(
-    () =>
-      parseRegisterTripParams({
-        origemNome: params.origemNome,
-        destinoNome: params.destinoNome,
-        distancia: params.distancia,
-        duracao: params.duracao,
-        origem: params.origem,
-        destino: params.destino,
-        corredores: params.corredores,
-        partida: params.partida,
-      }),
-    [
-      params.origemNome,
-      params.destinoNome,
-      params.distancia,
-      params.duracao,
-      params.origem,
-      params.destino,
-      params.corredores,
-      params.partida,
-    ]
-  );
+  const chaveDosDados = JSON.stringify(readRegisterTripParams(useLocalSearchParams()));
+  const dados = useMemo(() => parseRegisterTripParams(JSON.parse(chaveDosDados)), [chaveDosDados]);
 
   if (!dados) {
     return (

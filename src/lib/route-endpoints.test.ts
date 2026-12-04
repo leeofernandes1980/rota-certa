@@ -10,6 +10,8 @@ import {
   parseComparisonParams,
   parseRegisterTripParams,
   parseRouteTarget,
+  readComparisonParams,
+  readRegisterTripParams,
   routeTargetAddress,
   routeTargetName,
   type Endpoint,
@@ -298,6 +300,43 @@ describe('buildRegisterTripParams / parseRegisterTripParams', () => {
 
   test('sem rota não há registro', () => {
     expect(parseRegisterTripParams({ partida: '600' })).toBeNull();
+  });
+});
+
+describe('readComparisonParams / readRegisterTripParams', () => {
+  const rota = {
+    origemNome: 'Minha localização',
+    destinoNome: 'Trabalho (exemplo)',
+    origemAtual: true,
+    origemEndereco: null,
+    destinoEndereco: 'Teatro Amazonas, Largo de São Sebastião, Centro, Manaus',
+    distanciaMetros: 6_200,
+    duracaoSegundos: 420,
+    trajeto: {
+      origem: { latitude: -3.1, longitude: -60.01 },
+      destino: { latitude: -3.1302835, longitude: -60.0234054 },
+    },
+    corredores: ['constantino-nery'],
+  };
+
+  test('lê todos os parâmetros que a Rota escreve: nada se perde no caminho', () => {
+    // Regressão: a Comparar listava as chaves à mão e deixou de fora os endereços e a origem atual.
+    const params = buildComparisonParams(rota);
+    expect(readComparisonParams(params)).toEqual(params);
+    expect(parseComparisonParams(readComparisonParams(params))).toEqual(rota);
+  });
+
+  test('ignora parâmetros de outras telas e usa o primeiro valor de uma chave repetida', () => {
+    const params = buildComparisonParams(rota);
+    expect(
+      readComparisonParams({ ...params, partida: '600', outro: 'x', destinoNome: ['A', 'B'], origem: undefined })
+    ).toEqual({ ...params, destinoNome: 'A', origem: undefined });
+  });
+
+  test('o registro lê a rota inteira e a partida', () => {
+    const params = buildRegisterTripParams(rota, 600);
+    expect(readRegisterTripParams({ ...params, outro: 'x' })).toEqual(params);
+    expect(parseRegisterTripParams(readRegisterTripParams(params))).toEqual({ rota, partidaMinutos: 600 });
   });
 });
 

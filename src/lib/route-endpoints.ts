@@ -263,6 +263,52 @@ function parseNonNegative(text: string | undefined): number | null {
 /** Parâmetros do modal "Registrar viagem": a rota comparada e o horário de partida usado. */
 export type RegisterTripParams = ComparisonParams & { partida: string };
 
+/**
+ * Todas as chaves que `buildComparisonParams` escreve. O tipo obriga a listar cada campo de
+ * `ComparisonParams`: um campo novo que a tela esquecesse de ler (como já aconteceu com os
+ * endereços) não compila.
+ */
+const COMPARISON_PARAM_KEYS: Record<keyof ComparisonParams, true> = {
+  origemNome: true,
+  destinoNome: true,
+  origemAtual: true,
+  origemEndereco: true,
+  destinoEndereco: true,
+  distancia: true,
+  duracao: true,
+  origem: true,
+  destino: true,
+  corredores: true,
+};
+
+const REGISTER_TRIP_PARAM_KEYS: Record<keyof RegisterTripParams, true> = {
+  ...COMPARISON_PARAM_KEYS,
+  partida: true,
+};
+
+/** Parâmetros da URL como o Expo Router entrega: texto, lista (chave repetida) ou ausente. */
+export type RawParams = Readonly<Record<string, string | string[] | undefined>>;
+
+function pickParams<K extends string>(raw: RawParams, keys: Record<K, true>): Partial<Record<K, string>> {
+  const result: Partial<Record<K, string>> = {};
+  for (const key of Object.keys(keys) as K[]) {
+    const value = raw[key];
+    const text = Array.isArray(value) ? value[0] : value;
+    if (typeof text === 'string') result[key] = text;
+  }
+  return result;
+}
+
+/** Só os parâmetros da Comparar, todos eles, prontos para `parseComparisonParams`. */
+export function readComparisonParams(raw: RawParams): Partial<ComparisonParams> {
+  return pickParams(raw, COMPARISON_PARAM_KEYS);
+}
+
+/** Só os parâmetros do registro de viagem, prontos para `parseRegisterTripParams`. */
+export function readRegisterTripParams(raw: RawParams): Partial<RegisterTripParams> {
+  return pickParams(raw, REGISTER_TRIP_PARAM_KEYS);
+}
+
 export function buildRegisterTripParams(
   route: ComparisonRoute,
   partidaMinutos: number

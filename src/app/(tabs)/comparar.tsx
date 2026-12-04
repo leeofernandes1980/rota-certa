@@ -46,7 +46,7 @@ import { corredoresPorId } from '@/lib/corredores';
 import {
   buildRegisterTripParams,
   parseComparisonParams,
-  type ComparisonParams,
+  readComparisonParams,
   type ComparisonRoute,
 } from '@/lib/route-endpoints';
 import { formatarDistancia } from '@/lib/routing';
@@ -60,34 +60,10 @@ import {
 
 export default function CompararScreen() {
   const router = useRouter();
-  const params = useLocalSearchParams<Partial<ComparisonParams>>();
-  const rota = useMemo(
-    () =>
-      parseComparisonParams({
-        origemNome: params.origemNome,
-        destinoNome: params.destinoNome,
-        origemAtual: params.origemAtual,
-        origemEndereco: params.origemEndereco,
-        destinoEndereco: params.destinoEndereco,
-        distancia: params.distancia,
-        duracao: params.duracao,
-        origem: params.origem,
-        destino: params.destino,
-        corredores: params.corredores,
-      }),
-    [
-      params.origemNome,
-      params.destinoNome,
-      params.origemAtual,
-      params.origemEndereco,
-      params.destinoEndereco,
-      params.distancia,
-      params.duracao,
-      params.origem,
-      params.destino,
-      params.corredores,
-    ]
-  );
+  // Lê todos os parâmetros que a Rota escreve (src/lib/route-endpoints.ts), sem lista à mão.
+  // A chave em texto mantém a rota estável enquanto os parâmetros não mudam.
+  const chaveDaRota = JSON.stringify(readComparisonParams(useLocalSearchParams()));
+  const rota = useMemo(() => parseComparisonParams(JSON.parse(chaveDaRota)), [chaveDaRota]);
 
   if (!rota) {
     return (
@@ -252,6 +228,7 @@ function ComparisonView({ rota }: { rota: ComparisonRoute }) {
                 <RideAppActions
                   apps={settings.rideApps.apps}
                   rota={rota}
+                  cidade={cidade?.nome ?? null}
                   onOpen={(app, abertoEm) => aoAbrirApp(opcao, app, abertoEm)}
                   onFail={() => dispatchEspera({ tipo: 'fechar' })}
                 />
