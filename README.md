@@ -170,6 +170,9 @@ sentido são estimativas do projeto. Premissas completas no [PROJETO.md](PROJETO
 
 ## Roadmap
 
+- **Fase 9b: "Minhas cotações".** Listar, editar e excluir uma cotação, e excluir todas.
+  Até lá, as cotações registradas não podem ser apagadas pelo app (pendência conhecida da
+  Fase 9a). A exportação CSV passa a poder incluir as cotações; hoje ela traz só as viagens.
 - **v1.1: atribuição do OpenStreetMap tocável.** O texto "© colaboradores do OpenStreetMap" da
   busca e da rota passa a abrir openstreetmap.org/copyright, como pedem as diretrizes de
   atribuição da OSMF. Exige um build novo.
