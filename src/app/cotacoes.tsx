@@ -30,7 +30,7 @@ export default function MinhasCotacoesScreen() {
   const outliers = outliersDasCotacoes(quotes, {
     app_carro: settings.rideCar,
     app_moto: settings.rideMoto,
-  });
+  }, settings.traffic);
 
   async function exportar() {
     setExporting(true);

@@ -12,7 +12,9 @@ import {
   formatarPercentual,
   fraseDaCalibracao,
   fraseDoComparativo,
+  fraseDoPico,
   MELHORA_MINIMA_RELATIVA,
+  rotuloDaBase,
   type ComparativoApp,
   type ResultadoCalibracao,
   type TarifasCalibraveis,
@@ -51,6 +53,8 @@ export function CalibrationCard({
 }: CalibrationCardProps) {
   const theme = useTheme();
   const frase = fraseDaCalibracao(resultado);
+  const base = rotuloDaBase(resultado);
+  const modeloBase = resultado.modelo?.nivel === 2 ? resultado.modelo : null;
   const { mapeAtual, mapeCalibrado, tarifasSugeridas } = resultado;
   const excluidas = [
     resultado.semTempo > 0
@@ -83,6 +87,28 @@ export function CalibrationCard({
         </View>
       ) : null}
 
+      {base && modeloBase ? (
+        <View style={styles.group}>
+          <ThemedText type="smallBold">{base}</ThemedText>
+          <ThemedText type="small">
+            {formatarReais(modeloBase.bandeirada)} + {formatarReais(modeloBase.porKm)}/km +{' '}
+            {formatarReais(modeloBase.porMinuto)}/min
+          </ThemedText>
+        </View>
+      ) : null}
+
+      {resultado.pico ? (
+        <View style={styles.highlight}>
+          <FirstLineAligned>
+            <Icon name="clock" color={theme.primary} size={16} />
+          </FirstLineAligned>
+          <ThemedText type="small" style={styles.flex}>
+            {fraseDoPico(resultado.pico)} O pico é tratado como tarifa dinâmica: não entra na
+            tarifa base.
+          </ThemedText>
+        </View>
+      ) : null}
+
       {mapeAtual !== null && mapeCalibrado !== null ? (
         <View
           style={styles.mape}
@@ -108,8 +134,9 @@ export function CalibrationCard({
       ) : null}
       {mapeAtual !== null ? (
         <ThemedText type="small" themeColor="textSecondary">
-          Erro médio entre a estimativa e o preço real. No calibrado, cada corrida é prevista sem
-          ela mesma no cálculo, para o teste ser justo.
+          Erro médio entre a estimativa e o preço real
+          {resultado.avaliadas === 'fora-do-pico' ? ', nas corridas fora do pico' : ''}. No
+          calibrado, cada corrida é prevista sem ela mesma no cálculo, para o teste ser justo.
         </ThemedText>
       ) : null}
 

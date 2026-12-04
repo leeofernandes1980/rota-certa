@@ -77,7 +77,7 @@ export default function CalibrarTarifasScreen() {
 
   function confirmApply(modo: QuoteMode) {
     const atuais = settings[GRUPO_DO_MODO[modo]];
-    const sugeridas = calibrarTarifa(quotes, modo, atuais).tarifasSugeridas;
+    const sugeridas = calibrarTarifa(quotes, modo, atuais, settings.traffic).tarifasSugeridas;
     if (!sugeridas) return;
     Alert.alert(
       `Atualizar ${QUOTE_MODE_LABELS[modo].toLowerCase()}?`,
@@ -146,8 +146,8 @@ export default function CalibrarTarifasScreen() {
         return (
           <CalibrationCard
             key={modo}
-            resultado={calibrarTarifa(quotes, modo, tarifas)}
-            comparativo={comparativoPorApp(quotes, modo, tarifas)}
+            resultado={calibrarTarifa(quotes, modo, tarifas, settings.traffic)}
+            comparativo={comparativoPorApp(quotes, modo, tarifas, settings.traffic)}
             tarifas={tarifas}
             anteriores={anteriores[modo]}
             busy={busy}
