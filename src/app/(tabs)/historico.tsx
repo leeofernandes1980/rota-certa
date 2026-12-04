@@ -5,6 +5,7 @@ import { ActivityIndicator, Alert, StyleSheet, View } from 'react-native';
 import { BarRows } from '@/components/bar-rows';
 import { Button } from '@/components/button';
 import { EmptyState } from '@/components/empty-state';
+import { ExpensiveHoursSection } from '@/components/expensive-hours-section';
 import { FirstLineAligned } from '@/components/first-line-aligned';
 import { Icon } from '@/components/icon';
 import { MODE_ICONS } from '@/components/mode-card';
@@ -16,6 +17,7 @@ import { SummaryTiles } from '@/components/summary-tiles';
 import { ThemedText } from '@/components/themed-text';
 import { TripList } from '@/components/trip-list';
 import { Spacing } from '@/constants/theme';
+import { useAllQuotes } from '@/hooks/use-quotes';
 import { useTheme } from '@/hooks/use-theme';
 import { useTrips, useTripsRepository } from '@/hooks/use-trips';
 import {
@@ -30,6 +32,7 @@ import {
 } from '@/lib/calendar';
 import { gerarCsvViagens, nomeArquivoCsv } from '@/lib/csv';
 import { formatarCentavos } from '@/lib/currency';
+import { tipoDeDia } from '@/lib/horarios-caros';
 import {
   agruparPorDia,
   frasesDeInsight,
@@ -54,6 +57,7 @@ export default function HistoricoScreen() {
   const [mesEscolhido, setMesEscolhido] = useState<MesRef | null>(null);
   const mes = mesEscolhido && compararMeses(mesEscolhido, mesAtual) <= 0 ? mesEscolhido : mesAtual;
   const [exporting, setExporting] = useState(false);
+  const { quotes } = useAllQuotes();
 
   const { trips, loading, error } = useTrips(
     inicioDoMes(somarMeses(mes, -(MESES_NA_SERIE - 1))),
@@ -216,6 +220,10 @@ export default function HistoricoScreen() {
           </View>
         </>
       )}
+
+      {quotes.length > 0 ? (
+        <ExpensiveHoursSection quotes={quotes} tipoInicial={tipoDeDia(hoje)} />
+      ) : null}
 
       <Button
         title="Exportar CSV"

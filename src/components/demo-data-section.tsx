@@ -9,12 +9,13 @@ import { useSingleFlight } from '@/hooks/use-single-flight';
 import type { ContagemExemplos } from '@/db/demo-data';
 import { PLACE_TYPE_LABELS } from '@/lib/places';
 
-function descreverContagem({ viagens, locais }: ContagemExemplos): string {
-  return `${viagens} ${viagens === 1 ? 'viagem' : 'viagens'} e ${locais} ${locais === 1 ? 'local' : 'locais'}`;
+function descreverContagem({ viagens, locais, cotacoes }: ContagemExemplos): string {
+  return `${viagens} ${viagens === 1 ? 'viagem' : 'viagens'}, ${locais} ${locais === 1 ? 'local' : 'locais'} e ${cotacoes} ${cotacoes === 1 ? 'cotação' : 'cotações'}`;
 }
 
 /**
- * Dados de demonstração para prints e GIFs do portfólio: viagens e locais salvos de exemplo.
+ * Dados de demonstração para prints e GIFs do portfólio: viagens, locais salvos e cotações de
+ * exemplo.
  * A tela de Ajustes só mostra esta seção em desenvolvimento (`__DEV__`) ou no modo
  * demonstração (`EXPO_PUBLIC_MODO_DEMO=true`, ver `src/lib/demo-mode.ts`).
  */
@@ -37,7 +38,7 @@ export function DemoDataSection() {
   function generate() {
     void run(async () => {
       const existentes = await demo.contar();
-      if (existentes.viagens + existentes.locais > 0) {
+      if (existentes.viagens + existentes.locais + existentes.cotacoes > 0) {
         Alert.alert(
           'Já há dados de exemplo',
           `Existem ${descreverContagem(existentes)} de exemplo. Apague-os antes de gerar de novo.`
@@ -59,13 +60,13 @@ export function DemoDataSection() {
   function confirmDelete() {
     void run(async () => {
       const existentes = await demo.contar();
-      if (existentes.viagens + existentes.locais === 0) {
+      if (existentes.viagens + existentes.locais + existentes.cotacoes === 0) {
         Alert.alert('Nada para apagar', 'Não há dados de exemplo.');
         return;
       }
       Alert.alert(
         'Apagar dados de exemplo?',
-        `${descreverContagem(existentes)} de exemplo serão apagados. As viagens e os locais que você salvou não mudam.`,
+        `${descreverContagem(existentes)} de exemplo serão apagados. As viagens, os locais e as cotações que você salvou não mudam.`,
         [
           { text: 'Cancelar', style: 'cancel' },
           {

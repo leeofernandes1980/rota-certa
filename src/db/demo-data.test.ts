@@ -1,9 +1,11 @@
 import { apagarDadosDeExemplo, contarDadosDeExemplo, gerarDadosDeExemplo } from '@/db/demo-data';
 import { migrateDbIfNeeded } from '@/db/migrations';
 import { createPlacesRepository } from '@/db/places-repository';
+import { createQuotesRepository } from '@/db/quotes-repository';
 import { createTestConnection, type TestConnection } from '@/db/test-connection';
 import { createTripsRepository } from '@/db/trips-repository';
 import { LOCAIS_DE_EXEMPLO } from '@/lib/demo-places';
+import { gerarCotacoesDeExemplo } from '@/lib/demo-quotes';
 import { gerarViagensDeExemplo } from '@/lib/demo-trips';
 import type { PlaceInput, PlaceType } from '@/lib/places';
 import type { TripInput } from '@/lib/trips';
@@ -42,15 +44,21 @@ function viagemReal(): TripInput {
 }
 
 describe('gerarDadosDeExemplo', () => {
-  test('cria as viagens e os locais de exemplo, todos marcados', async () => {
+  test('cria as viagens, os locais e as cotações de exemplo, todos marcados', async () => {
     const criados = await gerarDadosDeExemplo(db, HOJE);
 
     expect(criados).toEqual({
       viagens: gerarViagensDeExemplo(HOJE).length,
       locais: LOCAIS_DE_EXEMPLO.length,
+      cotacoes: gerarCotacoesDeExemplo(HOJE).length,
       convertidos: [],
     });
-    expect(await contarDadosDeExemplo(db)).toEqual({ viagens: criados.viagens, locais: criados.locais });
+    expect(await contarDadosDeExemplo(db)).toEqual({
+      viagens: criados.viagens,
+      locais: criados.locais,
+      cotacoes: criados.cotacoes,
+    });
+    expect((await createQuotesRepository(db).listarTodas()).every((cotacao) => cotacao.exemplo)).toBe(true);
 
     const locais = await createPlacesRepository(db).listar();
     expect(locais.map((local) => [local.nome, local.tipo, local.exemplo])).toEqual([
@@ -77,28 +85,55 @@ describe('gerarDadosDeExemplo', () => {
 
     await expect(gerarDadosDeExemplo(db, HOJE)).rejects.toThrow(/falha/);
 
-    expect(await contarDadosDeExemplo(db)).toEqual({ viagens: 0, locais: 0 });
+    expect(await contarDadosDeExemplo(db)).toEqual({ viagens: 0, locais: 0, cotacoes: 0 });
     expect(await createPlacesRepository(db).listar()).toEqual([]);
   });
 });
 
 describe('apagarDadosDeExemplo', () => {
-  test('remove viagens e locais de exemplo sem tocar nos reais', async () => {
+  test('remove viagens, locais e cotações de exemplo sem tocar nos reais', async () => {
     const places = createPlacesRepository(db);
     const trips = createTripsRepository(db);
+    const quotes = createQuotesRepository(db);
     const trabalho = await places.criar(localReal('Meu trabalho', 'trabalho'));
     const viagem = await trips.criar(viagemReal(), HOJE);
+    const cotacao = await quotes.inserir(
+      {
+        app: 'uber',
+        modo: 'app_carro',
+        distanciaM: 6_200,
+        duracaoS: 420,
+        horario: 600,
+        valorCentavos: 1_490,
+        estimativaCentavos: 1_425,
+        viagemS: 780,
+      },
+      HOJE
+    );
     const criados = await gerarDadosDeExemplo(db, HOJE);
 
-    expect(await apagarDadosDeExemplo(db)).toEqual({ viagens: criados.viagens, locais: criados.locais });
+    expect(await apagarDadosDeExemplo(db)).toEqual({
+      viagens: criados.viagens,
+      locais: criados.locais,
+      cotacoes: criados.cotacoes,
+    });
 
-    expect(await contarDadosDeExemplo(db)).toEqual({ viagens: 0, locais: 0 });
+    expect(await contarDadosDeExemplo(db)).toEqual({ viagens: 0, locais: 0, cotacoes: 0 });
     expect(await places.listar()).toEqual([trabalho]);
     expect(await trips.listarTodas()).toEqual([viagem]);
+    expect(await quotes.listarTodas()).toEqual([cotacao]);
   });
 
   test('sem dados de exemplo, não apaga nada', async () => {
-    expect(await apagarDadosDeExemplo(db)).toEqual({ viagens: 0, locais: 0 });
+    expect(await apagarDadosDeExemplo(db)).toEqual({ viagens: 0, locais: 0, cotacoes: 0 });
+  });
+
+  test('tudo ou nada: se as cotações falham, nem viagens nem locais de exemplo ficam', async () => {
+    db.execRaw(`CREATE TRIGGER falha BEFORE INSERT ON quotes BEGIN SELECT RAISE(ABORT, 'falha'); END`);
+
+    await expect(gerarDadosDeExemplo(db, HOJE)).rejects.toThrow(/falha/);
+
+    expect(await contarDadosDeExemplo(db)).toEqual({ viagens: 0, locais: 0, cotacoes: 0 });
   });
 
   test('um local de exemplo editado pelo usuário continua sendo apagado', async () => {

@@ -8,13 +8,18 @@
  */
 
 import { APPS_DE_CORRIDA, isAppDeCorridaId, type AppDeCorridaId } from '@/lib/apps-de-corrida';
-import type { Modo } from '@/lib/comparador';
-import { MINUTES_PER_DAY } from '@/lib/settings';
+import type { Modo, OpcaoTransporte } from '@/lib/comparador';
+import { MINUTES_PER_DAY, type RideAppRates } from '@/lib/settings';
 import { TRIP_MAX_CENTAVOS, tripModeDoComparador } from '@/lib/trips';
 
 /** Modos com cotação: os mesmos nomes guardados nas viagens. */
 export const QUOTE_MODES = ['app_carro', 'app_moto'] as const;
 export type QuoteMode = (typeof QUOTE_MODES)[number];
+
+export const QUOTE_MODE_LABELS: Record<QuoteMode, string> = {
+  app_carro: 'Carro por app',
+  app_moto: 'Moto por app',
+};
 
 export function isQuoteMode(value: unknown): value is QuoteMode {
   return typeof value === 'string' && (QUOTE_MODES as readonly string[]).includes(value);
@@ -39,13 +44,35 @@ export type QuoteInput = {
   valorCentavos: number;
   /** Estimativa do Rota Certa para a mesma corrida (valor central), para comparar depois. */
   estimativaCentavos: number;
+  /**
+   * Tempo de viagem (com trânsito, sem a espera pelo motorista) que a estimativa usou, em
+   * segundos inteiros: são os minutos da fórmula da tarifa, que a calibração precisa. `null`
+   * nas cotações da versão 4 do banco, que não o guardavam.
+   */
+  viagemS: number | null;
 };
 
 export type Quote = QuoteInput & {
   id: number;
   /** ISO 8601 UTC. */
   criadoEm: string;
+  /** Cotação de demonstração (apagada junto com os outros dados de exemplo). */
+  exemplo: boolean;
 };
+
+/** Cotação com a data já definida (dados de exemplo). */
+export type QuoteSeed = QuoteInput & { criadoEm: string; exemplo: boolean };
+
+/** Tempo de viagem de uma opção de app: o porta a porta menos a espera pelo motorista. */
+export function viagemDaOpcao(opcao: Pick<OpcaoTransporte, 'tempoSegundos'>, tarifas: RideAppRates): number {
+  return Math.max(0, Math.round(opcao.tempoSegundos - tarifas.waitMinutes * 60));
+}
+
+/** Diferença do valor real para a estimativa, em %: +10 = 10% acima. `null` sem estimativa. */
+export function diferencaPercentual(quote: Pick<Quote, 'valorCentavos' | 'estimativaCentavos'>): number | null {
+  if (quote.estimativaCentavos <= 0) return null;
+  return (quote.valorCentavos / quote.estimativaCentavos - 1) * 100;
+}
 
 /** "Cotado agora": cotações de até 15 minutos atrás. */
 export const JANELA_COTACAO_MS = 15 * 60_000;
@@ -73,6 +100,7 @@ export function validateQuoteInput(input: QuoteInput): string | null {
     !isInteiroNaoNegativo(input.distanciaM) ||
     !isInteiroNaoNegativo(input.duracaoS) ||
     !isInteiroNaoNegativo(input.estimativaCentavos) ||
+    (input.viagemS !== null && !isInteiroNaoNegativo(input.viagemS)) ||
     !Number.isInteger(input.horario) ||
     input.horario < 0 ||
     input.horario >= MINUTES_PER_DAY
@@ -133,6 +161,8 @@ export type CotacaoPendente = {
   modo: QuoteMode;
   rota: RotaDaCotacao;
   estimativaCentavos: number;
+  /** Tempo de viagem da estimativa, em segundos (ver `QuoteInput.viagemS`). */
+  viagemS: number;
   /** Quando o app de corrida foi aberto pelo botão (ms desde 1970). */
   abertoEm: number;
 };

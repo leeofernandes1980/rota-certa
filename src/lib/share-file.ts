@@ -15,7 +15,11 @@ export class ShareUnavailableError extends Error {
 }
 
 /** Salva o CSV (UTF-8) no cache do app e compartilha. O sistema pode apagar o cache depois. */
-export async function compartilharCsv(nomeArquivo: string, conteudo: string): Promise<void> {
+export async function compartilharCsv(
+  nomeArquivo: string,
+  conteudo: string,
+  titulo = 'Exportar viagens'
+): Promise<void> {
   if (!(await Sharing.isAvailableAsync())) throw new ShareUnavailableError();
 
   const arquivo = new File(Paths.cache, nomeArquivo);
@@ -25,6 +29,6 @@ export async function compartilharCsv(nomeArquivo: string, conteudo: string): Pr
   await Sharing.shareAsync(arquivo.uri, {
     mimeType: 'text/csv',
     UTI: 'public.comma-separated-values-text',
-    dialogTitle: 'Exportar viagens',
+    dialogTitle: titulo,
   });
 }

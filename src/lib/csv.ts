@@ -1,5 +1,6 @@
 /**
- * Exportação das viagens em CSV para abrir direto no Excel em português. Lógica pura.
+ * Exportação das viagens e das cotações em CSV para abrir direto no Excel em português (e para
+ * a portabilidade dos dados, LGPD). Lógica pura.
  *
  * - Separador ";" e vírgula decimal (padrão do Excel em pt-BR), sem separador de milhar.
  * - BOM UTF-8 no início: sem ele, o Excel lê os acentos errado ("Ã”nibus").
@@ -10,6 +11,8 @@
  */
 
 import { chaveDoMes, formatarData, formatarHora, type MesRef } from '@/lib/calendar';
+import { APPS } from '@/lib/apps-de-corrida';
+import { diferencaPercentual, QUOTE_MODE_LABELS, type Quote } from '@/lib/cotacoes';
 import { centavosParaTexto } from '@/lib/currency';
 import { custoConsideradoCentavos, TRIP_MODE_LABELS, type Trip } from '@/lib/trips';
 
@@ -78,6 +81,55 @@ export function gerarCsvViagens(viagens: readonly Trip[]): string {
   );
   return BOM + [linha(CABECALHO_CSV), ...ordenadas.map(linhaDaViagem)].join(QUEBRA) + QUEBRA;
 }
+
+// ---------------------------------------------------------------------------
+// Cotações
+// ---------------------------------------------------------------------------
+
+const UMA_CASA = new Intl.NumberFormat('pt-BR', {
+  minimumFractionDigits: 1,
+  maximumFractionDigits: 1,
+  useGrouping: false,
+});
+
+export const CABECALHO_CSV_COTACOES = [
+  'Data',
+  'Hora',
+  'App',
+  'Modo',
+  'Distância (km)',
+  'Tempo de viagem (min)',
+  'Valor no app (R$)',
+  'Estimativa (R$)',
+  'Diferença (%)',
+  'Exemplo',
+] as const;
+
+function linhaDaCotacao(quote: Quote): string {
+  const quando = new Date(quote.criadoEm);
+  const diferenca = diferencaPercentual(quote);
+  return linha([
+    formatarData(quando),
+    formatarHora(quando),
+    APPS[quote.app].nome,
+    QUOTE_MODE_LABELS[quote.modo],
+    KM.format(quote.distanciaM / 1000),
+    quote.viagemS === null ? '' : String(Math.round(quote.viagemS / 60)),
+    centavosParaTexto(quote.valorCentavos),
+    centavosParaTexto(quote.estimativaCentavos),
+    // O "−" de um número negativo não é fórmula: o Excel lê como número.
+    diferenca === null ? '' : UMA_CASA.format(diferenca),
+    quote.exemplo ? 'Sim' : 'Não',
+  ]);
+}
+
+/** CSV das cotações, da mais antiga para a mais recente, com cabeçalho e BOM. */
+export function gerarCsvCotacoes(quotes: readonly Quote[]): string {
+  const ordenadas = [...quotes].sort((a, b) => a.criadoEm.localeCompare(b.criadoEm) || a.id - b.id);
+  return BOM + [linha(CABECALHO_CSV_COTACOES), ...ordenadas.map(linhaDaCotacao)].join(QUEBRA) + QUEBRA;
+}
+
+export const NOME_ARQUIVO_CSV_COTACOES = 'rota-certa-cotacoes.csv';
 
 /** Nome do arquivo: "rota-certa-viagens-2026-12.csv" ou "rota-certa-viagens-todas.csv". */
 export function nomeArquivoCsv(escopo: MesRef | 'todas'): string {

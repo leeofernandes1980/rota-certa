@@ -24,6 +24,8 @@ export type AppDeCorridaId = (typeof APPS_DE_CORRIDA)[number];
 export type AppDeCorrida = {
   id: AppDeCorridaId;
   nome: string;
+  /** Artigo do nome nas frases: "o Uber", "a 99", "o inDrive". */
+  artigo: 'o' | 'a';
   /** Pacote na Google Play (conferido em 04/12/2026). */
   androidPackage: string;
   /** `link`: abre com origem e destino; `copiar`: copia o destino e abre o app. */
@@ -31,11 +33,12 @@ export type AppDeCorrida = {
 };
 
 export const APPS: Record<AppDeCorridaId, AppDeCorrida> = {
-  uber: { id: 'uber', nome: 'Uber', androidPackage: 'com.ubercab', abertura: 'link' },
-  '99': { id: '99', nome: '99', androidPackage: 'com.taxis99', abertura: 'copiar' },
+  uber: { id: 'uber', nome: 'Uber', artigo: 'o', androidPackage: 'com.ubercab', abertura: 'link' },
+  '99': { id: '99', nome: '99', artigo: 'a', androidPackage: 'com.taxis99', abertura: 'copiar' },
   indrive: {
     id: 'indrive',
     nome: 'inDrive',
+    artigo: 'o',
     androidPackage: 'sinet.startup.inDriver',
     abertura: 'copiar',
   },
@@ -162,16 +165,40 @@ export function textoDoDestino(destino: PontoFixo, cidade: string | null): strin
   return nome && nomeDaCidade ? `${nome}, ${nomeDaCidade}` : null;
 }
 
-/** Sem endereço para copiar: o usuário digita o destino no app. */
-export function mensagemSemEndereco(app: AppDeCorrida): string {
-  return `Endereço do destino desconhecido: digite o destino no ${app.nome}.`;
+/** "no Uber", "na 99", "no inDrive". */
+export function noApp(app: AppDeCorrida): string {
+  return `${app.artigo === 'a' ? 'na' : 'no'} ${app.nome}`;
 }
 
-export const MENSAGEM_ENDERECO_COPIADO = 'Endereço do destino copiado: cole no app.';
+/**
+ * Tempo na tela dos avisos de cópia: mais longo que o padrão, para dar tempo de ler o endereço
+ * e a instrução antes de trocar de app (o leitor de tela também anuncia o texto).
+ */
+export const DURACAO_AVISO_COPIA_MS = 10_000;
 
-/** No iOS não há como abrir esses apps por um link: o usuário abre e cola. */
-export function mensagemCopiadoSemAbrir(app: AppDeCorrida): string {
-  return `Endereço do destino copiado: abra o ${app.nome} e cole.`;
+/** Endereço com no máximo `max` caracteres: as duas primeiras partes, cortadas com "…". */
+export function resumirEndereco(texto: string, max = 48): string {
+  const partes = limpar(texto)
+    .split(',')
+    .map((parte) => parte.trim())
+    .filter(Boolean);
+  const resumo = partes.slice(0, 2).join(', ');
+  return resumo.length <= max ? resumo : `${resumo.slice(0, max - 1).trimEnd()}…`;
+}
+
+/**
+ * "Endereço copiado: Teatro Amazonas, Largo de São Sebastião. Toque em “Para onde?” e cole."
+ * No iOS o app não abre sozinho: a mensagem diz para abri-lo.
+ */
+export function mensagemEnderecoCopiado(texto: string, app: AppDeCorrida, plataforma: string): string {
+  const inicio = `Endereço copiado: ${resumirEndereco(texto)}.`;
+  if (plataforma === 'android') return `${inicio} Toque em “Para onde?” e cole.`;
+  return `${inicio} Abra ${app.artigo} ${app.nome}, toque em “Para onde?” e cole.`;
+}
+
+/** Sem endereço para copiar: o usuário digita o destino no app. */
+export function mensagemSemEndereco(app: AppDeCorrida): string {
+  return `Endereço do destino desconhecido: digite o destino ${noApp(app)}.`;
 }
 
 export function paginaNaPlayStore(app: AppDeCorrida): string {
@@ -248,11 +275,8 @@ export async function abrirAppDeCorrida(opcoes: AbrirAppDeCorrida): Promise<Resu
     if (plataforma !== 'android') return 'sem-endereco';
   } else {
     await opcoes.copiar(texto);
-    if (plataforma !== 'android') {
-      opcoes.avisar(mensagemCopiadoSemAbrir(app));
-      return 'copiado';
-    }
-    opcoes.avisar(MENSAGEM_ENDERECO_COPIADO);
+    opcoes.avisar(mensagemEnderecoCopiado(texto, app, plataforma));
+    if (plataforma !== 'android') return 'copiado';
   }
 
   try {

@@ -2,6 +2,7 @@ import { migrateDbIfNeeded } from '@/db/migrations';
 import {
   createQuotesRepository,
   describeQuoteError,
+  QuoteNotFoundError,
   QuoteValidationError,
   type QuotesRepository,
 } from '@/db/quotes-repository';
@@ -22,6 +23,7 @@ function entrada(extra: Partial<QuoteInput> = {}): QuoteInput {
     horario: 450,
     valorCentavos: 1_840,
     estimativaCentavos: 1_525,
+    viagemS: 480,
     ...extra,
   };
 }
@@ -44,7 +46,7 @@ describe('inserir', () => {
   test('salva e devolve a cotação com id e data', async () => {
     const salva = await repo.inserir(entrada(), AGORA);
 
-    expect(salva).toEqual({ ...entrada(), id: 1, criadoEm: AGORA.toISOString() });
+    expect(salva).toEqual({ ...entrada(), id: 1, criadoEm: AGORA.toISOString(), exemplo: false });
     expect(await repo.listarRecentes(ROTA, AGORA)).toEqual([salva]);
   });
 
@@ -58,10 +60,12 @@ describe('inserir', () => {
         'distancia_m',
         'duracao_s',
         'estimativa_centavos',
+        'exemplo',
         'horario',
         'id',
         'modo',
         'valor_centavos',
+        'viagem_s',
       ].sort()
     );
   });
@@ -89,5 +93,61 @@ describe('listarRecentes', () => {
 
     expect(recentes).toEqual([nova, limite]);
     expect(recentes).not.toContainEqual(antiga);
+  });
+});
+
+describe('gestão das cotações (Minhas cotações)', () => {
+  test('lista todas, mais novas primeiro', async () => {
+    const primeira = await repo.inserir(entrada(), minutosAntes(60 * 24));
+    const segunda = await repo.inserir(entrada({ app: '99' }), minutosAntes(5));
+    expect(await repo.listarTodas()).toEqual([segunda, primeira]);
+  });
+
+  test('edita só o valor, validando', async () => {
+    const salva = await repo.inserir(entrada(), AGORA);
+
+    expect(await repo.atualizarValor(salva.id, 2_100)).toEqual({ ...salva, valorCentavos: 2_100 });
+    await expect(repo.atualizarValor(salva.id, 0)).rejects.toBeInstanceOf(QuoteValidationError);
+    const naoExiste = await repo.atualizarValor(999, 2_000).catch((e: unknown) => e);
+    expect(naoExiste).toBeInstanceOf(QuoteNotFoundError);
+    expect(describeQuoteError(naoExiste)).toBe('Cotação não encontrada.');
+  });
+
+  test('exclui uma e exclui todas', async () => {
+    const a = await repo.inserir(entrada(), AGORA);
+    const b = await repo.inserir(entrada({ app: '99' }), AGORA);
+    await repo.inserir(entrada({ app: 'indrive' }), AGORA);
+
+    await repo.excluir(a.id);
+    expect((await repo.listarTodas()).map((q) => q.id)).not.toContain(a.id);
+    expect(await repo.buscar(b.id)).toEqual(b);
+
+    expect(await repo.excluirTodas()).toBe(2);
+    expect(await repo.listarTodas()).toEqual([]);
+  });
+
+  test('cotações de exemplo: contadas e apagadas sem tocar nas reais', async () => {
+    const real = await repo.inserir(entrada(), AGORA);
+    expect(
+      await repo.inserirVariasNaTransacao([
+        { ...entrada({ app: '99' }), criadoEm: minutosAntes(30).toISOString(), exemplo: true },
+        { ...entrada({ viagemS: null }), criadoEm: minutosAntes(90).toISOString(), exemplo: true },
+      ])
+    ).toBe(2);
+
+    expect(await repo.contarExemplos()).toBe(2);
+    const exemplos = (await repo.listarTodas()).filter((q) => q.exemplo);
+    expect(exemplos.map((q) => q.viagemS)).toEqual([480, null]);
+
+    expect(await repo.excluirExemplos()).toBe(2);
+    expect(await repo.listarTodas()).toEqual([real]);
+  });
+
+  test('exemplo inválido também é recusado', async () => {
+    await expect(
+      repo.inserirVariasNaTransacao([
+        { ...entrada({ valorCentavos: -1 }), criadoEm: AGORA.toISOString(), exemplo: true },
+      ])
+    ).rejects.toBeInstanceOf(QuoteValidationError);
   });
 });

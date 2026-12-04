@@ -83,6 +83,9 @@ function RootStack() {
       <Stack.Screen name="local/[id]" options={{ ...modalOptions, title: 'Editar local' }} />
       <Stack.Screen name="viagem/nova" options={{ ...modalOptions, title: 'Registrar viagem' }} />
       <Stack.Screen name="viagem/[id]" options={{ ...modalOptions, title: 'Editar viagem' }} />
+      <Stack.Screen name="cotacoes" options={{ title: 'Minhas cotações' }} />
+      <Stack.Screen name="cotacao/[id]" options={{ ...modalOptions, title: 'Editar cotação' }} />
+      <Stack.Screen name="calibrar" options={{ title: 'Calibrar tarifas' }} />
     </Stack>
   );
 }

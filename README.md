@@ -69,14 +69,26 @@ Teatro Amazonas, Parque do Mindu) e viagens fictícias. Nenhum endereço real ap
   - Atalhos para ver as linhas no Google Maps e a previsão em tempo real no Cadê Meu Ônibus.
   - **Conferir o preço real** no Uber, na 99 ou no inDrive (os escolhidos nos Ajustes): o Uber
     abre com origem e destino preenchidos; na 99 e no inDrive, o endereço do destino é copiado
-    para colar no app.
+    e um aviso diz onde colar ("Toque em “Para onde?” e cole.").
   - **Cotação**: ao voltar do app de corrida, "Quanto deu no [app]?" guarda o preço visto, que
     aparece como "Cotado agora" por 15 minutos, ao lado da faixa estimada.
+  - **Dica de horário**: se as suas cotações mostram que sair um pouco depois costuma sair pelo
+    menos 10% mais barato, a Comparar avisa ("Saindo às 18:00, suas corridas costumam sair
+    cerca de 15% mais baratas (base: 8 corridas)"). Sem dados suficientes, não mostra nada.
   - **Dividir a corrida** com até 4 pessoas: carro próprio e carro por app aparecem por pessoa,
     com o total da corrida; ônibus e moto já são por pessoa.
   - Gráfico de custo por viagem e projeção mensal (ida e volta, dias por mês).
 - **Registro de viagens e histórico**: o gasto do mês por modo (o valor pago, quando informado,
   ou o estimado), destaques, os últimos 6 meses e exportação em CSV.
+  - **Quando sai mais caro para você**: o preço nos apps em relação à estimativa, por faixa de
+    1 hora, em dias úteis e no fim de semana (só faixas com pelo menos 3 cotações, com o N).
+- **Minhas cotações**: os preços vistos nos apps, com a estimativa e a diferença; corrigir,
+  excluir, excluir todas e exportar em CSV (portabilidade, LGPD).
+- **Calibrar tarifas**: as cotações ajustam a estimativa dos apps, por modo. Com 5 corridas, um
+  fator pessoal; com corridas variadas fora do pico, bandeirada, preço por km e por minuto por
+  regressão robusta, e o pico à parte, como tarifa dinâmica ("No pico, suas corridas saem 13%
+  acima da base"). A sugestão só aparece se reduzir o erro numa validação leave-one-out, e dá para
+  desfazer. Também compara os apps ("a 99 saiu em média 8% abaixo do Uber").
 - **Locais salvos**: casa, trabalho e outros endereços frequentes.
 - **Ajustes**: carro (motor, consumo, combustível ou energia, estacionamento), ônibus (tarifa,
   intervalo e caminhada), apps de carro e de moto e trânsito (fatores e horários de pico).
@@ -96,7 +108,11 @@ Teatro Amazonas, Parque do Mindu) e viagens fictícias. Nenhum endereço real ap
   ([src/db/migrations.ts](src/db/migrations.ts)). Os ajustes salvos também têm versão e migração.
 - **Dinheiro em centavos, garantido pelo banco.** Todo valor é inteiro em centavos, e o SQLite
   recusa outro tipo com `CHECK (typeof(x) = 'integer')`.
-- **560+ testes automatizados e CI.** Jest com jest-expo; tipos, lint e testes rodam no GitHub
+- **Estatística sem dependências.** Mediana, MAD, mínimos quadrados não negativos e número de
+  condição implementados e testados em [src/lib/estatistica.ts](src/lib/estatistica.ts); a
+  calibração ([src/lib/calibracao.ts](src/lib/calibracao.ts)) é validada com dados sintéticos
+  de coeficientes conhecidos.
+- **710+ testes automatizados e CI.** Jest com jest-expo; tipos, lint e testes rodam no GitHub
   Actions a cada push e pull request.
 - **Acessibilidade.** Layout e ícones acompanham a fonte ampliada do sistema; os controles têm
   contraste mínimo de 3:1 (WCAG 1.4.11) nos temas claro e escuro, e os elementos interativos têm
@@ -158,6 +174,7 @@ valores são **estimativas**, não preços nem horários reais:
   mais caminhada e espera no ponto (metade do intervalo entre ônibus); custa uma tarifa.
 - **Moto por app:** sofre só 40% do atraso causado pelo trânsito.
 - **Apps:** bandeirada + km + minutos, com corrida mínima, mostrados como faixa de −10% a +25%.
+  As cotações reais podem calibrar esses valores (Ajustes → Calibrar tarifas).
 - **Carro próprio:** combustível (ou energia) e estacionamento; não inclui IPVA, seguro,
   manutenção e depreciação.
 - **Corredores críticos:** Av. Djalma Batista, Constantino Nery, Torquato Tapajós e Governador
@@ -170,9 +187,11 @@ sentido são estimativas do projeto. Premissas completas no [PROJETO.md](PROJETO
 
 ## Roadmap
 
-- **Fase 9b: "Minhas cotações".** Listar, editar e excluir uma cotação, e excluir todas.
-  Até lá, as cotações registradas não podem ser apagadas pelo app (pendência conhecida da
-  Fase 9a). A exportação CSV passa a poder incluir as cotações; hoje ela traz só as viagens.
+- ~~**Fase 9b: "Minhas cotações"**~~ (feito): lista, edição, exclusão e CSV das cotações,
+  calibração da tarifa, "Quando sai mais caro para você" e a dica de horário.
+- **Calibração:** com mais dados, calibrar também o fator de trânsito pelas cotações.
+- **Depois da Fase 9c:** usar a dinâmica observada no pico para ajustar a faixa estimada dos
+  apps na Comparar (hoje fixa em −10% a +25%), com N mínimo de cotações.
 - **Deep links da 99 e do inDrive:** os dois não têm link público com destino; o app copia o
   endereço e o usuário cola. Se as empresas publicarem deep links, integrar.
 - **v1.1: atribuição do OpenStreetMap tocável.** O texto "© colaboradores do OpenStreetMap" da

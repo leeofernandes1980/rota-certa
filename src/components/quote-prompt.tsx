@@ -10,7 +10,7 @@ import { useQuotesRepository } from '@/hooks/use-quotes';
 import { useSingleFlight } from '@/hooks/use-single-flight';
 import { useTheme } from '@/hooks/use-theme';
 import { describeQuoteError } from '@/db/quotes-repository';
-import { APPS } from '@/lib/apps-de-corrida';
+import { APPS, noApp } from '@/lib/apps-de-corrida';
 import { validarValorCotacao, type CotacaoPendente } from '@/lib/cotacoes';
 import { formatarCentavos, parseReaisParaCentavos } from '@/lib/currency';
 import { minutosDoDia } from '@/lib/transito';
@@ -32,7 +32,6 @@ export function QuotePrompt({ pendente, onClose }: QuotePromptProps) {
   const { busy, run } = useSingleFlight();
   const [texto, setTexto] = useState('');
   const [erro, setErro] = useState<string | null>(null);
-  const nome = APPS[pendente.app].nome;
 
   function salvar() {
     const valorCentavos = parseReaisParaCentavos(texto);
@@ -52,10 +51,11 @@ export function QuotePrompt({ pendente, onClose }: QuotePromptProps) {
           horario: minutosDoDia(agora),
           valorCentavos,
           estimativaCentavos: pendente.estimativaCentavos,
+          viagemS: pendente.viagemS,
         },
         agora
       );
-      showToast({ message: `Cotação salva: ${formatarCentavos(valorCentavos)} no ${nome}.` });
+      showToast({ message: `Cotação salva: ${formatarCentavos(valorCentavos)} ${noApp(APPS[pendente.app])}.` });
       onClose();
       return true;
     }).catch((error: unknown) => setErro(describeQuoteError(error)));
@@ -65,7 +65,7 @@ export function QuotePrompt({ pendente, onClose }: QuotePromptProps) {
     <View
       style={[styles.card, { borderColor: theme.backgroundSelected, backgroundColor: theme.background }]}>
       <ThemedText type="smallBold" accessibilityRole="header">
-        Quanto deu no {nome}?
+        Quanto deu {noApp(APPS[pendente.app])}?
       </ThemedText>
       <TextField
         label="Preço que o app mostrou (R$)"

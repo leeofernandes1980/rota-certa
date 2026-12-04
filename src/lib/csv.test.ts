@@ -1,4 +1,13 @@
-import { CABECALHO_CSV, escaparCampoCsv, gerarCsvViagens, nomeArquivoCsv } from '@/lib/csv';
+import type { Quote } from '@/lib/cotacoes';
+import {
+  CABECALHO_CSV,
+  CABECALHO_CSV_COTACOES,
+  escaparCampoCsv,
+  gerarCsvCotacoes,
+  gerarCsvViagens,
+  NOME_ARQUIVO_CSV_COTACOES,
+  nomeArquivoCsv,
+} from '@/lib/csv';
 import type { Trip } from '@/lib/trips';
 
 function viagem(id: number, quando: Date, extra: Partial<Trip> = {}): Trip {
@@ -111,4 +120,58 @@ describe('escaparCampoCsv', () => {
 test('nomeArquivoCsv', () => {
   expect(nomeArquivoCsv({ ano: 2026, mes: 11 })).toBe('rota-certa-viagens-2026-12.csv');
   expect(nomeArquivoCsv('todas')).toBe('rota-certa-viagens-todas.csv');
+});
+
+describe('gerarCsvCotacoes', () => {
+  function cotacao(id: number, quando: Date, extra: Partial<Quote> = {}): Quote {
+    return {
+      id,
+      criadoEm: quando.toISOString(),
+      app: 'uber',
+      modo: 'app_carro',
+      distanciaM: 6_240,
+      duracaoS: 420,
+      horario: quando.getHours() * 60 + quando.getMinutes(),
+      valorCentavos: 1_490,
+      estimativaCentavos: 1_425,
+      viagemS: 780,
+      exemplo: false,
+      ...extra,
+    };
+  }
+
+  const csv = gerarCsvCotacoes([
+    cotacao(2, new Date(2026, 11, 4, 18, 5), {
+      app: '99',
+      modo: 'app_moto',
+      valorCentavos: 900,
+      estimativaCentavos: 1_000,
+      viagemS: null,
+      exemplo: true,
+    }),
+    cotacao(1, new Date(2026, 11, 4, 9, 46)),
+  ]);
+
+  test('mesmas regras do CSV de viagens: BOM, CRLF e ";"', () => {
+    expect(csv.startsWith('\uFEFF')).toBe(true);
+    expect(csv.endsWith('\r\n')).toBe(true);
+    expect(linhas(csv)[0]).toBe(
+      'Data;Hora;App;Modo;Distância (km);Tempo de viagem (min);Valor no app (R$);Estimativa (R$);Diferença (%);Exemplo'
+    );
+    expect(CABECALHO_CSV_COTACOES).toHaveLength(10);
+  });
+
+  test('ordem cronológica, vírgula decimal e diferença com sinal', () => {
+    expect(linhas(csv)[1]).toBe('04/12/2026;09:46;Uber;Carro por app;6,2;13;14,90;14,25;4,6;Não');
+    expect(linhas(csv)[2]).toBe('04/12/2026;18:05;99;Moto por app;6,2;;9,00;10,00;-10,0;Sim');
+    expect(linhas(csv)).toHaveLength(4);
+  });
+
+  test('sem estimativa, diferença vazia; sem cotações, só o cabeçalho', () => {
+    expect(linhas(gerarCsvCotacoes([cotacao(1, new Date(2026, 11, 4, 9, 0), { estimativaCentavos: 0 })]))[1]).toMatch(
+      /;0,00;;Não$/
+    );
+    expect(linhas(gerarCsvCotacoes([]))).toEqual([CABECALHO_CSV_COTACOES.join(';'), '']);
+    expect(NOME_ARQUIVO_CSV_COTACOES).toBe('rota-certa-cotacoes.csv');
+  });
 });
