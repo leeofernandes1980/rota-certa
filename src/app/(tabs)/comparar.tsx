@@ -13,6 +13,7 @@ import { EndpointRow } from '@/components/endpoint-row';
 import { Icon, type IconName } from '@/components/icon';
 import { ModeCard } from '@/components/mode-card';
 import { MonthlySummary } from '@/components/monthly-summary';
+import { Notice } from '@/components/notice';
 import { PreferenceSlider } from '@/components/preference-slider';
 import { QuotePrompt } from '@/components/quote-prompt';
 import { RideAppActions } from '@/components/ride-app-actions';
@@ -23,7 +24,7 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
 import { useCurrentMinute } from '@/hooks/use-current-minute';
-import { useRecentQuotes } from '@/hooks/use-quotes';
+import { useAllQuotes, useRecentQuotes } from '@/hooks/use-quotes';
 import { useSettings } from '@/hooks/use-settings';
 import { useTheme } from '@/hooks/use-theme';
 import type { AppDeCorridaId } from '@/lib/apps-de-corrida';
@@ -44,6 +45,7 @@ import {
 } from '@/lib/cotacoes';
 import { centavos } from '@/lib/currency';
 import { corredoresPorId } from '@/lib/corredores';
+import { dicaDeHorario, fraseDaDica } from '@/lib/horarios-caros';
 import {
   buildRegisterTripParams,
   parseComparisonParams,
@@ -97,6 +99,8 @@ function ComparisonView({ rota }: { rota: ComparisonRoute }) {
   const [espera, dispatchEspera] = useReducer(esperaCotacao, ESPERA_PARADA);
   const rotaCotacao = rotaDaCotacao(rota.distanciaMetros, rota.duracaoSegundos);
   const quotes = useRecentQuotes(rotaCotacao);
+  // Todas as cotações, para a dica de horário (tarifa dinâmica observada pelo usuário).
+  const { quotes: todasAsCotacoes } = useAllQuotes();
 
   // "Quanto deu no app?": percebe quando o usuário sai para o app de corrida e volta.
   useEffect(() => {
@@ -124,6 +128,8 @@ function ComparisonView({ rota }: { rota: ComparisonRoute }) {
     partida.tipo === 'agora'
       ? `Partida agora (${formatTimeHHMM(currentMinute)})`
       : `Partida às ${formatTimeHHMM(partidaMinutos)}`;
+  // Só com dados: as duas faixas com cotações suficientes e diferença de pelo menos 10%.
+  const dica = dicaDeHorario(todasAsCotacoes, partidaMinutos, new Date());
 
   function aoAbrirApp(opcao: OpcaoDividida, app: AppDeCorridaId, abertoEm: number) {
     const modo = quoteModeDoComparador(opcao.modo);
@@ -171,6 +177,18 @@ function ComparisonView({ rota }: { rota: ComparisonRoute }) {
       <SectionCard title="Partida">
         <DeparturePicker value={partida} onChange={setPartida} currentMinute={currentMinute} />
       </SectionCard>
+
+      {dica ? (
+        <Notice
+          icon="clock"
+          tone="info"
+          message={fraseDaDica(dica)}
+          action={{
+            label: `Comparar saindo às ${formatTimeHHMM(dica.saidaMinutos)}`,
+            onPress: () => setPartida({ tipo: 'horario', minutos: dica.saidaMinutos }),
+          }}
+        />
+      ) : null}
 
       <SectionCard title="O que pesa mais para você?">
         <PreferenceSlider
