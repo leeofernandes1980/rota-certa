@@ -5,6 +5,7 @@ import {
   faixasDeHorario,
   fraseDaDica,
   MIN_COTACOES_POR_FAIXA,
+  partidaDaDica,
   rotuloDaFaixa,
   rotuloDaRazao,
   tipoDeDia,
@@ -118,5 +119,21 @@ describe('dica de horário na Comparar', () => {
   test('às 23h não olha o dia seguinte', () => {
     const noite = [...varias(SEXTA, 23, [1.3, 1.3, 1.3])];
     expect(dicaDeHorario(noite, 23 * 60 + 10, SEXTA)).toBeNull();
+  });
+});
+
+describe('botão "Comparar saindo às HH:MM"', () => {
+  test('só devolve o novo horário de partida, sem mexer nas cotações', () => {
+    const quotes = Object.freeze(
+      [...varias(SEXTA, 17, [1.3, 1.25, 1.35]), ...varias(SEXTA, 18, [1.1, 1.05, 1.15])].map((q) =>
+        Object.freeze(q)
+      )
+    );
+    const copia = JSON.stringify(quotes);
+    const dica = dicaDeHorario(quotes, 17 * 60 + 10, SEXTA);
+    expect(dica).not.toBeNull();
+    expect(partidaDaDica(dica!)).toEqual({ tipo: 'horario', minutos: 18 * 60 });
+    // Cotações congeladas: qualquer escrita lançaria erro; o conteúdo continua igual.
+    expect(JSON.stringify(quotes)).toBe(copia);
   });
 });

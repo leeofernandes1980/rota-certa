@@ -45,7 +45,7 @@ import {
 } from '@/lib/cotacoes';
 import { centavos } from '@/lib/currency';
 import { corredoresPorId } from '@/lib/corredores';
-import { dicaDeHorario, fraseDaDica } from '@/lib/horarios-caros';
+import { dicaDeHorario, fraseDaDica, partidaDaDica } from '@/lib/horarios-caros';
 import {
   buildRegisterTripParams,
   parseComparisonParams,
@@ -185,7 +185,8 @@ function ComparisonView({ rota }: { rota: ComparisonRoute }) {
           message={fraseDaDica(dica)}
           action={{
             label: `Comparar saindo às ${formatTimeHHMM(dica.saidaMinutos)}`,
-            onPress: () => setPartida({ tipo: 'horario', minutos: dica.saidaMinutos }),
+            // Só muda o horário de partida desta tela; não grava viagem, cotação nem ajuste.
+            onPress: () => setPartida(partidaDaDica(dica)),
           }}
         />
       ) : null}

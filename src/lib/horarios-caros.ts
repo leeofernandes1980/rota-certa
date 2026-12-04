@@ -136,3 +136,11 @@ export function dicaDeHorario(
 export function fraseDaDica(dica: DicaDeHorario): string {
   return `Saindo às ${formatTimeHHMM(dica.saidaMinutos)}, suas corridas costumam sair cerca de ${dica.percentual}% mais baratas (base: ${dica.base} corridas).`;
 }
+
+/**
+ * O que o botão "Comparar saindo às HH:MM" faz: só troca o horário de partida da Comparar
+ * (estado da tela). Não grava nada: nem viagens, nem cotações, nem ajustes.
+ */
+export function partidaDaDica(dica: DicaDeHorario): { tipo: 'horario'; minutos: number } {
+  return { tipo: 'horario', minutos: dica.saidaMinutos };
+}
