@@ -87,14 +87,32 @@ describe('migrateDbIfNeeded', () => {
     await migrateDbIfNeeded(db);
     // Volta o banco para como estava na versão 3: sem a tabela de cotações.
     db.execRaw('DROP TABLE quotes; PRAGMA user_version = 3;');
-    db.execRaw(`INSERT INTO places (nome, tipo, endereco, latitude, longitude, criado_em, atualizado_em)
-      VALUES ('Casa', 'casa', 'Rua A', -3.1, -60, '', '')`);
+    expect(await getDatabaseVersion(db)).toBe(3);
+    db.execRaw(`
+      INSERT INTO places (nome, tipo, endereco, latitude, longitude, exemplo, criado_em, atualizado_em)
+        VALUES ('Casa', 'casa', 'Rua A', -3.1, -60, 0, '2026-01-01T00:00:00.000Z', '2026-01-01T00:00:00.000Z'),
+               ('Arena', 'outro', 'Av. B', -3.08, -60.02, 1, '2026-01-02T00:00:00.000Z', '2026-01-02T00:00:00.000Z');
+      INSERT INTO trips (realizada_em, origem_nome, destino_nome, distancia_m, modo,
+          custo_estimado_centavos, custo_real_centavos, duracao_estimada_s,
+          economia_estimada_centavos, observacao, exemplo, criado_em, atualizado_em)
+        VALUES ('2026-01-03T12:00:00.000Z', 'Casa', 'Arena', 4400, 'app_carro', 1525, 1840, 900, 0,
+                'chuva', 0, '2026-01-03T12:00:00.000Z', '2026-01-03T12:00:00.000Z'),
+               ('2026-01-04T12:00:00.000Z', 'Arena', 'Casa', 4400, 'onibus', 500, NULL, 1500, 1025,
+                NULL, 1, '2026-01-04T12:00:00.000Z', '2026-01-04T12:00:00.000Z');
+    `);
+    const placesAntes = await db.getAllAsync('SELECT * FROM places ORDER BY id', []);
+    const tripsAntes = await db.getAllAsync('SELECT * FROM trips ORDER BY id', []);
+    expect(placesAntes).toHaveLength(2);
+    expect(tripsAntes).toHaveLength(2);
 
     await migrateDbIfNeeded(db);
 
     expect(await getDatabaseVersion(db)).toBe(4);
     expect(await schemaObjects()).toEqual(SCHEMA_ATUAL);
-    expect(await db.getAllAsync('SELECT nome FROM places', [])).toEqual([{ nome: 'Casa' }]);
+    // Linhas idênticas, coluna a coluna, e a tabela nova começa vazia.
+    expect(await db.getAllAsync('SELECT * FROM places ORDER BY id', [])).toEqual(placesAntes);
+    expect(await db.getAllAsync('SELECT * FROM trips ORDER BY id', [])).toEqual(tripsAntes);
+    expect(await db.getAllAsync('SELECT * FROM quotes', [])).toEqual([]);
   });
 
   test('versão 4: cotações sem coordenadas e com dinheiro em centavos inteiros', async () => {
