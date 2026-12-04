@@ -250,6 +250,9 @@ Você (agente) cuida de todo o Git. Use o terminal com git e GitHub CLI (gh).
 - Merge **só com o CI verde** (check obrigatório "Tipos, lint e testes") e **só por squash**
   (`gh pr merge --squash`). O ruleset exige PR (0 aprovações), histórico linear e bloqueia force
   push e exclusão da main. Nunca contornar as regras (ex.: `--admin`).
+- Configuração do repositório (Settings → General → Pull Requests): só squash, auto-merge
+  ligado e exclusão automática da branch remota depois do merge (o GitHub apaga; não é preciso
+  `git push origin --delete`).
 - Tipos de branch, com descrição curta em kebab-case:
   - `feat/`: funcionalidade (ex.: feat/fase-2-ajustes)
   - `fix/`: correção de bug
@@ -267,7 +270,7 @@ Você (agente) cuida de todo o Git. Use o terminal com git e GitHub CLI (gh).
 ### SEMPRE perguntar antes e esperar meu "ok" explícito
 - Qualquer `git push`
 - Abrir Pull Request (`gh pr create`)
-- Merge de PR (`gh pr merge`)
+- Merge de PR (`gh pr merge`), inclusive o auto-merge (`gh pr merge --auto --squash`)
 - Qualquer comando destrutivo: `git push --force`, `git reset --hard`, `git rebase`,
   apagar branch remota, alterar visibilidade do repositório
 
@@ -291,7 +294,10 @@ continuam visíveis depois do squash), e os textos de PRs e issues ficam públic
 1. Rodar tsc e lint
 2. Commitar na branch
 3. Me perguntar: "Posso fazer push da branch X e abrir PR para main?"
-4. Merge autorizado: esperar o CI verde no PR e fazer o merge por squash
-5. Voltar para main e rodar `git pull`
+4. Com meu ok para o merge: logo depois de abrir o PR, rodar `gh pr merge --auto --squash`,
+   em vez de acompanhar o CI manualmente. O GitHub só faz o merge se o CI ficar verde; se o
+   CI falhar, o PR fica aberto: corrigir na branch e pedir ok para o novo push.
+5. Depois do merge (`gh pr view` mostra `MERGED`), voltar para main e rodar `git pull`. A
+   branch remota já foi apagada pelo GitHub.
 6. Comparar a branch com a main (git diff main <branch>) e, se não houver diferença, apagar a
    branch local com git branch -D sem perguntar.
