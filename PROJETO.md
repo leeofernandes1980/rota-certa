@@ -105,6 +105,13 @@ erros com mensagem em português.
     trânsito). As cotações da versão 4 ficam com `viagem_s` nulo e fora da calibração.
   - Ajustes → **Minhas cotações** (src/app/cotacoes.tsx) lista, corrige o valor, exclui uma ou
     todas e exporta em CSV (`gerarCsvCotacoes`, mesmas regras do CSV de viagens).
+- **Telas abertas recarregam sozinhas**: os hooks (use-trips, use-places, use-quotes) ouvem a
+  tabela com `ouvirTabela` (src/db/ouvir-tabela.ts), que junta o `addDatabaseChangeListener` do
+  expo-sqlite e o aviso `mudancasNoBanco` (src/db/avisos.ts). O listener não dispara em
+  transações de `withExclusiveTransactionAsync` (rodam em outra conexão) nem em `DELETE` sem
+  `WHERE` (otimização de truncate do SQLite); nesses casos, quem grava chama
+  `mudancasNoBanco.avisar([...])` depois de concluir (gerar e apagar dados de exemplo, excluir
+  todas as cotações). Gravação nova nesses moldes deve avisar também.
 - Datas em ISO 8601 UTC; meses e dias calculados no fuso do aparelho (src/lib/calendar.ts).
 - Dados de demonstração ficam marcados (`exemplo = 1`, em `trips`, desde a versão 3 em
   `places` e desde a versão 5 em `quotes`) e podem ser apagados sem tocar nos reais. Viagens

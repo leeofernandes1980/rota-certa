@@ -1,6 +1,7 @@
-import { addDatabaseChangeListener, useSQLiteContext } from 'expo-sqlite';
+import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useMemo, useState } from 'react';
 
+import { ouvirTabela } from '@/db/ouvir-tabela';
 import { createQuotesRepository, type QuotesRepository } from '@/db/quotes-repository';
 import { useCurrentMinute } from '@/hooks/use-current-minute';
 import type { Quote, RotaDaCotacao } from '@/lib/cotacoes';
@@ -36,13 +37,11 @@ export function useRecentQuotes({ distanciaM, duracaoS }: RotaDaCotacao): Quote[
     }
 
     load();
-    const subscription = addDatabaseChangeListener((event) => {
-      if (event.tableName === 'quotes') load();
-    });
+    const pararDeOuvir = ouvirTabela('quotes', load);
 
     return () => {
       active = false;
-      subscription.remove();
+      pararDeOuvir();
     };
   }, [repository, distanciaM, duracaoS, minuto]);
 
@@ -79,13 +78,11 @@ export function useAllQuotes(): { quotes: Quote[]; loading: boolean; error: stri
     }
 
     load();
-    const subscription = addDatabaseChangeListener((event) => {
-      if (event.tableName === 'quotes') load();
-    });
+    const pararDeOuvir = ouvirTabela('quotes', load);
 
     return () => {
       active = false;
-      subscription.remove();
+      pararDeOuvir();
     };
   }, [repository]);
 

@@ -1,3 +1,4 @@
+import { mudancasNoBanco } from '@/db/avisos';
 import { migrateDbIfNeeded } from '@/db/migrations';
 import {
   createQuotesRepository,
@@ -124,6 +125,19 @@ describe('gestão das cotações (Minhas cotações)', () => {
 
     expect(await repo.excluirTodas()).toBe(2);
     expect(await repo.listarTodas()).toEqual([]);
+  });
+
+  test('excluir todas avisa as telas abertas (o DELETE sem WHERE não aciona o listener)', async () => {
+    await repo.inserir(entrada(), AGORA);
+    const ouvinte = jest.fn();
+    const parar = mudancasNoBanco.ouvir(ouvinte);
+    try {
+      await repo.excluirTodas();
+      expect(ouvinte).toHaveBeenCalledTimes(1);
+      expect([...ouvinte.mock.calls[0][0]]).toEqual(['quotes']);
+    } finally {
+      parar();
+    }
   });
 
   test('cotações de exemplo: contadas e apagadas sem tocar nas reais', async () => {

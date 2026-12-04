@@ -1,6 +1,7 @@
-import { addDatabaseChangeListener, useSQLiteContext } from 'expo-sqlite';
+import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useMemo, useState } from 'react';
 
+import { ouvirTabela } from '@/db/ouvir-tabela';
 import { createPlacesRepository, type PlacesRepository } from '@/db/places-repository';
 import type { Place } from '@/lib/places';
 
@@ -40,13 +41,11 @@ export function usePlaces(): { places: Place[]; loading: boolean; error: string 
     }
 
     load();
-    const subscription = addDatabaseChangeListener((event) => {
-      if (event.tableName === 'places') load();
-    });
+    const pararDeOuvir = ouvirTabela('places', load);
 
     return () => {
       active = false;
-      subscription.remove();
+      pararDeOuvir();
     };
   }, [repository]);
 

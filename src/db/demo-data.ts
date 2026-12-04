@@ -3,6 +3,7 @@
  * juntos, numa transação só: ou entra tudo, ou nada. Nada aqui toca nos dados reais do usuário.
  */
 
+import { mudancasNoBanco } from '@/db/avisos';
 import type { DatabaseConnection } from '@/db/connection';
 import { createPlacesRepository } from '@/db/places-repository';
 import { createQuotesRepository } from '@/db/quotes-repository';
@@ -11,6 +12,9 @@ import { gerarLocaisDeExemplo } from '@/lib/demo-places';
 import { gerarCotacoesDeExemplo } from '@/lib/demo-quotes';
 import { gerarViagensDeExemplo } from '@/lib/demo-trips';
 import { getTakenUniqueTypes, type PlaceType } from '@/lib/places';
+
+/** Tabelas com dados de exemplo (as telas abertas recarregam depois de gerar ou apagar). */
+const TABELAS_DE_EXEMPLO = ['trips', 'places', 'quotes'] as const;
 
 export type ContagemExemplos = { viagens: number; locais: number; cotacoes: number };
 
@@ -53,6 +57,8 @@ export async function gerarDadosDeExemplo(
 
     resultado = { viagens, locais: locais.length, cotacoes, convertidos };
   });
+  // A transação exclusiva roda em outra conexão: o listener do expo-sqlite não a vê.
+  mudancasNoBanco.avisar(TABELAS_DE_EXEMPLO);
 
   return resultado;
 }
@@ -67,6 +73,7 @@ export async function apagarDadosDeExemplo(db: DatabaseConnection): Promise<Cont
     const cotacoes = await createQuotesRepository(txn).excluirExemplos();
     resultado = { viagens, locais, cotacoes };
   });
+  mudancasNoBanco.avisar(TABELAS_DE_EXEMPLO);
 
   return resultado;
 }

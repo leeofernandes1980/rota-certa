@@ -1,5 +1,6 @@
 /** Acesso à tabela `quotes` (cotações vistas nos apps de corrida). */
 
+import { mudancasNoBanco } from '@/db/avisos';
 import type { DatabaseConnection } from '@/db/connection';
 import type { AppDeCorridaId } from '@/lib/apps-de-corrida';
 import {
@@ -161,6 +162,9 @@ export function createQuotesRepository(db: DatabaseConnection) {
     /** Apaga todas as cotações, reais e de exemplo. Devolve quantas apagou. */
     async excluirTodas(): Promise<number> {
       const result = await db.runAsync('DELETE FROM quotes', []);
+      // DELETE sem WHERE usa a otimização de truncate do SQLite, que não aciona o listener do
+      // expo-sqlite: as telas abertas são avisadas à parte.
+      mudancasNoBanco.avisar(['quotes']);
       return result.changes;
     },
 

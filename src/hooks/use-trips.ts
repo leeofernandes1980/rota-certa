@@ -1,6 +1,7 @@
-import { addDatabaseChangeListener, useSQLiteContext } from 'expo-sqlite';
+import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useMemo, useState } from 'react';
 
+import { ouvirTabela } from '@/db/ouvir-tabela';
 import { createTripsRepository, type TripsRepository } from '@/db/trips-repository';
 import type { Trip } from '@/lib/trips';
 
@@ -46,13 +47,11 @@ export function useTrips(
     }
 
     load();
-    const subscription = addDatabaseChangeListener((event) => {
-      if (event.tableName === 'trips') load();
-    });
+    const pararDeOuvir = ouvirTabela('trips', load);
 
     return () => {
       active = false;
-      subscription.remove();
+      pararDeOuvir();
     };
   }, [repository, inicioMs, fimMs]);
 
