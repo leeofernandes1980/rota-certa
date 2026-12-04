@@ -1,5 +1,5 @@
 import { MANAUS } from '@/constants/cidades';
-import { gerarLocaisDeExemplo, LOCAIS_DE_EXEMPLO } from '@/lib/demo-places';
+import { ehLocalDeExemplo, gerarLocaisDeExemplo, LOCAIS_DE_EXEMPLO } from '@/lib/demo-places';
 import { distanciaEmMetros } from '@/lib/geo';
 import { normalizePlaceInput, validatePlaceInput } from '@/lib/places';
 import { sentidoDaViagem } from '@/lib/transito';
@@ -53,5 +53,17 @@ describe('gerarLocaisDeExemplo', () => {
     gerarLocaisDeExemplo(['casa', 'trabalho']);
     expect(LOCAIS_DE_EXEMPLO[0].tipo).toBe('casa');
     expect(LOCAIS_DE_EXEMPLO[1].tipo).toBe('trabalho');
+  });
+});
+
+describe('ehLocalDeExemplo', () => {
+  test('reconhece os locais de exemplo, mesmo com arredondamento abaixo de 1 m', () => {
+    for (const local of LOCAIS_DE_EXEMPLO) expect(ehLocalDeExemplo(local)).toBe(true);
+    expect(ehLocalDeExemplo({ latitude: -3.130284, longitude: -60.023405 })).toBe(true);
+  });
+
+  test('qualquer outro ponto não é de exemplo', () => {
+    expect(ehLocalDeExemplo({ latitude: -3.1228534, longitude: -60.02667 })).toBe(false);
+    expect(ehLocalDeExemplo({ latitude: -3.13039, longitude: -60.0234054 })).toBe(false);
   });
 });
