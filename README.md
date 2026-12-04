@@ -163,6 +163,9 @@ sentido são estimativas do projeto. Premissas completas no [PROJETO.md](PROJETO
 
 ## Roadmap
 
+- **v1.1: atribuição do OpenStreetMap tocável.** O texto "© colaboradores do OpenStreetMap" da
+  busca e da rota passa a abrir openstreetmap.org/copyright, como pedem as diretrizes de
+  atribuição da OSMF. Exige um build novo.
 - **BRS no modelo do ônibus:** em trechos com faixa exclusiva, o ônibus sofreria só parte do
   atraso do pico, como a moto. Depende de quantificar o efeito da faixa, que o estudo da
   SEINFRA/AM não traz.
