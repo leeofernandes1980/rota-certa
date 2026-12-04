@@ -66,6 +66,9 @@ export default function CompararScreen() {
       parseComparisonParams({
         origemNome: params.origemNome,
         destinoNome: params.destinoNome,
+        origemAtual: params.origemAtual,
+        origemEndereco: params.origemEndereco,
+        destinoEndereco: params.destinoEndereco,
         distancia: params.distancia,
         duracao: params.duracao,
         origem: params.origem,
@@ -75,6 +78,9 @@ export default function CompararScreen() {
     [
       params.origemNome,
       params.destinoNome,
+      params.origemAtual,
+      params.origemEndereco,
+      params.destinoEndereco,
       params.distancia,
       params.duracao,
       params.origem,
