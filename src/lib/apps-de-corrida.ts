@@ -24,6 +24,8 @@ export type AppDeCorridaId = (typeof APPS_DE_CORRIDA)[number];
 export type AppDeCorrida = {
   id: AppDeCorridaId;
   nome: string;
+  /** Artigo do nome nas frases: "o Uber", "a 99", "o inDrive". */
+  artigo: 'o' | 'a';
   /** Pacote na Google Play (conferido em 04/12/2026). */
   androidPackage: string;
   /** `link`: abre com origem e destino; `copiar`: copia o destino e abre o app. */
@@ -31,11 +33,12 @@ export type AppDeCorrida = {
 };
 
 export const APPS: Record<AppDeCorridaId, AppDeCorrida> = {
-  uber: { id: 'uber', nome: 'Uber', androidPackage: 'com.ubercab', abertura: 'link' },
-  '99': { id: '99', nome: '99', androidPackage: 'com.taxis99', abertura: 'copiar' },
+  uber: { id: 'uber', nome: 'Uber', artigo: 'o', androidPackage: 'com.ubercab', abertura: 'link' },
+  '99': { id: '99', nome: '99', artigo: 'a', androidPackage: 'com.taxis99', abertura: 'copiar' },
   indrive: {
     id: 'indrive',
     nome: 'inDrive',
+    artigo: 'o',
     androidPackage: 'sinet.startup.inDriver',
     abertura: 'copiar',
   },

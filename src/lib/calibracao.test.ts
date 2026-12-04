@@ -1,0 +1,321 @@
+import {
+  aplicarModelo,
+  calibrarTarifa,
+  CHAVE_TARIFAS_ANTERIORES,
+  comparativoPorApp,
+  CONDICAO_MAXIMA,
+  fraseDaCalibracao,
+  fraseDoComparativo,
+  guardarTarifasAnteriores,
+  lerTarifasAnteriores,
+  MELHORA_MINIMA_RELATIVA,
+  MIN_COTACOES_NIVEL_1,
+  pontosDoModo,
+  semTarifasAnteriores,
+  variedadeDosDados,
+} from '@/lib/calibracao';
+import type { AppDeCorridaId } from '@/lib/apps-de-corrida';
+import type { Quote, QuoteMode } from '@/lib/cotacoes';
+import { DEFAULT_SETTINGS, type RideAppRates } from '@/lib/settings';
+
+/** Ajustes atuais: os padrões do carro por app (2,50 + 1,40/km + 0,25/min, mínima 7,00). */
+const TARIFAS: RideAppRates = DEFAULT_SETTINGS.rideCar;
+
+/** Tarifa "real" dos dados sintéticos. */
+const REAL = { bandeirada: 3.2, porKm: 1.62, porMinuto: 0.21 };
+
+let proximoId = 1;
+
+function cotacao(
+  km: number,
+  minutos: number,
+  valor: number,
+  extra: { app?: AppDeCorridaId; modo?: QuoteMode; viagemS?: number | null } = {}
+): Quote {
+  return {
+    id: proximoId++,
+    criadoEm: '2026-12-01T12:00:00.000Z',
+    app: extra.app ?? 'uber',
+    modo: extra.modo ?? 'app_carro',
+    distanciaM: Math.round(km * 1000),
+    duracaoS: Math.round(minutos * 60 * 0.7),
+    horario: 600,
+    valorCentavos: Math.round(valor * 100),
+    estimativaCentavos: 1_000,
+    viagemS: extra.viagemS === undefined ? Math.round(minutos * 60) : extra.viagemS,
+    exemplo: false,
+  };
+}
+
+/** Preço pela tarifa real, com um ruído determinístico pequeno (±`ruido`). */
+function precoReal(km: number, minutos: number, i: number, ruido: number): number {
+  const sinal = [1, -1, 0.5, -0.5, 0][i % 5];
+  return (REAL.bandeirada + REAL.porKm * km + REAL.porMinuto * minutos) * (1 + sinal * ruido);
+}
+
+/** Corridas variadas: de 2,5 a 22 km, com o ritmo (min/km) mudando pelo trânsito. */
+const VARIADAS: readonly [number, number][] = [
+  [2.5, 8],
+  [4, 14],
+  [5.5, 11],
+  [7, 21],
+  [9, 18],
+  [11, 33],
+  [12.5, 24],
+  [14, 39],
+  [16, 30],
+  [18, 50],
+  [20, 38],
+  [22, 58],
+];
+
+function sinteticas(ruido = 0.005): Quote[] {
+  return VARIADAS.map(([km, min], i) => cotacao(km, min, precoReal(km, min, i, ruido)));
+}
+
+beforeEach(() => {
+  proximoId = 1;
+});
+
+describe('pontos da calibração', () => {
+  test('exclui as sem tempo de viagem e as que caem na corrida mínima; filtra o modo', () => {
+    const quotes = [
+      cotacao(10, 25, 30),
+      cotacao(10, 25, 30, { viagemS: null }),
+      // 2,50 + 1,40 × 1 + 0,25 × 4 = 4,90 < 7,00 (mínima)
+      cotacao(1, 4, 8),
+      cotacao(10, 25, 20, { modo: 'app_moto' }),
+    ];
+    const { validos, excluidos } = pontosDoModo(quotes, 'app_carro', TARIFAS);
+
+    expect(validos.map((p) => p.id)).toEqual([1]);
+    expect(validos[0]).toMatchObject({ km: 10, minutos: 25, valor: 30, bruto: 2.5 + 14 + 6.25 });
+    expect(excluidos).toEqual([
+      { id: 2, motivo: 'sem-tempo' },
+      { id: 3, motivo: 'tarifa-minima' },
+    ]);
+  });
+});
+
+describe('nível 2: regressão', () => {
+  test('recupera os coeficientes com ruído pequeno', () => {
+    const resultado = calibrarTarifa(sinteticas(), 'app_carro', TARIFAS);
+
+    expect(resultado.nivel).toBe(2);
+    expect(resultado.variedade.suficiente).toBe(true);
+    expect(resultado.variedade.condicao).toBeLessThan(CONDICAO_MAXIMA);
+    expect(resultado.modelo).toEqual({
+      nivel: 2,
+      bandeirada: expect.closeTo(REAL.bandeirada, 0),
+      porKm: expect.closeTo(REAL.porKm, 1),
+      porMinuto: expect.closeTo(REAL.porMinuto, 1),
+    });
+    expect(resultado.outliers).toEqual([]);
+    // Os ajustes padrão ficam bem abaixo da tarifa real; o modelo erra muito menos.
+    expect(resultado.mapeCalibrado).toBeLessThan(2);
+    expect(resultado.mapeAtual).toBeGreaterThan(5);
+    expect(resultado.sugerir).toBe(true);
+  });
+
+  test('sem ruído, os coeficientes são exatos (salvo o arredondamento dos centavos)', () => {
+    const quotes = VARIADAS.map(([km, min], i) => cotacao(km, min, precoReal(km, min, i, 0)));
+    const resultado = calibrarTarifa(quotes, 'app_carro', TARIFAS);
+    expect(resultado.tarifasSugeridas).toEqual({
+      ...TARIFAS,
+      baseFare: 3.2,
+      perKm: 1.62,
+      perMinute: 0.21,
+    });
+  });
+
+  test('um outlier (valor × 10) é marcado e não desloca o ajuste', () => {
+    const quotes = sinteticas();
+    const outlier = cotacao(9, 18, precoReal(9, 18, 0, 0) * 10);
+    const sem = calibrarTarifa(quotes, 'app_carro', TARIFAS);
+    const com = calibrarTarifa([...quotes, outlier], 'app_carro', TARIFAS);
+
+    expect(com.outliers).toEqual([outlier.id]);
+    expect(com.usadas).toBe(quotes.length);
+    expect(com.nivel).toBe(2);
+    if (com.modelo?.nivel !== 2 || sem.modelo?.nivel !== 2) throw new Error('esperava nível 2');
+    expect(com.modelo.bandeirada).toBeCloseTo(sem.modelo.bandeirada, 6);
+    expect(com.modelo.porKm).toBeCloseTo(sem.modelo.porKm, 6);
+    expect(com.modelo.porMinuto).toBeCloseTo(sem.modelo.porMinuto, 6);
+  });
+
+  test('coeficientes nunca negativos', () => {
+    // Preço que cai com os minutos: sem restrição, R$/min sairia negativo.
+    const quotes = VARIADAS.map(([km, min], i) => cotacao(km, min, 4 + 2 * km - 0.05 * min + (i % 2) * 0.01));
+    const resultado = calibrarTarifa(quotes, 'app_carro', TARIFAS);
+    if (resultado.modelo?.nivel !== 2) throw new Error('esperava nível 2');
+    expect(resultado.modelo.porMinuto).toBe(0);
+    expect(resultado.modelo.bandeirada).toBeGreaterThanOrEqual(0);
+    expect(resultado.modelo.porKm).toBeGreaterThan(0);
+  });
+
+  test('sem preço por km (R$/km zero) não há nível 2: os Ajustes exigem R$/km > 0', () => {
+    const quotes = VARIADAS.map(([km, min]) => cotacao(km, min, 5 + 0.6 * min));
+    expect(calibrarTarifa(quotes, 'app_carro', TARIFAS).nivel).toBe(1);
+  });
+});
+
+describe('dados sem variedade ficam no nível 1', () => {
+  test('distâncias parecidas (amplitude abaixo de 5 km)', () => {
+    const quotes = [4, 5, 6, 7, 8, 4.5, 5.5, 8.9].map((km, i) => cotacao(km, km * (2 + (i % 3) * 0.6), 20 + i));
+    const resultado = calibrarTarifa(quotes, 'app_carro', TARIFAS);
+    expect(resultado.variedade.amplitudeKm).toBeLessThan(5);
+    expect(resultado.nivel).toBe(1);
+  });
+
+  test('ritmo sempre igual: minutos proporcionais aos km (condição alta)', () => {
+    const quotes = VARIADAS.map(([km], i) => cotacao(km, km * 2.2, precoReal(km, km * 2.2, i, 0.005)));
+    const variedade = variedadeDosDados(pontosDoModo(quotes, 'app_carro', TARIFAS).validos);
+    expect(variedade.amplitudeKm).toBeGreaterThanOrEqual(5);
+    expect(variedade.condicao).toBeGreaterThan(CONDICAO_MAXIMA);
+    expect(calibrarTarifa(quotes, 'app_carro', TARIFAS).nivel).toBe(1);
+  });
+
+  test('poucas cotações (menos de 8) ficam no nível 1', () => {
+    expect(calibrarTarifa(sinteticas().slice(0, 7), 'app_carro', TARIFAS).nivel).toBe(1);
+  });
+
+  test('menos de 5 válidas: nível 0, sem sugestão', () => {
+    const quotes = [...sinteticas().slice(0, MIN_COTACOES_NIVEL_1 - 1), cotacao(5, 10, 20, { viagemS: null })];
+    const resultado = calibrarTarifa(quotes, 'app_carro', TARIFAS);
+    expect(resultado).toMatchObject({
+      nivel: 0,
+      totalCotacoes: 5,
+      semTempo: 1,
+      modelo: null,
+      sugerir: false,
+      tarifasSugeridas: null,
+    });
+    expect(fraseDaCalibracao(resultado)).toBeNull();
+  });
+});
+
+describe('nível 1 e validação leave-one-out', () => {
+  // Distâncias parecidas (nível 1) e razões valor ÷ estimativa de 1,1 a 1,5.
+  const RAZOES = [1.1, 1.2, 1.3, 1.4, 1.5];
+  function casoAMao(): Quote[] {
+    return RAZOES.map((razao, i) => {
+      const km = 10 + i * 0.5;
+      const bruto = TARIFAS.baseFare + TARIFAS.perKm * km + TARIFAS.perMinute * 20;
+      return cotacao(km, 20, razao * bruto);
+    });
+  }
+
+  test('fator = mediana das razões', () => {
+    const resultado = calibrarTarifa(casoAMao(), 'app_carro', TARIFAS);
+    expect(resultado.nivel).toBe(1);
+    expect(resultado.modelo).toEqual({ nivel: 1, fator: expect.closeTo(1.3, 3) });
+    expect(resultado.diferencaPercentual).toBeCloseTo(30, 1);
+    expect(fraseDaCalibracao(resultado)).toBe(
+      'Pelas suas 5 corridas, a tarifa real fica 30% acima dos seus ajustes.'
+    );
+  });
+
+  test('MAPE leave-one-out conferido à mão', () => {
+    // Sem a 1ª (1,1), a mediana das outras é 1,35: erro |1,35 − 1,1| / 1,1 = 22,73%.
+    // 2ª: 1,35 → 12,50%; 3ª: 1,30 → 0%; 4ª: 1,25 → 10,71%; 5ª: 1,25 → 16,67%.
+    // Média: 12,52%. Atual (fator 1): 9,09; 16,67; 23,08; 28,57; 33,33 → 22,15%.
+    const resultado = calibrarTarifa(casoAMao(), 'app_carro', TARIFAS);
+    expect(resultado.mapeCalibrado).toBeCloseTo(12.52, 1);
+    expect(resultado.mapeAtual).toBeCloseTo(22.15, 1);
+    expect(resultado.sugerir).toBe(true);
+  });
+
+  test('nível 1 multiplica bandeirada, R$/km e R$/min; mínima e espera não mudam', () => {
+    expect(aplicarModelo(TARIFAS, { nivel: 1, fator: 1.2 })).toEqual({
+      ...TARIFAS,
+      baseFare: 3,
+      perKm: 1.68,
+      perMinute: 0.3,
+    });
+    expect(
+      aplicarModelo(TARIFAS, { nivel: 2, bandeirada: 3.204, porKm: 1.6249, porMinuto: 0.2051 })
+    ).toEqual({ ...TARIFAS, baseFare: 3.2, perKm: 1.62, perMinute: 0.21 });
+  });
+
+  test('sem melhora de 10%, não sugere', () => {
+    expect(MELHORA_MINIMA_RELATIVA).toBe(0.1);
+    // Os ajustes já acertam em cheio: não há o que melhorar.
+    const exatas = VARIADAS.slice(0, 6).map(([km, min]) =>
+      cotacao(km, min, TARIFAS.baseFare + TARIFAS.perKm * km + TARIFAS.perMinute * min)
+    );
+    const resultado = calibrarTarifa(exatas, 'app_carro', TARIFAS);
+    expect(resultado.mapeAtual).toBeCloseTo(0, 1);
+    expect(resultado.sugerir).toBe(false);
+    expect(fraseDaCalibracao(resultado)).toBe('Pelas suas 6 corridas, a tarifa real bate com os seus ajustes.');
+  });
+
+  test('tarifa real abaixo dos ajustes', () => {
+    const quotes = RAZOES.map((_, i) => {
+      const km = 10 + i * 0.5;
+      return cotacao(km, 20, 0.85 * (TARIFAS.baseFare + TARIFAS.perKm * km + TARIFAS.perMinute * 20));
+    });
+    expect(fraseDaCalibracao(calibrarTarifa(quotes, 'app_carro', TARIFAS))).toBe(
+      'Pelas suas 5 corridas, a tarifa real fica 15% abaixo dos seus ajustes.'
+    );
+  });
+});
+
+describe('comparativo por app', () => {
+  function corridas(app: AppDeCorridaId, razao: number, quantidade: number): Quote[] {
+    return Array.from({ length: quantidade }, (_, i) => {
+      const km = 6 + i;
+      return cotacao(km, 2.5 * km, razao * (TARIFAS.baseFare + TARIFAS.perKm * km + TARIFAS.perMinute * 2.5 * km), {
+        app,
+      });
+    });
+  }
+
+  test('a 99 saiu em média X% abaixo do Uber', () => {
+    const itens = comparativoPorApp([...corridas('uber', 1.2, 5), ...corridas('99', 1.1, 5)], 'app_carro', TARIFAS);
+    expect(itens).toEqual([
+      {
+        app: '99',
+        referencia: 'uber',
+        diferencaPercentual: expect.closeTo(-8.33, 1),
+        cotacoes: 5,
+        cotacoesReferencia: 5,
+      },
+    ]);
+    expect(fraseDoComparativo(itens[0])).toBe('Nas suas corridas, a 99 saiu em média 8% abaixo do Uber.');
+  });
+
+  test('um app 10% mais barato não vira outlier (piso da dispersão)', () => {
+    const quotes = [...corridas('uber', 1.0, 8), ...corridas('99', 0.9, 5)];
+    expect(calibrarTarifa(quotes, 'app_carro', TARIFAS).outliers).toEqual([]);
+  });
+
+  test('sem 5 cotações de cada app, não compara', () => {
+    expect(comparativoPorApp([...corridas('uber', 1.2, 5), ...corridas('99', 1.1, 4)], 'app_carro', TARIFAS)).toEqual([]);
+  });
+
+  test('sem o Uber, compara com o próximo app; frase com artigo certo', () => {
+    const itens = comparativoPorApp([...corridas('99', 1.0, 5), ...corridas('indrive', 1.1, 6)], 'app_carro', TARIFAS);
+    expect(itens).toMatchObject([{ app: 'indrive', referencia: '99' }]);
+    expect(fraseDoComparativo(itens[0])).toBe('Nas suas corridas, o inDrive saiu em média 10% acima da 99.');
+    expect(fraseDoComparativo({ ...itens[0], diferencaPercentual: 0.2 })).toBe(
+      'Nas suas corridas, o inDrive saiu em média pelo mesmo preço da 99.'
+    );
+  });
+});
+
+describe('desfazer a atualização', () => {
+  test('guarda, lê e remove as tarifas anteriores por modo', () => {
+    expect(CHAVE_TARIFAS_ANTERIORES).toBe('calibracao-tarifas-anteriores.v1');
+    const texto = guardarTarifasAnteriores({}, 'app_carro', TARIFAS);
+    const lidas = lerTarifasAnteriores(texto);
+    expect(lidas).toEqual({ app_carro: { baseFare: 2.5, perKm: 1.4, perMinute: 0.25 } });
+    expect(lerTarifasAnteriores(semTarifasAnteriores(lidas, 'app_carro'))).toEqual({});
+  });
+
+  test('ignora dados corrompidos', () => {
+    expect(lerTarifasAnteriores(null)).toEqual({});
+    expect(lerTarifasAnteriores('{')).toEqual({});
+    expect(lerTarifasAnteriores('[1]')).toEqual({});
+    expect(lerTarifasAnteriores('{"app_carro":{"baseFare":-1,"perKm":1,"perMinute":1}}')).toEqual({});
+  });
+});
