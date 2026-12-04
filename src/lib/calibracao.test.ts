@@ -13,6 +13,7 @@ import {
   MELHORA_MINIMA_RELATIVA,
   fraseDoPico,
   MIN_COTACOES_NIVEL_1,
+  normalizarPorApp,
   rotuloDaBase,
   patchDasTarifas,
   outliersDasCotacoes,
@@ -482,5 +483,71 @@ describe('pico tratado como tarifa dinâmica, não como tarifa', () => {
   test('pico sem 3 cotações: não mostra a dinâmica', () => {
     const quotes = [...sinteticas(), ...comDinamica().slice(12, 14)];
     expect(calibrarTarifa(quotes, 'app_carro', TARIFAS, TRANSITO).pico).toBeNull();
+  });
+});
+
+describe('diferença entre apps', () => {
+  test('a 99 mais barata e mais frequente nas corridas rápidas não vira preço por minuto', () => {
+    // A 99 cobra 10% menos e aparece em 3 das 5 corridas rápidas (< 2,5 min/km) e em 2 das 7
+    // lentas. (Se aparecesse só nas rápidas, desconto e R$/min seriam indistinguíveis: nenhum
+    // método separa os dois.)
+    const da99 = new Set([1, 2, 6, 7, 10]);
+    const quotes = VARIADAS.map(([km, min], i) =>
+      cotacao(km, min, precoReal(km, min, i, 0.005) * (da99.has(i) ? 0.9 : 1), {
+        app: da99.has(i) ? '99' : 'uber',
+      })
+    );
+
+    const resultado = calibrarTarifa(quotes, 'app_carro', TARIFAS, TRANSITO);
+    expect(resultado.nivel).toBe(2);
+    expect(resultado.outliers).toEqual([]);
+    // No nível do app típico (aqui, o Uber, com 7 das 12 corridas): 3,206 + 1,614/km + 0,2084/min.
+    expect(resultado.modelo).toEqual({
+      nivel: 2,
+      bandeirada: expect.closeTo(REAL.bandeirada, 0),
+      porKm: expect.closeTo(REAL.porKm, 1),
+      porMinuto: expect.closeTo(REAL.porMinuto, 2),
+    });
+
+    // Sem a normalização, o desconto da 99 infla o R$/min.
+    const [, , porMinutoSem] = minimosQuadradosNaoNegativos(
+      quotes.map((q) => [1, q.distanciaM / 1000, (q.viagemS ?? 0) / 60]),
+      quotes.map((q) => q.valorCentavos / 100)
+    );
+    // 0,309/min: 47% acima do real.
+    expect(porMinutoSem).toBeGreaterThan(REAL.porMinuto * 1.3);
+  });
+
+  test('um app só: fator 1, valores intactos e o nível 2 normal', () => {
+    const quotes = sinteticas(); // todas do Uber
+    const pontos = pontosDoModo(quotes, 'app_carro', TARIFAS, TRANSITO).validos;
+    expect(normalizarPorApp(pontos, (p) => p.bruto)).toEqual(pontos);
+    expect(calibrarTarifa(quotes, 'app_carro', TARIFAS, TRANSITO).nivel).toBe(2);
+  });
+
+  test('app com menos de 3 cotações fica com fator 1', () => {
+    const pontos = pontosDoModo(
+      [cotacao(5, 12, 10), cotacao(8, 20, 16), cotacao(12, 30, 24), cotacao(6, 15, 9, { app: '99' })],
+      'app_carro',
+      TARIFAS,
+      TRANSITO
+    ).validos;
+    const normalizados = normalizarPorApp(pontos, (p) => p.bruto);
+    expect(normalizados.find((p) => p.app === '99')?.valor).toBe(9);
+  });
+
+  test('o fator do app é medido só entre cotações fora do pico (as da regressão)', () => {
+    // Fora do pico os dois apps cobram igual; no pico, só a 99 aparece, com dinâmica de +30%.
+    // Se o fator misturasse os grupos, a 99 pareceria mais cara e a base sairia distorcida.
+    const fora = VARIADAS.map(([km, min], i) =>
+      cotacao(km, min, precoReal(km, min, i, 0.005), { app: i % 2 === 0 ? 'uber' : '99' })
+    );
+    const pico = VARIADAS.slice(0, 6).map(([km, min], i) =>
+      cotacao(km, min, precoReal(km, min, i, 0) * 1.3, { app: '99', horario: 17 * 60 + 30 })
+    );
+    const resultado = calibrarTarifa([...fora, ...pico], 'app_carro', TARIFAS, TRANSITO);
+    const soFora = calibrarTarifa(fora, 'app_carro', TARIFAS, TRANSITO);
+    expect(resultado.nivel).toBe(2);
+    expect(resultado.modelo).toEqual(soFora.modelo);
   });
 });
