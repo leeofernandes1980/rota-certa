@@ -67,6 +67,13 @@ Teatro Amazonas, Parque do Mindu) e viagens fictícias. Nenhum endereço real ap
   - Faixa de preço nos apps, por causa da tarifa dinâmica.
   - Aviso quando a rota passa por um corredor crítico de trânsito da cidade.
   - Atalhos para ver as linhas no Google Maps e a previsão em tempo real no Cadê Meu Ônibus.
+  - **Conferir o preço real** no Uber, na 99 ou no inDrive (os escolhidos nos Ajustes): o Uber
+    abre com origem e destino preenchidos; na 99 e no inDrive, o endereço do destino é copiado
+    para colar no app.
+  - **Cotação**: ao voltar do app de corrida, "Quanto deu no [app]?" guarda o preço visto, que
+    aparece como "Cotado agora" por 15 minutos, ao lado da faixa estimada.
+  - **Dividir a corrida** com até 4 pessoas: carro próprio e carro por app aparecem por pessoa,
+    com o total da corrida; ônibus e moto já são por pessoa.
   - Gráfico de custo por viagem e projeção mensal (ida e volta, dias por mês).
 - **Registro de viagens e histórico**: o gasto do mês por modo (o valor pago, quando informado,
   ou o estimado), destaques, os últimos 6 meses e exportação em CSV.
@@ -235,7 +242,9 @@ O app usa APIs públicas e gratuitas, sem chave:
   garantia de disponibilidade e sem dados de trânsito: o tempo da rota é de via livre, e o
   trânsito entra no comparador como fator estimado por horário.
 
-Os atalhos do ônibus só abrem outros apps, sem integração de dados.
+Os atalhos do ônibus e dos apps de corrida só abrem outros apps, sem integração de dados: o
+preço real vem do próprio app, e o usuário registra o valor se quiser. Não há API de preço nem
+raspagem (os termos da API do Uber proíbem usá-la para comparar preços com concorrentes).
 
 Dados de endereços e rotas © colaboradores do [OpenStreetMap](https://www.openstreetmap.org/copyright).
 

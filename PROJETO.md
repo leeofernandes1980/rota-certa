@@ -43,6 +43,28 @@ erros com mensagem em português.
     o que vale no app compilado. No Expo Go (Android), testado em 02/12/2026, o botão abriu o
     Cadê Meu Ônibus instalado. No iOS o app não publica um link
     próprio: o botão abre a App Store, que mostra "Abrir" se ele estiver instalado.
+- **Apps de corrida** (src/lib/apps-de-corrida.ts): botões "Conferir preço no [app]" nos cartões
+  de carro e moto por app, só para os apps marcados em Ajustes (padrão: Uber e 99). Só abrem
+  os apps: **nada de API de preço nem raspagem** (os termos da API do Uber proíbem usá-la para
+  comparar preços com concorrentes).
+  - Uber: link universal `https://m.uber.com/ul/?action=setPickup` com `pickup[...]` e
+    `dropoff[...]` (latitude, longitude, nickname e formatted_address; coordenadas com 6 casas e
+    ponto decimal). "Minha localização" vira `pickup=my_location`. O destino só aparece no app
+    com nickname ou formatted_address, por isso o nickname cai para o endereço ou as
+    coordenadas. **Nunca usar `client_id`**: o repositório é público e o Uber proíbe expor
+    credenciais em código aberto.
+  - 99 (`com.taxis99`) e inDrive (`sinet.startup.inDriver`): não publicam link com destino. O
+    endereço do destino vai para a área de transferência (expo-clipboard), o app avisa
+    "Endereço do destino copiado: cole no app" e abre o app pelo pacote (declarado em
+    `manifestQueries`); sem o app, a Play Store. No iOS só copia e pede para abrir o app.
+  - Antes da primeira vez, aviso "A origem e o destino serão enviados ao app escolhido."
+    (src/lib/aviso-unico.ts, o mesmo mecanismo do Google Maps).
+  - Log de conferência: em `__DEV__` ou no APK de demonstração, o link do Uber vai para o
+    `console.log` (visível no `adb logcat`) **só quando origem e destino são locais de exemplo**
+    (ou a origem é "Minha localização"), para nunca registrar coordenadas reais.
+  - Pacotes conferidos na Play Store em 04/12/2026. A documentação atual do Uber não mostra mais
+    o `m.uber.com/ul`; o formato segue a especificação desta fase (conferir no aparelho a cada
+    build).
 - Atribuição obrigatória: "© colaboradores do OpenStreetMap" onde aparecem endereços ou rotas.
 
 ## Dados locais (SQLite)
@@ -56,6 +78,14 @@ erros com mensagem em português.
 - **Ajustes salvos têm versão** (`SETTINGS_VERSION` em src/lib/settings.ts). O app salva todos os
   ajustes juntos; por isso, ao mudar um padrão ou um campo, aumente a versão e escreva a migração,
   tratando como "não mudado" o campo igual ao padrão antigo.
+  Um grupo novo (como `rideApps`) não exige versão nova: sem o campo salvo, vale o padrão.
+- **Cotações (`quotes`, migração 4)**: o preço que o usuário viu no app de corrida, registrado
+  em "Quanto deu no [app]?" ao voltar para o Rota Certa (AppState: segundo plano → ativo, depois
+  de abrir o app; src/lib/cotacoes.ts). Colunas: id, criado_em, app, modo (`app_carro` ou
+  `app_moto`), distancia_m, duracao_s, horario (minutos do dia), valor_centavos e
+  estimativa_centavos (o valor central estimado da corrida inteira). **Sem coordenadas**: a rota
+  é identificada pela distância e pela duração sem trânsito. A Comparar mostra "Cotado agora"
+  com a cotação mais nova de cada app na mesma rota e no mesmo modo, até 15 minutos.
 - Datas em ISO 8601 UTC; meses e dias calculados no fuso do aparelho (src/lib/calendar.ts).
 - Dados de demonstração ficam marcados (`exemplo = 1`, em `trips` e, desde a versão 3, em
   `places`) e podem ser apagados sem tocar nos reais. Viagens (src/lib/demo-trips.ts) e locais
@@ -83,6 +113,10 @@ constantes nomeadas para serem calibrados (ou trocados por dados de verdade) dep
 - **Classificação**: custo e tempo normalizados de 0 a 1 e combinados pela preferência
   Economia ↔ Rapidez (0 = só economia, 1 = só rapidez). Empates (no centavo e no minuto) dão
   o selo a todos os empatados.
+- **Dividir a corrida** (1 a 4 pessoas, estado da tela, não salvo): carro próprio e carro por
+  app são divididos, e o cartão mostra também o total. Ônibus é sempre por pessoa (cada um paga
+  a tarifa) e **moto por app também** (leva um passageiro só: cada pessoa pega a sua). A
+  classificação, o gráfico e a projeção mensal usam o custo por pessoa.
 - **Projeção mensal**: custo da viagem × 2 (ida e volta, com a volta igual à ida) × dias por
   mês (padrão 22).
 
