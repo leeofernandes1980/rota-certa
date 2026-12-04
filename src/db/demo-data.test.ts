@@ -150,8 +150,7 @@ describe('apagarDadosDeExemplo', () => {
 });
 
 describe('aviso às telas abertas', () => {
-  // A transação exclusiva roda em outra conexão e o listener do expo-sqlite não a vê: sem o
-  // aviso, o Histórico aberto continuava sem as cotações de exemplo até reabrir o app.
+  // Os eventos nativos podem chegar antes do commit. O aviso é publicado com os dados confirmados.
   test('gerar e apagar avisam viagens, locais e cotações, já com os dados gravados', async () => {
     const avisos: { tabelas: TabelaObservada[]; contagem: Promise<unknown> }[] = [];
     const parar = mudancasNoBanco.ouvir((tabelas) =>

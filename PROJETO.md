@@ -107,11 +107,14 @@ erros com mensagem em português.
     todas e exporta em CSV (`gerarCsvCotacoes`, mesmas regras do CSV de viagens).
 - **Telas abertas recarregam sozinhas**: os hooks (use-trips, use-places, use-quotes) ouvem a
   tabela com `ouvirTabela` (src/db/ouvir-tabela.ts), que junta o `addDatabaseChangeListener` do
-  expo-sqlite e o aviso `mudancasNoBanco` (src/db/avisos.ts). O listener não dispara em
-  transações de `withExclusiveTransactionAsync` (rodam em outra conexão) nem em `DELETE` sem
-  `WHERE` (otimização de truncate do SQLite); nesses casos, quem grava chama
+  expo-sqlite e o aviso `mudancasNoBanco` (src/db/avisos.ts). O listener pode avisar por linha
+  antes do commit de `withExclusiveTransactionAsync` (que grava em outra conexão), e `DELETE`
+  sem `WHERE` pode pular o update hook pela otimização de truncate do SQLite. Quem grava chama
   `mudancasNoBanco.avisar([...])` depois de concluir (gerar e apagar dados de exemplo, excluir
-  todas as cotações). Gravação nova nesses moldes deve avisar também.
+  todas as cotações). Gravação nova nesses moldes deve avisar também. `useObservedQuery`
+  enfileira essas leituras por conexão: em WAL, um cursor aberto antes do commit pode manter
+  os dados antigos para outros SELECTs na mesma conexão. A recarga espera o cursor fechar
+  e só publica o resultado da consulta mais recente de cada assinante.
 - Datas em ISO 8601 UTC; meses e dias calculados no fuso do aparelho (src/lib/calendar.ts).
 - Dados de demonstração ficam marcados (`exemplo = 1`, em `trips`, desde a versão 3 em
   `places` e desde a versão 5 em `quotes`) e podem ser apagados sem tocar nos reais. Viagens

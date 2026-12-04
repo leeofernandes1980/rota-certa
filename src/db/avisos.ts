@@ -1,12 +1,10 @@
 /**
- * Aviso de mudanças que o `addDatabaseChangeListener` do expo-sqlite não percebe. Lógica pura.
+ * Aviso de mudanças confirmadas que o `addDatabaseChangeListener` não garante. Lógica pura.
  *
- * O listener do expo-sqlite vem do update hook do SQLite, na conexão aberta pelo app. Ele não
- * dispara em dois casos que o app usa:
- * - transações de `withExclusiveTransactionAsync`, que rodam numa **outra conexão** (gerar e
- *   apagar dados de exemplo, em src/db/demo-data.ts);
- * - `DELETE FROM tabela` sem `WHERE`, que o SQLite executa pela otimização de truncate, sem
- *   chamar o update hook (excluir todas as cotações).
+ * O update hook do SQLite pode disparar por linha antes do commit, inclusive na conexão de
+ * `withExclusiveTransactionAsync` (gerar e apagar dados de exemplo). Já o `DELETE FROM tabela`
+ * sem `WHERE` pode usar a otimização de truncate, que não chama o update hook (excluir todas
+ * as cotações).
  * Nesses casos, quem grava chama `mudancasNoBanco.avisar([...])` depois de concluir, e as telas
  * recarregam como se o listener tivesse disparado (ver `ouvirTabela` em src/db/ouvir-tabela.ts).
  */

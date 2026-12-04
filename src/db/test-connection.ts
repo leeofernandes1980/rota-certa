@@ -15,9 +15,7 @@ export type TestConnection = DatabaseConnection & {
   close(): void;
 };
 
-export function createTestConnection(): TestConnection {
-  const database = new DatabaseSync(':memory:');
-
+export function createTestConnection(database = new DatabaseSync(':memory:')): TestConnection {
   const connection: TestConnection = {
     async execAsync(source: string): Promise<void> {
       database.exec(source);

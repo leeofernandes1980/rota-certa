@@ -57,7 +57,7 @@ export async function gerarDadosDeExemplo(
 
     resultado = { viagens, locais: locais.length, cotacoes, convertidos };
   });
-  // A transação exclusiva roda em outra conexão: o listener do expo-sqlite não a vê.
+  // Os eventos nativos por linha podem chegar antes do commit na outra conexão.
   mudancasNoBanco.avisar(TABELAS_DE_EXEMPLO);
 
   return resultado;
