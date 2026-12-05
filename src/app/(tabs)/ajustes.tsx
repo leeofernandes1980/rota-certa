@@ -1,3 +1,4 @@
+import * as Linking from 'expo-linking';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Alert, StyleSheet, View } from 'react-native';
@@ -12,7 +13,7 @@ import { SegmentedControl } from '@/components/segmented-control';
 import { ThemedSwitch } from '@/components/themed-switch';
 import { ThemedText } from '@/components/themed-text';
 import { TimeField } from '@/components/time-field';
-import { MOSTRAR_DADOS_DE_DEMONSTRACAO } from '@/constants/app';
+import { MOSTRAR_DADOS_DE_DEMONSTRACAO, URL_POLITICA_PRIVACIDADE } from '@/constants/app';
 import { Spacing } from '@/constants/theme';
 import { useSettings } from '@/hooks/use-settings';
 import { useTheme } from '@/hooks/use-theme';
@@ -104,6 +105,15 @@ export default function AjustesScreen() {
   function toggleBudget(enabled: boolean) {
     updateSettings({ appBudget: { enabled } }).catch(() => {
       Alert.alert('Não foi possível salvar', 'Tente ligar ou desligar o orçamento novamente.');
+    });
+  }
+
+  function abrirPoliticaDePrivacidade() {
+    Linking.openURL(URL_POLITICA_PRIVACIDADE).catch(() => {
+      Alert.alert(
+        'Não foi possível abrir',
+        `Acesse ${URL_POLITICA_PRIVACIDADE} no navegador para ler a política de privacidade.`
+      );
     });
   }
 
@@ -318,6 +328,17 @@ export default function AjustesScreen() {
       <ThemedText type="small" themeColor="textSecondary" style={styles.footer}>
         Os valores de app de corrida e de trânsito são estimativas; ajuste conforme sua cidade.
       </ThemedText>
+
+      <SectionCard
+        title="Sobre o app"
+        description="Seus locais, viagens e cotações ficam só neste aparelho. Mapas e endereços: © colaboradores do OpenStreetMap.">
+        <Button
+          title="Política de privacidade"
+          icon="info"
+          variant="outline"
+          onPress={abrirPoliticaDePrivacidade}
+        />
+      </SectionCard>
 
       {MOSTRAR_DADOS_DE_DEMONSTRACAO ? <DemoDataSection /> : null}
     </Screen>
