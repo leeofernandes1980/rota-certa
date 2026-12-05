@@ -3,7 +3,7 @@
     "name": "Rota Certa",
     "slug": "rota-certa",
     "primaryColor": "#0E7C66",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "rotacerta",
@@ -15,7 +15,7 @@
     },
     "android": {
       "package": "com.leeofernandes.rotacerta",
-      "versionCode": 1,
+      "versionCode": 2,
       "adaptiveIcon": {
         "backgroundColor": "#0E7C66",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
