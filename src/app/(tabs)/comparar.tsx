@@ -27,7 +27,9 @@ import { useCurrentMinute } from '@/hooks/use-current-minute';
 import { useAllQuotes, useRecentQuotes } from '@/hooks/use-quotes';
 import { useSettings } from '@/hooks/use-settings';
 import { useTheme } from '@/hooks/use-theme';
+import { useTrips } from '@/hooks/use-trips';
 import type { AppDeCorridaId } from '@/lib/apps-de-corrida';
+import { fimDoMes, inicioDoMes, mesDe } from '@/lib/calendar';
 import {
   calcularOpcoes,
   classificarOpcoes,
@@ -46,6 +48,7 @@ import {
 import { centavos } from '@/lib/currency';
 import { corredoresPorId } from '@/lib/corredores';
 import { dicaDeHorario, fraseDaDica, partidaDaDica } from '@/lib/horarios-caros';
+import { fraseDaCorrida, gastoDeAppsDoMes, percentualComCorrida } from '@/lib/orcamento';
 import {
   buildRegisterTripParams,
   parseComparisonParams,
@@ -101,6 +104,13 @@ function ComparisonView({ rota }: { rota: ComparisonRoute }) {
   const quotes = useRecentQuotes(rotaCotacao);
   // Todas as cotações, para a dica de horário (tarifa dinâmica observada pelo usuário).
   const { quotes: todasAsCotacoes } = useAllQuotes();
+  // Gasto do mês com apps, para a linha do orçamento nos cartões de app.
+  const mesAtual = mesDe(new Date());
+  const { trips: viagensDoMes, loading: carregandoViagens } = useTrips(
+    inicioDoMes(mesAtual),
+    fimDoMes(mesAtual)
+  );
+  const gastoDeAppsCentavos = gastoDeAppsDoMes(viagensDoMes, mesAtual).totalCentavos;
 
   // "Quanto deu no app?": percebe quando o usuário sai para o app de corrida e volta.
   useEffect(() => {
@@ -130,6 +140,17 @@ function ComparisonView({ rota }: { rota: ComparisonRoute }) {
       : `Partida às ${formatTimeHHMM(partidaMinutos)}`;
   // Só com dados: as duas faixas com cotações suficientes e diferença de pelo menos 10%.
   const dica = dicaDeHorario(todasAsCotacoes, partidaMinutos, new Date());
+
+  /** "Esta corrida leva você a N% do orçamento do mês", com o custo central por pessoa. */
+  function linhaDoOrcamento(opcao: OpcaoDividida): string | null {
+    if (carregandoViagens || quoteModeDoComparador(opcao.modo) === null) return null;
+    const percentual = percentualComCorrida(
+      gastoDeAppsCentavos,
+      centavos(opcao.custo),
+      settings.appBudget
+    );
+    return percentual === null ? null : fraseDaCorrida(percentual);
+  }
 
   function aoAbrirApp(opcao: OpcaoDividida, app: AppDeCorridaId, abertoEm: number) {
     const modo = quoteModeDoComparador(opcao.modo);
@@ -237,6 +258,7 @@ function ComparisonView({ rota }: { rota: ComparisonRoute }) {
               key={opcao.modo}
               opcao={opcao}
               pessoas={pessoas}
+              orcamento={linhaDoOrcamento(opcao)}
               cotacoes={
                 modoCotacao
                   ? cotacoesRecentes(quotes, { modo: modoCotacao, rota: rotaCotacao, agora: new Date() })

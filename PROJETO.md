@@ -153,6 +153,29 @@ constantes nomeadas para serem calibrados (ou trocados por dados de verdade) dep
 - **Projeção mensal**: custo da viagem × 2 (ida e volta, com a volta igual à ida) × dias por
   mês (padrão 22).
 
+## Orçamento mensal de apps (src/lib/orcamento.ts)
+- Ajustes → "Orçamento mensal de apps": grupo `appBudget` (`enabled`, `monthlyCentavos`),
+  **desligado por padrão**, valor em centavos inteiros (R$ 1,00 a R$ 100.000,00). É um grupo
+  novo: não exigiu versão nova dos ajustes.
+- **Gasto do mês** = viagens `app_carro` e `app_moto` do mês do calendário do aparelho (o mesmo
+  de todo o histórico; o aparelho de referência está em America/Manaus), com o valor pago
+  quando informado e a estimativa quando não. O cartão mostra as duas partes à parte.
+- **Níveis**: normal abaixo de 80%, alerta a partir de 80% (`PERCENTUAL_ALERTA`) e excedido a
+  partir de 100% (`PERCENTUAL_EXCEDIDO`), comparados em inteiros (79,9% ainda é normal). O
+  percentual exibido arredonda para baixo (99,6% aparece como 99%). Cor neutra
+  (`textSecondary`) → `warning` → `danger`, sempre com o nível também em texto. Aviso **só
+  dentro do app**: nada de notificação nem permissão nova.
+- **Projeção**: ritmo = gasto ÷ dias decorridos (contando hoje); o fechamento usa
+  `projetarPeloRitmo` (src/lib/insights.ts), o mesmo cálculo de "No ritmo atual, o mês deve
+  fechar em…". Só aparece a partir do 5º dia (`DIA_MINIMO_PROJECAO`) **ou** com 3 corridas de
+  app no mês (`MIN_VIAGENS_PROJECAO_ORCAMENTO`), e nunca sem corridas. Se o ritmo passa do
+  orçamento: "No ritmo atual, você passa do orçamento no dia X", com X o primeiro dia em que
+  ritmo × dia > orçamento (fechar exatamente no orçamento não é passar). Senão, ou se o
+  orçamento já foi atingido: "No ritmo atual, você fecha o mês em R$ Y".
+- **Comparar**: com o orçamento ligado, os cartões de app mostram "Esta corrida leva você a N%
+  do orçamento do mês" = (gasto do mês + custo central da corrida **por pessoa**) ÷ orçamento.
+- O cartão do Histórico só aparece no mês em andamento.
+
 ## Calibração
 
 As cotações reais ajustam a estimativa dos apps de corrida (src/lib/calibracao.ts, estatística
@@ -433,6 +456,33 @@ Google). O iOS usa o Apple Maps e não precisa de chave.
 - Custo (tabela do Google conferida em 02/12/2026): o SKU "Maps SDK" (mapas nativos em
   Android/iOS) tem uso gratuito ilimitado, mas o projeto do Google Cloud precisa ter
   **faturamento ativado**.
+
+## Área segura (src/components/screen.tsx)
+- Toda tela usa `Screen`, com a variante de quem cuida de cada borda: `tab` (a barra de abas
+  nativa já aplica o recuo inferior; o `Screen` aplica o do topo), `stack` (o cabeçalho cuida do
+  topo; o `Screen`, do rodapé) e `standalone` (fora das abas e sem cabeçalho, como a tela de
+  erro: topo e rodapé).
+- **Android, rodapé fora das abas:** o recuo inferior é `marginBottom` da própria rolagem, não
+  padding do conteúdo. O app é edge-to-edge e a barra do sistema fica por cima da janela (véu
+  translúcido em 3 botões); com padding, só o fim do conteúdo ficava acima dela, e no meio da
+  rolagem um botão podia ficar cortado atrás da barra (bug do "Atualizar ajustes" na Calibrar
+  tarifas, na posição inicial da tela). A tela Rota tem rodapé fixo próprio, acima do recuo.
+- **Auditoria da Fase 9c** (05/12/2026, Expo Go no usuário 10, dados de exemplo): 13 telas e
+  modais × navegação por 3 botões e por gestos × fonte 1,0 e 2,0 (máxima do Android 15), uma
+  combinação no tema escuro. Critério: nenhum texto ou botão abaixo do topo da barra (ou da
+  barra de abas), no início e no fim da rolagem. No Expo Go, trocar a navegação ou a fonte
+  recria o app (volta ao Início); no APK, trocar a navegação não recria.
+  - Alternar a navegação por adb: `adb shell cmd overlay enable-exclusive --user 10 --category
+    com.android.internal.systemui.navbar.gestural` (ou `.threebutton`); fonte:
+    `adb shell settings --user 10 put system font_scale 2.0`. Anote o estado antes e restaure.
+- **Teclado (correção da Fase 9c):** no Android a tela não encolhe com o teclado (app
+  edge-to-edge) e o `automaticallyAdjustKeyboardInsets` só vale no iOS; um campo baixo ficava
+  coberto. Ao abrir o teclado, o `Screen` mede o campo em foco e rola até ele com folga
+  (`rolagemAteCampo`, src/lib/layout.ts, com testes). O limite é o menor entre o topo do teclado e
+  a base da área visível (no Expo Go a barra de abas sobe junto com o teclado). Medidas com
+  `measure` (pageY), não `measureInWindow`, que no Android desconta a barra de status. No Android
+  arrastar não fecha o teclado, e as rolagens usam `keyboardShouldPersistTaps="handled"` para o
+  primeiro toque em "Salvar" já salvar.
 
 ## Regras de código
 - Siga o AGENTS.md e consulte a documentação versionada do Expo antes de usar qualquer API

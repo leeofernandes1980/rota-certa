@@ -23,6 +23,11 @@ export const Colors = {
     /** Mensagens de erro e ações destrutivas. */
     danger: '#B3261E',
     /**
+     * Alerta (ex.: orçamento a partir de 80%). Âmbar escuro: contraste 5,3:1 com
+     * `backgroundElement`, legível também como texto.
+     */
+    warning: '#8F5600',
+    /**
      * Trilho de controles desligado/não preenchido (slider, interruptor). Contraste 3,3:1 com
      * `backgroundElement` (mínimo de 3:1 para componentes de interface, WCAG 1.4.11).
      */
@@ -41,6 +46,8 @@ export const Colors = {
     primarySoft: '#0F3A31',
     primaryFaint: 'rgba(52, 195, 160, 0.3)',
     danger: '#F2B8B5',
+    /** Âmbar claro: contraste 9,4:1 com `backgroundElement` no tema escuro. */
+    warning: '#F4BF5A',
     /** Contraste 3,4:1 com `backgroundElement` no tema escuro. */
     trackInactive: '#70757E',
     thumbInactive: '#B0B4BA',

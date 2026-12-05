@@ -62,7 +62,10 @@ export function RouteSummary({
 
   return (
     <View style={[styles.card, { backgroundColor: theme.background }]}>
-      <ScrollView style={styles.scroll} contentContainerStyle={horizontalPadding}>
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={horizontalPadding}
+        keyboardShouldPersistTaps="handled">
         <View style={styles.content}>
           <View style={styles.endpoints}>
             <EndpointRow ponto="origem" nome={origemNome} />

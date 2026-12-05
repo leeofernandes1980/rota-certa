@@ -9,6 +9,7 @@ import { NumberField } from '@/components/number-field';
 import { Screen } from '@/components/screen';
 import { SectionCard } from '@/components/section-card';
 import { SegmentedControl } from '@/components/segmented-control';
+import { ThemedSwitch } from '@/components/themed-switch';
 import { ThemedText } from '@/components/themed-text';
 import { TimeField } from '@/components/time-field';
 import { MOSTRAR_DADOS_DE_DEMONSTRACAO } from '@/constants/app';
@@ -16,6 +17,7 @@ import { Spacing } from '@/constants/theme';
 import { useSettings } from '@/hooks/use-settings';
 import { useTheme } from '@/hooks/use-theme';
 import { alternarApp, APPS, APPS_DE_CORRIDA, type AppDeCorridaId } from '@/lib/apps-de-corrida';
+import { centavos } from '@/lib/currency';
 import {
   ENGINE_LABELS,
   ENGINE_TYPES,
@@ -96,6 +98,12 @@ export default function AjustesScreen() {
   function toggleRideApp(app: AppDeCorridaId) {
     updateSettings({ rideApps: { apps: alternarApp(settings.rideApps.apps, app) } }).catch(() => {
       Alert.alert('Não foi possível salvar', 'Tente escolher o app novamente.');
+    });
+  }
+
+  function toggleBudget(enabled: boolean) {
+    updateSettings({ appBudget: { enabled } }).catch(() => {
+      Alert.alert('Não foi possível salvar', 'Tente ligar ou desligar o orçamento novamente.');
     });
   }
 
@@ -212,6 +220,29 @@ export default function AjustesScreen() {
           />
         </SectionCard>
 
+        <SectionCard
+          title="Orçamento mensal de apps"
+          description="Acompanhe no Histórico quanto você gasta por mês com carro e moto por app.">
+          <View style={styles.switchRow}>
+            <ThemedText style={styles.switchLabel}>Usar orçamento</ThemedText>
+            <ThemedSwitch
+              value={settings.appBudget.enabled}
+              onValueChange={toggleBudget}
+              accessibilityLabel="Usar orçamento mensal de apps"
+            />
+          </View>
+          {settings.appBudget.enabled ? (
+            <NumberField
+              label="Orçamento por mês"
+              prefix="R$"
+              decimals={2}
+              help="Avisos só aqui no app: a partir de 80% e ao atingir o valor."
+              value={settings.appBudget.monthlyCentavos / 100}
+              onCommit={(value) => save({ appBudget: { monthlyCentavos: centavos(value) } })}
+            />
+          ) : null}
+        </SectionCard>
+
         {RIDE_APP_SECTIONS.map(({ group, title }) => (
           <SectionCard key={group} title={title} description="Estimativa">
             <NumberField label="Bandeirada" prefix="R$" decimals={2} {...bind(group, 'baseFare')} />
@@ -306,6 +337,16 @@ const styles = StyleSheet.create({
   },
   group: {
     gap: Spacing.one,
+  },
+  switchRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: Spacing.two,
+  },
+  switchLabel: {
+    flexShrink: 1,
   },
   timeRow: {
     flexDirection: 'row',

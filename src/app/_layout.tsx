@@ -97,7 +97,7 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
   }, []);
 
   return (
-    <Screen>
+    <Screen variant="standalone">
       <ThemedStatusBar />
       <EmptyState
         icon="warning"

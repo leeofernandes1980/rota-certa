@@ -82,6 +82,10 @@ Teatro Amazonas, Parque do Mindu) e viagens fictícias. Nenhum endereço real ap
   ou o estimado), destaques, os últimos 6 meses e exportação em CSV.
   - **Quando sai mais caro para você**: o preço nos apps em relação à estimativa, por faixa de
     1 hora, em dias úteis e no fim de semana (só faixas com pelo menos 3 cotações, com o N).
+  - **Orçamento mensal de apps** (opcional, nos Ajustes): barra com o gasto do mês em carro e
+    moto por app (quanto é pago e quanto é estimado), alerta a partir de 80% e aviso ao atingir
+    o valor, só dentro do app, e a projeção ("No ritmo atual, você passa do orçamento no dia
+    26"). Na Comparar, cada app mostra "Esta corrida leva você a N% do orçamento do mês".
 - **Minhas cotações**: os preços vistos nos apps, com a estimativa e a diferença; corrigir,
   excluir, excluir todas e exportar em CSV (portabilidade, LGPD).
 - **Calibrar tarifas**: as cotações ajustam a estimativa dos apps, por modo. Com 5 corridas, um
@@ -91,7 +95,8 @@ Teatro Amazonas, Parque do Mindu) e viagens fictícias. Nenhum endereço real ap
   desfazer. Também compara os apps ("a 99 saiu em média 8% abaixo do Uber").
 - **Locais salvos**: casa, trabalho e outros endereços frequentes.
 - **Ajustes**: carro (motor, consumo, combustível ou energia, estacionamento), ônibus (tarifa,
-  intervalo e caminhada), apps de carro e de moto e trânsito (fatores e horários de pico).
+  intervalo e caminhada), apps de carro e de moto, trânsito (fatores e horários de pico) e o
+  orçamento mensal de apps.
 - Interface em português, com modo claro e escuro e suporte a fontes grandes.
 
 ## Destaques técnicos
@@ -190,8 +195,14 @@ sentido são estimativas do projeto. Premissas completas no [PROJETO.md](PROJETO
 - ~~**Fase 9b: "Minhas cotações"**~~ (feito): lista, edição, exclusão e CSV das cotações,
   calibração da tarifa, "Quando sai mais caro para você" e a dica de horário.
 - **Calibração:** com mais dados, calibrar também o fator de trânsito pelas cotações.
+- ~~**Fase 9c: orçamento e área segura**~~ (feito): orçamento mensal de apps (Ajustes,
+  cartão com barra e projeção no Histórico, peso de cada corrida na Comparar) e auditoria da
+  área segura de todas as telas e modais, com navegação por gestos e por 3 botões e fonte
+  padrão e máxima. Correção do teclado nos formulários: no Android a tela não encolhe com o
+  teclado e o `automaticallyAdjustKeyboardInsets` só vale no iOS, então a rolagem agora leva o
+  campo em foco para cima do teclado.
 - **Depois da Fase 9c:** usar a dinâmica observada no pico para ajustar a faixa estimada dos
-  apps na Comparar (hoje fixa em −10% a +25%), com N mínimo de cotações.
+  apps (hoje −10% a +25%), com N mínimo.
 - **Deep links da 99 e do inDrive:** os dois não têm link público com destino; o app copia o
   endereço e o usuário cola. Se as empresas publicarem deep links, integrar.
 - **v1.1: atribuição do OpenStreetMap tocável.** O texto "© colaboradores do OpenStreetMap" da
@@ -204,6 +215,7 @@ sentido são estimativas do projeto. Premissas completas no [PROJETO.md](PROJETO
   Pedido feito via Lei de Acesso à Informação, em andamento.
 - **Outras cidades:** a configuração por cidade ([src/constants/cidades.ts](src/constants/cidades.ts))
   já separa centro, picos, corredores e app de ônibus; falta pesquisar e preencher as fontes.
+- **Acessibilidade:** rótulo "Comparar" cortado na barra de abas nativa com fonte máxima.
 - **Testes de componentes de interface:** hoje os testes cobrem as regras de negócio e o banco;
   problemas de layout (como texto cortado com fontes de sistema do Android) ainda são conferidos
   no aparelho.

@@ -3,6 +3,7 @@ import { useCallback, useState } from 'react';
 import { ActivityIndicator, Alert, StyleSheet, View } from 'react-native';
 
 import { BarRows } from '@/components/bar-rows';
+import { BudgetCard } from '@/components/budget-card';
 import { Button } from '@/components/button';
 import { EmptyState } from '@/components/empty-state';
 import { ExpensiveHoursSection } from '@/components/expensive-hours-section';
@@ -18,6 +19,7 @@ import { ThemedText } from '@/components/themed-text';
 import { TripList } from '@/components/trip-list';
 import { Spacing } from '@/constants/theme';
 import { useAllQuotes } from '@/hooks/use-quotes';
+import { useSettings } from '@/hooks/use-settings';
 import { useTheme } from '@/hooks/use-theme';
 import { useTrips, useTripsRepository } from '@/hooks/use-trips';
 import {
@@ -40,6 +42,7 @@ import {
   serieMensal,
   viagensDoMes,
 } from '@/lib/insights';
+import { resumirOrcamento } from '@/lib/orcamento';
 import { compartilharCsv, ShareUnavailableError } from '@/lib/share-file';
 import { modoDoComparador, TRIP_MODE_LABELS } from '@/lib/trips';
 
@@ -58,6 +61,7 @@ export default function HistoricoScreen() {
   const mes = mesEscolhido && compararMeses(mesEscolhido, mesAtual) <= 0 ? mesEscolhido : mesAtual;
   const [exporting, setExporting] = useState(false);
   const { quotes } = useAllQuotes();
+  const { settings } = useSettings();
 
   const { trips, loading, error } = useTrips(
     inicioDoMes(somarMeses(mes, -(MESES_NA_SERIE - 1))),
@@ -73,6 +77,9 @@ export default function HistoricoScreen() {
   );
   const mesParcial = serie.find((ponto) => ponto.parcial);
   const grupos = agruparPorDia(viagensDoMes(trips, mes), hoje);
+  // O orçamento é do mês em andamento: some ao olhar meses anteriores.
+  const orcamento =
+    compararMeses(mes, mesAtual) === 0 ? resumirOrcamento(trips, settings.appBudget, hoje) : null;
 
   async function exportar(escopo: MesRef | 'todas') {
     setExporting(true);
@@ -108,6 +115,8 @@ export default function HistoricoScreen() {
       <ThemedText type="subtitle">Histórico</ThemedText>
       <MonthSelector value={mes} onChange={setMesEscolhido} maximo={mesAtual} />
       {error ? <Notice icon="warning" message={error} /> : null}
+
+      {!loading && orcamento ? <BudgetCard resumo={orcamento} /> : null}
 
       {loading ? (
         <ActivityIndicator
