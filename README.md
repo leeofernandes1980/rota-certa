@@ -213,6 +213,7 @@ sentido são estimativas do projeto. Premissas completas no [PROJETO.md](PROJETO
   Pedido feito via Lei de Acesso à Informação, em andamento.
 - **Outras cidades:** a configuração por cidade ([src/constants/cidades.ts](src/constants/cidades.ts))
   já separa centro, picos, corredores e app de ônibus; falta pesquisar e preencher as fontes.
+- **Acessibilidade:** rótulo "Comparar" cortado na barra de abas nativa com fonte máxima.
 - **Testes de componentes de interface:** hoje os testes cobrem as regras de negócio e o banco;
   problemas de layout (como texto cortado com fontes de sistema do Android) ainda são conferidos
   no aparelho.
