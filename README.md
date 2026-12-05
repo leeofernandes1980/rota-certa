@@ -140,6 +140,7 @@ Teatro Amazonas, Parque do Mindu) e viagens fictícias. Nenhum endereço real ap
   rótulos para leitores de tela.
 - **Privacidade.** O histórico guarda só os nomes de origem e destino, nunca coordenadas: o app
   não guarda trajetos do usuário. Antes de abrir o Google Maps com origem e destino, o app avisa.
+  Política de privacidade completa: [docs/privacidade.md](docs/privacidade.md).
 - **Proteção contra CSV injection.** Na exportação, células que começam com `=`, `+`, `-` ou `@`
   são neutralizadas, como recomenda a OWASP ([src/lib/csv.ts](src/lib/csv.ts)).
 - **Respeito às políticas do Nominatim e do OSRM.** No máximo 1 requisição por segundo por
@@ -288,7 +289,7 @@ docs/           spike de dados de ônibus e imagens do README
 
 ## Serviços externos
 
-O app usa APIs públicas e gratuitas, sem chave:
+O app não tem servidor próprio. Usa APIs públicas e gratuitas, sem chave:
 
 - **[Nominatim](https://nominatim.org)** (OpenStreetMap): busca de endereços.
 - **[OSRM](https://project-osrm.org)**: rotas de carro. O servidor público é de demonstração, sem
@@ -303,7 +304,9 @@ Dados de endereços e rotas © colaboradores do [OpenStreetMap](https://www.open
 
 ## Documentação do projeto
 
-O [PROJETO.md](PROJETO.md) reúne o contexto, as premissas, as regras de código e o fluxo de Git.
+- [PROJETO.md](PROJETO.md): o contexto, as premissas, as regras de código e o fluxo de Git.
+- [docs/privacidade.md](docs/privacidade.md): a política de privacidade, com todos os dados que
+  saem do aparelho.
 
 ## Autor
 
