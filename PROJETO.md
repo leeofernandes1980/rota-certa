@@ -77,6 +77,9 @@ erros com mensagem em português.
     o `m.uber.com/ul`; o formato segue a especificação desta fase (conferir no aparelho a cada
     build).
 - Atribuição obrigatória: "© colaboradores do OpenStreetMap" onde aparecem endereços ou rotas.
+- **Política de privacidade**: [docs/privacidade.md](docs/privacidade.md), aberta no GitHub por
+  Ajustes → "Sobre o app" (`URL_POLITICA_PRIVACIDADE`, src/constants/app.ts). Ao mudar um serviço
+  externo, os dados enviados ou as permissões, atualize a política.
 
 ## Dados locais (SQLite)
 - Migrações em src/db/migrations.ts: só acrescentar no fim da lista, nunca alterar uma publicada.
@@ -407,6 +410,12 @@ faixa e aponta falta de fiscalização (p. 58).
 - **Perfis do eas.json**: `preview` gera APK instalável (distribuição interna, ambiente
   `preview` das variáveis); `production` gera AAB para a Play Store (ambiente `production`).
   Build: `npx eas-cli@latest build -p android --profile preview`.
+- **Permissões do Android**: só localização (enquanto em uso), internet e vibração.
+  `android.blockedPermissions` (app.json) remove READ/WRITE_EXTERNAL_STORAGE, que o
+  expo-file-system declara até o Android 12 (o CSV exportado fica no cache do app, lido pelo
+  expo-sharing sem permissão), e SYSTEM_ALERT_WINDOW, do template, que só serve ao modo de
+  desenvolvimento. Ao acrescentar uma biblioteca nativa, confira com
+  `npx expo config --type introspect`.
 - **Modo demonstração**: a seção "Dados de demonstração" dos Ajustes aparece em `__DEV__` ou com
   `EXPO_PUBLIC_MODO_DEMO=true` (src/lib/demo-mode.ts). A variável existe só no ambiente
   `preview` do EAS (visibilidade plaintext); o `production` não a define. Como toda

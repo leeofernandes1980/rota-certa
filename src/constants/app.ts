@@ -11,6 +11,10 @@ export const APP_VERSION = '1.0';
  */
 export const APP_CONTACT = 'https://github.com/leeofernandes1980';
 
+/** Política de privacidade: docs/privacidade.md, vista no próprio GitHub. */
+export const URL_POLITICA_PRIVACIDADE =
+  'https://github.com/leeofernandes1980/rota-certa/blob/main/docs/privacidade.md';
+
 export const USER_AGENT = APP_CONTACT
   ? `${APP_NAME}/${APP_VERSION} (contato: ${APP_CONTACT})`
   : `${APP_NAME}/${APP_VERSION}`;

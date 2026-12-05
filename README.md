@@ -235,6 +235,7 @@ sentido são estimativas do projeto. Premissas completas no [PROJETO.md](PROJETO
 - **Testes de componentes de interface:** hoje os testes cobrem as regras de negócio e o banco;
   problemas de layout (como texto cortado com fontes de sistema do Android) ainda são conferidos
   no aparelho.
+- **Publicação na Play Store:** fora do escopo (projeto de portfólio).
 
 ## Tecnologias
 
