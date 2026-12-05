@@ -14,6 +14,31 @@ vão para o repositório.
 | `04-ajustes-escuro.png` | (d) Ajustes no modo escuro |
 | `comparar.gif` | (b) troca de horário na comparação |
 | `registrar.gif` | (c) registrar uma viagem e vê-la no histórico |
+| `fase9b-calibrar-tarifas.png` | Calibrar tarifas (veja [Prints da Fase 9](#prints-da-fase-9)) |
+| `fase9c-orcamento-historico.png` | cartão do orçamento de apps no Histórico |
+| `fase9a-dividir.png` | Comparar dividindo a viagem com 3 pessoas |
+
+## Prints da Fase 9
+
+Tirados no APK preview, num usuário separado do Android, só com os dados de exemplo (Casa →
+Trabalho, 6,2 km) e com `-BarraLimpa`. Os três marcados com **README** aparecem na Galeria; os
+demais ficam só aqui.
+
+| Arquivo | Legenda |
+| --- | --- |
+| `fase9a-quanto-deu.png` | De volta do app de corrida, o cartão "Quanto deu no Uber?" pede o preço que o app mostrou. |
+| `fase9a-cotado-agora.png` | A cotação salva (R$ 15,90, valor de exemplo) aparece como "Cotado agora (Uber)" ao lado da faixa estimada. |
+| `fase9a-dividir.png` | **README.** Dividindo com 3 pessoas: valores por pessoa, com o total da viagem. |
+| `fase9b-calibrar-tarifas.png` | **README.** Calibrar tarifas: 25 cotações usadas de 26 (1 fora do padrão, de propósito no demo), erro médio de 11,2% para 7,1%. |
+| `fase9b-dica-de-horario.png` | Na Comparar, a dica de horário: saindo às 18:00, as corridas costumam sair 13% mais baratas. |
+| `fase9b-minhas-cotacoes.png` | Minhas cotações: preço no app, estimativa na hora e a diferença, com a cotação fora do padrão marcada. |
+| `fase9b-quando-sai-mais-caro.png` | No Histórico, "Quando sai mais caro para você": preço no app em relação à estimativa, por horário. |
+| `fase9c-orcamento-historico.png` | **README.** Cartão do orçamento de apps no Histórico: R$ 56,93 de R$ 300,00 (18%) e a projeção do mês. |
+| `fase9c-orcamento-comparar.png` | Com o orçamento ligado, os cartões de app na Comparar dizem a que % do orçamento a corrida leva. |
+
+Para refazer "Quanto deu" e "Cotado agora": toque em "Conferir preço no Uber", volte com o
+botão Início **sem tocar em nada no app de corrida**, digite um valor plausível e salve. Depois,
+exclua essa cotação em Minhas cotações, para o demo voltar às 26 cotações de exemplo.
 
 ## Antes de gravar
 

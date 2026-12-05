@@ -53,6 +53,22 @@ críticos do estudo de mobilidade da SEINFRA/AM, mas o app funciona em qualquer 
   </tr>
 </table>
 
+<table>
+  <tr>
+    <td align="center"><img src="docs/imagens/fase9b-calibrar-tarifas.png" alt="Calibrar tarifas: 25 cotações usadas de 26, erro médio de 11,2% hoje e 7,1% calibrado, com a nova bandeirada, preço por km e por minuto" width="200"></td>
+    <td align="center"><img src="docs/imagens/fase9c-orcamento-historico.png" alt="Histórico com o cartão do orçamento de apps: R$ 56,93 de R$ 300,00, 18%, e a projeção de passar do orçamento no dia 27" width="200"></td>
+    <td align="center"><img src="docs/imagens/fase9a-dividir.png" alt="Comparar dividindo com 3 pessoas: valores por pessoa e o total da viagem" width="200"></td>
+  </tr>
+  <tr>
+    <td align="center">Calibrar tarifas pelas cotações</td>
+    <td align="center">Orçamento mensal de apps</td>
+    <td align="center">Dividir a viagem</td>
+  </tr>
+</table>
+
+Mais prints da Fase 9 (cotação no app, dica de horário, minhas cotações e orçamento na
+comparação) estão em [docs/imagens](docs/imagens/LEIA-ME.md#prints-da-fase-9).
+
 Os prints usam dados de demonstração: locais em pontos públicos de Manaus (Arena da Amazônia,
 Teatro Amazonas, Parque do Mindu) e viagens fictícias. Nenhum endereço real aparece.
 
