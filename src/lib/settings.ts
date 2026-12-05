@@ -85,6 +85,15 @@ export type RideAppsSettings = {
   apps: AppDeCorridaId[];
 };
 
+/**
+ * Orçamento mensal dos apps de corrida (carro e moto por app). Desligado por padrão. O valor
+ * fica em centavos inteiros, como todo dinheiro guardado pelo app.
+ */
+export type AppBudgetSettings = {
+  enabled: boolean;
+  monthlyCentavos: number;
+};
+
 export type Settings = {
   car: CarSettings;
   bus: BusSettings;
@@ -93,6 +102,7 @@ export type Settings = {
   rideApps: RideAppsSettings;
   traffic: TrafficSettings;
   comparison: ComparisonSettings;
+  appBudget: AppBudgetSettings;
 };
 
 export type SettingsGroup = keyof Settings;
@@ -114,6 +124,7 @@ export type PeakTimeKey = (typeof PEAK_TIME_KEYS)[number];
 export type SettingsField =
   | 'car.engine'
   | 'comparison.roundTrip'
+  | 'appBudget.enabled'
   | 'rideApps.apps'
   | `traffic.${PeakTimeKey}`
   | { [G in SettingsGroup]: `${G}.${NumericKey<G> & string}` }[SettingsGroup];
@@ -169,6 +180,10 @@ export const DEFAULT_SETTINGS: Settings = {
     daysPerMonth: 22,
     roundTrip: true,
   },
+  appBudget: {
+    enabled: false,
+    monthlyCentavos: 20_000,
+  },
 };
 
 const SETTINGS_GROUPS: readonly SettingsGroup[] = [
@@ -179,6 +194,7 @@ const SETTINGS_GROUPS: readonly SettingsGroup[] = [
   'rideApps',
   'traffic',
   'comparison',
+  'appBudget',
 ];
 
 export function isElectric(engine: EngineType): boolean {
@@ -298,10 +314,20 @@ export function storedTimeToMinutes(value: unknown): number | null {
  * - `trafficFactor`: de 1 (sem trânsito) a 5
  * - `fraction`: de 0 a 1
  * - `daysPerMonth`: número inteiro de 1 a 31
+ * - `budgetCentavos`: centavos inteiros, de R$ 1,00 a `MAX_BUDGET_CENTAVOS`
  */
-type Rule = 'positive' | 'nonNegative' | 'trafficFactor' | 'fraction' | 'daysPerMonth';
+type Rule =
+  | 'positive'
+  | 'nonNegative'
+  | 'trafficFactor'
+  | 'fraction'
+  | 'daysPerMonth'
+  | 'budgetCentavos';
 
 const MAX_TRAFFIC_FACTOR = 5;
+/** Teto do orçamento mensal (R$ 100.000,00), para pegar valores digitados errado. */
+export const MAX_BUDGET_CENTAVOS = 10_000_000;
+const MIN_BUDGET_CENTAVOS = 100;
 
 const RIDE_APP_RULES = {
   baseFare: 'nonNegative',
@@ -337,6 +363,9 @@ const NUMERIC_RULES = {
     preference: 'fraction',
     daysPerMonth: 'daysPerMonth',
   },
+  appBudget: {
+    monthlyCentavos: 'budgetCentavos',
+  },
 } as const satisfies { [G in SettingsGroup]: Record<NumericKey<G>, Rule> };
 
 function checkRule(value: unknown, rule: Rule): string | null {
@@ -356,6 +385,12 @@ function checkRule(value: unknown, rule: Rule): string | null {
       return Number.isInteger(value) && value >= 1 && value <= 31
         ? null
         : 'Use um número inteiro de dias, de 1 a 31.';
+    case 'budgetCentavos':
+      return Number.isInteger(value) &&
+        value >= MIN_BUDGET_CENTAVOS &&
+        value <= MAX_BUDGET_CENTAVOS
+        ? null
+        : 'Informe um orçamento de R$ 1,00 a R$ 100.000,00.';
   }
 }
 
@@ -433,6 +468,9 @@ export function validateSettings(settings: Settings): SettingsValidation {
   if (typeof settings.comparison.roundTrip !== 'boolean') {
     errors['comparison.roundTrip'] = 'Valor inválido.';
   }
+  if (typeof settings.appBudget.enabled !== 'boolean') {
+    errors['appBudget.enabled'] = 'Valor inválido.';
+  }
   const apps = normalizarApps(settings.rideApps.apps);
   if (!apps || apps.length !== settings.rideApps.apps.length) {
     errors['rideApps.apps'] = 'Lista de apps de corrida inválida.';
@@ -501,6 +539,7 @@ export function mergeSettings(base: Settings, patch: SettingsPatch): Settings {
     rideApps: { ...base.rideApps, ...patch.rideApps },
     traffic: { ...base.traffic, ...patch.traffic },
     comparison: { ...base.comparison, ...patch.comparison },
+    appBudget: { ...base.appBudget, ...patch.appBudget },
   };
 }
 
@@ -637,6 +676,9 @@ export function parseStoredSettings(raw: string | null): Settings {
     }
     if (group === 'comparison' && typeof source.roundTrip === 'boolean') {
       valid.roundTrip = source.roundTrip;
+    }
+    if (group === 'appBudget' && typeof source.enabled === 'boolean') {
+      valid.enabled = source.enabled;
     }
     if (group === 'rideApps') {
       const apps = normalizarApps(source.apps);

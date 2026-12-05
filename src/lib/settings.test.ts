@@ -561,3 +561,42 @@ describe('apps de corrida que o usuário usa', () => {
     expect(validateChange(DEFAULT_SETTINGS, invalido)).toBe('Lista de apps de corrida inválida.');
   });
 });
+
+describe('orçamento mensal de apps', () => {
+  test('desligado por padrão, com o valor em centavos inteiros', () => {
+    expect(DEFAULT_SETTINGS.appBudget.enabled).toBe(false);
+    expect(Number.isInteger(DEFAULT_SETTINGS.appBudget.monthlyCentavos)).toBe(true);
+  });
+
+  test('ajustes salvos antes do orçamento ficam com o padrão, sem versão nova', () => {
+    expect(parseStoredSettings(JSON.stringify({ version: 2, bus: { fare: 4 } })).appBudget).toEqual(
+      DEFAULT_SETTINGS.appBudget
+    );
+  });
+
+  test('salvar e ler de novo mantém o orçamento ligado e o valor', () => {
+    const ligado = mergeSettings(DEFAULT_SETTINGS, {
+      appBudget: { enabled: true, monthlyCentavos: 30_000 },
+    });
+    expect(parseStoredSettings(serializeSettings(ligado)).appBudget).toEqual({
+      enabled: true,
+      monthlyCentavos: 30_000,
+    });
+  });
+
+  test('o valor precisa ser centavos inteiros, de R$ 1,00 a R$ 100.000,00', () => {
+    const erro = 'Informe um orçamento de R$ 1,00 a R$ 100.000,00.';
+    expect(validateField('appBudget', 'monthlyCentavos', 30_000)).toBeNull();
+    expect(validateField('appBudget', 'monthlyCentavos', 100)).toBeNull();
+    expect(validateField('appBudget', 'monthlyCentavos', 10_000_000)).toBeNull();
+    expect(validateField('appBudget', 'monthlyCentavos', 99)).toBe(erro);
+    expect(validateField('appBudget', 'monthlyCentavos', 0)).toBe(erro);
+    expect(validateField('appBudget', 'monthlyCentavos', 10_000_001)).toBe(erro);
+    expect(validateField('appBudget', 'monthlyCentavos', 300.5)).toBe(erro);
+  });
+
+  test('valores salvos inválidos voltam ao padrão', () => {
+    const raw = JSON.stringify({ version: 2, appBudget: { enabled: 'sim', monthlyCentavos: 12.5 } });
+    expect(parseStoredSettings(raw).appBudget).toEqual(DEFAULT_SETTINGS.appBudget);
+  });
+});

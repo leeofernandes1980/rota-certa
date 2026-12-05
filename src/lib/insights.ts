@@ -149,8 +149,20 @@ export function compararComMesAnterior(
 // ---------------------------------------------------------------------------
 
 /**
- * Projeção do gasto até o fim do mês pelo ritmo atual: gasto até hoje ÷ dias decorridos ×
- * dias do mês. Só para o mês em andamento, a partir do 5º dia e com alguma viagem.
+ * Fechamento do mês no ritmo atual: gasto até hoje ÷ dias decorridos (contando hoje) × dias do
+ * mês, arredondado ao centavo.
+ */
+export function projetarPeloRitmo(
+  gastoCentavos: number,
+  diasDecorridos: number,
+  diasDoMes: number
+): number {
+  return Math.round((gastoCentavos / diasDecorridos) * diasDoMes);
+}
+
+/**
+ * Projeção do gasto até o fim do mês pelo ritmo atual (`projetarPeloRitmo`). Só para o mês em
+ * andamento, a partir do 5º dia e com alguma viagem.
  */
 export function projecaoDoMes(
   viagens: readonly ViagemAnalisada[],
@@ -163,7 +175,7 @@ export function projecaoDoMes(
 
   const doMes = viagensDoMes(viagens, mes);
   if (doMes.length === 0) return null;
-  return Math.round((somarCustos(doMes) / diasDecorridos) * diasNoMes(mes));
+  return projetarPeloRitmo(somarCustos(doMes), diasDecorridos, diasNoMes(mes));
 }
 
 export type PontoMensal = {
