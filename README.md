@@ -198,7 +198,9 @@ sentido são estimativas do projeto. Premissas completas no [PROJETO.md](PROJETO
 - ~~**Fase 9c: orçamento e área segura**~~ (feito): orçamento mensal de apps (Ajustes,
   cartão com barra e projeção no Histórico, peso de cada corrida na Comparar) e auditoria da
   área segura de todas as telas e modais, com navegação por gestos e por 3 botões e fonte
-  padrão e máxima.
+  padrão e máxima. Correção do teclado nos formulários: no Android a tela não encolhe com o
+  teclado e o `automaticallyAdjustKeyboardInsets` só vale no iOS, então a rolagem agora leva o
+  campo em foco para cima do teclado.
 - **Depois da Fase 9c:** usar a dinâmica observada no pico para ajustar a faixa estimada dos
   apps (hoje −10% a +25%), com N mínimo.
 - **Deep links da 99 e do inDrive:** os dois não têm link público com destino; o app copia o

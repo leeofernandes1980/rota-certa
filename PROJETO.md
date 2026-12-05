@@ -475,6 +475,14 @@ Google). O iOS usa o Apple Maps e não precisa de chave.
   - Alternar a navegação por adb: `adb shell cmd overlay enable-exclusive --user 10 --category
     com.android.internal.systemui.navbar.gestural` (ou `.threebutton`); fonte:
     `adb shell settings --user 10 put system font_scale 2.0`. Anote o estado antes e restaure.
+- **Teclado (correção da Fase 9c):** no Android a tela não encolhe com o teclado (app
+  edge-to-edge) e o `automaticallyAdjustKeyboardInsets` só vale no iOS; um campo baixo ficava
+  coberto. Ao abrir o teclado, o `Screen` mede o campo em foco e rola até ele com folga
+  (`rolagemAteCampo`, src/lib/layout.ts, com testes). O limite é o menor entre o topo do teclado e
+  a base da área visível (no Expo Go a barra de abas sobe junto com o teclado). Medidas com
+  `measure` (pageY), não `measureInWindow`, que no Android desconta a barra de status. No Android
+  arrastar não fecha o teclado, e as rolagens usam `keyboardShouldPersistTaps="handled"` para o
+  primeiro toque em "Salvar" já salvar.
 
 ## Regras de código
 - Siga o AGENTS.md e consulte a documentação versionada do Expo antes de usar qualquer API
