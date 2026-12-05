@@ -33,13 +33,15 @@ export type ModeCardProps = PropsWithChildren<{
   pessoas: number;
   /** Cotações recentes deste modo, a mais nova de cada app. */
   cotacoes?: readonly Quote[];
+  /** Linha discreta do orçamento mensal de apps (só com o orçamento ligado). */
+  orcamento?: string | null;
 }>;
 
 /**
  * Cartão de um modo: ícone, custo (faixa nos apps; por pessoa quando a viagem é dividida),
  * tempo, cotações recentes, selos e observação. Os filhos (ações) ficam no fim do cartão.
  */
-export function ModeCard({ opcao, pessoas, cotacoes = [], children }: ModeCardProps) {
+export function ModeCard({ opcao, pessoas, cotacoes = [], orcamento, children }: ModeCardProps) {
   const theme = useTheme();
   const label = MODO_LABELS[opcao.modo];
   const custo = formatarFaixaReais(opcao.custoMinimo, opcao.custoMaximo);
@@ -73,6 +75,7 @@ export function ModeCard({ opcao, pessoas, cotacoes = [], children }: ModeCardPr
           ...cotadas.map((cotada) => `${cotada.legenda}: ${cotada.valor}`),
           selos,
           opcao.observacao,
+          orcamento,
         ]
           .filter(Boolean)
           .join('. ')}
@@ -125,6 +128,12 @@ export function ModeCard({ opcao, pessoas, cotacoes = [], children }: ModeCardPr
         {opcao.observacao ? (
           <ThemedText type="small" themeColor="textSecondary">
             {opcao.observacao}
+          </ThemedText>
+        ) : null}
+
+        {orcamento ? (
+          <ThemedText type="small" themeColor="textSecondary">
+            {orcamento}
           </ThemedText>
         ) : null}
       </View>
