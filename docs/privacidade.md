@@ -43,28 +43,35 @@ permissão; o app continua funcionando com endereços digitados.
 
 ## Serviços externos
 
-Para funcionar, o app se comunica diretamente com estes serviços. Cada um recebe também o
-endereço IP do aparelho, como em qualquer acesso à internet, e trata os dados conforme a
+O Rota Certa **não tem servidor próprio**: nenhum dado é enviado ao desenvolvedor. Para
+funcionar, o app se comunica diretamente com os serviços abaixo, e só com eles. Cada um recebe
+também o endereço IP do aparelho, como em qualquer acesso à internet, e trata os dados conforme a
 própria política:
 
 | Serviço | O que recebe | Para quê |
 | --- | --- | --- |
 | Nominatim, da Fundação OpenStreetMap | O texto que você buscou e, se houver, a área aproximada (cerca de 1 km) | Buscar endereços ([política](https://osmfoundation.org/wiki/Privacy_Policy)) |
+| Serviço de endereços do sistema (Google no Android, Apple no iOS) | As coordenadas da sua posição, só quando você usa sua localização | Mostrar o endereço de onde você está ([Google](https://policies.google.com/privacy), [Apple](https://www.apple.com/legal/privacy/)) |
 | Servidor de rotas OSRM (FOSSGIS e.V.) | As coordenadas da origem e do destino | Calcular a rota de carro ([condições de uso](https://github.com/Project-OSRM/osrm-backend/wiki/Demo-server)) |
 | Google Maps (Android) ou Apple Maps (iOS) | A região do mapa exibida na tela. No Android, o componente de mapa do Google também coleta por conta própria dados do aparelho (modelo e versão do sistema), relatórios de falha do mapa, interações com o mapa e um identificador próprio do componente, que não identifica você | Mostrar o mapa e a rota ([Google](https://policies.google.com/privacy), [Apple](https://www.apple.com/legal/privacy/)) |
 
 ## Quando você abre outro app
 
-Alguns botões abrem outros apps, sempre por ação sua e com aviso na primeira vez:
+Alguns botões abrem outros apps. Nada é enviado sem um toque seu, e os que levam a origem ou o
+destino avisam antes, na primeira vez:
 
-- **Conferir preço** no Uber: a origem e o destino vão no link que abre o app.
-- **Conferir preço** na 99 ou no inDrive: o endereço do destino é copiado para a área de
-  transferência, para você colar no app.
-- **Ver linhas de ônibus**: a origem e o destino vão no link que abre o Google Maps.
+- **Conferir preço** no Uber: o link que abre o app leva a origem e o destino (coordenadas, nome
+  e endereço do local). Se a origem for "Minha localização", vai só a indicação `my_location`, e
+  o Uber obtém a posição por conta própria. Sem o app instalado, o link abre o site do Uber.
+- **Conferir preço** na 99 ou no inDrive: o endereço do destino (ou, sem endereço, o nome do local
+  com a cidade, como "Trabalho, Manaus") é copiado para a área de transferência, para você colar
+  no app. Nada vai no link.
+- **Ver linhas de ônibus**: as coordenadas da origem e do destino vão no link que abre o Google
+  Maps (ou o site, sem o app).
 - **Previsão em tempo real**: abre o app de ônibus da cidade (em Manaus, o Cadê Meu Ônibus) ou a
-  loja de apps, sem enviar dados.
+  página dele na loja de apps, sem enviar origem, destino nem outro dado seu.
 
-Depois disso, o que acontece com os dados segue a política de cada um desses apps.
+Depois disso, o que acontece com os dados segue a política de cada um desses apps e sites.
 
 ## Exportar dados
 
