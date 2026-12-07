@@ -39,7 +39,9 @@ yarn-error.*
 
 # credenciais e pacotes do app (*.pem e *.key já estão acima)
 .npmrc
-credentials*
+credentials*.json
+*.credentials
+.credentials/
 service-account*.json
 *.apk
 *.aab
