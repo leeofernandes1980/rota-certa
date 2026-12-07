@@ -39,7 +39,7 @@ Também foram conferidos o corpo e os comentários dos 15 PRs, issues (nenhuma) 
 | Tokens do EAS/Expo | `EXPO_TOKEN`, `EAS_TOKEN`, `expo_…`, `eas_…` | Nenhuma ocorrência. O CI não usa segredos (`permissions: contents: read`). |
 | Keystore | arquivos `*.jks`, `*.keystore`, `*.p12`, `*.p8`, `*.pem`, `*.key` em todos os caminhos já versionados | Nunca entraram no histórico; todos estão no `.gitignore`. |
 | `credentials.json` | idem | Nunca entrou; está no `.gitignore`. |
-| Senhas | `password`, `senha`, `storePassword`, `keyPassword`, `keyAlias` | Só a frase de PROJETO.md "as senhas do atual foram expostas" (sem senha nenhuma; veja R3). |
+| Senhas | `password`, `senha`, `storePassword`, `keyPassword`, `keyAlias` | Nenhuma senha. Credenciais de assinatura revisadas em 12/2026; keystore mantido só no EAS. |
 | Arquivos `.env` | caminhos já versionados | Nunca entraram; `.env*` está no `.gitignore`. |
 | Mensagens de commit e PRs | mesmos padrões | Nada. |
 
@@ -286,20 +286,12 @@ demonstração e explicam como usar.
 Nenhum bloqueio de segurança, privacidade ou licença.
 
 ### Recomendações
-- **R1. Decida sobre o keystore antes de publicar o APK.** O PROJETO.md manda gerar um keystore
-  novo antes da Play Store porque as senhas do atual foram expostas. Se o v1.0.0 sair assinado
-  com o keystore atual e depois ele for trocado, os próximos APKs **não instalam por cima** do
-  v1.0.0 (assinatura diferente). Quem instalou terá de desinstalar e perderá os dados locais.
-  Opções:
-  - (a) gerar o keystore novo agora, atualizar a SHA-1 da chave do Google Maps e fazer um build
-    preview novo para o release;
-  - (b) publicar com o atual e aceitar a reinstalação depois.
-  Para um portfólio, (b) é aceitável; (a) evita retrabalho.
+- **R1. Keystore.** Credenciais de assinatura revisadas em 12/2026; keystore mantido só no EAS
+  (veja PROJETO.md, "Chave do Google Maps"). Trocar o keystore muda a assinatura: os APKs novos
+  **não instalam por cima** dos já instalados.
 - **R2. Confira a chave do Google Maps no Google Cloud** antes de distribuir o APK: restrição
   por pacote e SHA-1, só "Maps SDK for Android", e um alerta de orçamento.
-- **R3. Reescreva no PROJETO.md a frase "as senhas do atual foram expostas"**, por exemplo como
-  "gerar um keystore definitivo antes da Play Store". Ela não contém segredo, mas anuncia
-  publicamente uma fragilidade.
+- **R3. (Concluída)** Texto do PROJETO.md sobre o keystore atualizado.
 - **R4. Torne tocável a atribuição do OpenStreetMap no app**, abrindo
   openstreetmap.org/copyright, para cumprir o "meio de acessar mais informação" das diretrizes
   da OSMF.
