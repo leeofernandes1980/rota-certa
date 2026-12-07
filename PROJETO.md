@@ -508,8 +508,8 @@ Você (agente) cuida de todo o Git. Use o terminal com git e GitHub CLI (gh).
 
 ### A main é protegida (ruleset do GitHub)
 - **Nenhum commit direto na main, nem de documentação.** Toda mudança vai por branch + PR.
-- Merge **só com o CI verde** (check obrigatório "Tipos, lint e testes") e **só por squash**
-  (`gh pr merge --squash`). O ruleset exige PR (0 aprovações), histórico linear e bloqueia force
+- Merge **só com o CI verde** (checks obrigatórios "Tipos, lint e testes" e "Segredos
+  (gitleaks)") e **só por squash** (`gh pr merge --squash`). O ruleset exige PR (0 aprovações), histórico linear e bloqueia force
   push e exclusão da main. Nunca contornar as regras (ex.: `--admin`).
 - Configuração do repositório (Settings → General → Pull Requests): só squash, auto-merge
   ligado e exclusão automática da branch remota depois do merge (o GitHub apaga; não é preciso
