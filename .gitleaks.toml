@@ -1,0 +1,50 @@
+# Configuração do gitleaks (hook de pre-commit, CI e varreduras manuais).
+# Estende as regras padrão e acrescenta senhas em texto, que a regra padrão não pega.
+title = "Rota Certa"
+
+[extend]
+useDefault = true
+
+# Senha entre aspas/crases depois de "senha", "password", "passwd" ou "pwd",
+# inclusive em nomes como DEMO_ADMIN_SENHA e SUPABASE_DB_PASSWORD.
+# Não pega referências como process.env.X, ${VAR}, {pwd} ou %VAR%.
+[[rules]]
+id = "senha-em-texto-entre-aspas"
+description = "Senha escrita em texto (entre aspas ou crases) depois de senha/password/pwd"
+# Atenção: o \b não funciona ao lado de letra acentuada, por isso o "é" vai sem ele.
+regex = '''(?i)(?:\b|_)(?:senha|password|passwd|pwd)\b[\w"']{0,3}(?:[ \t]+(?:do|da|de|of|for)[ \t]+[\w-]+){0,2}[ \t]*(?:[:=]|=>|é|\bis\b)?[ \t]*[`'"](?P<secret>[^\s`'"${}<>%()\[\]]{4,})[`'"]'''
+secretGroup = 1
+keywords = ["senha", "password", "passwd", "pwd"]
+
+# Atribuição sem aspas, estilo .env / yaml: DEMO_ADMIN_SENHA=valor
+[[rules]]
+id = "senha-em-texto-atribuicao"
+description = "Atribuição de senha em texto puro (KEY_PASSWORD=valor)"
+regex = '''(?im)^[ \t]*(?:export[ \t]+|set[ \t]+)?(?:[A-Z0-9_]*_)?(?:password|passwd|senha|pwd)[ \t]*[:=][ \t]*(?P<secret>[^\s"'`#$%{}<>().,;\[\]]{4,})[ \t]*\r?$'''
+secretGroup = 1
+keywords = ["password", "passwd", "senha", "pwd"]
+
+# Keystore Android. As regras acima exigem "password" no começo da palavra e não pegam
+# keystorePassword, storePassword nem keyPassword (credentials.json, Gradle, keytool).
+[[rules]]
+id = "senha-de-keystore-entre-aspas"
+description = "Senha de keystore entre aspas ou crases"
+regex = '''(?i)(?:keystore|store|key)[_-]?pass(?:word|wd)?["']?(?:[ \t]*[:=][ \t]*|[ \t]+)[`'"](?P<secret>[^\s`'"${}<>%()\[\]]{4,})[`'"]'''
+secretGroup = 1
+keywords = ["storepass", "keypass", "store_pass", "key_pass", "store-pass", "key-pass"]
+
+[[rules]]
+id = "senha-de-keystore-sem-aspas"
+description = "Senha de keystore sem aspas (gradle.properties ou opção do keytool)"
+regex = '''(?im)(?:^[ \t]*(?:keystore|store|key)[_-]?pass(?:word|wd)?[ \t]*=[ \t]*|-(?:store|key)pass[ \t]+)(?P<secret>[^\s"'`#$%{}<>().,;:\[\]]{4,})'''
+secretGroup = 1
+keywords = ["storepass", "keypass", "store_pass", "key_pass", "store-pass", "key-pass"]
+
+[allowlist]
+description = "Placeholders e este próprio arquivo"
+paths = [
+  '''^\.gitleaks\.toml$''',
+]
+regexes = [
+  '''(?i)(?:defina|troque|sua_|seu_|your|changeme|example|placeholder|xxxx|<<)''',
+]
