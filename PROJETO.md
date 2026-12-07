@@ -551,6 +551,13 @@ continuam visíveis depois do squash), e os textos de PRs e issues ficam públic
   telefones; prints e GIFs só com dados de demonstração
 - Commitar dados de terceiros sem licença para redistribuir (ex.: o CSV do Cittamobi)
 
+### Proteção contra segredos (gitleaks)
+- **Em cada clone, uma vez:** `git config core.hooksPath .githooks`. O pre-commit exige o gitleaks
+  (`winget install --id Gitleaks.Gitleaks`) e bloqueia o commit sem ele.
+- As regras ficam em .gitleaks.toml (as padrão, mais senhas em texto e senhas de keystore) e
+  valem para o hook e para o job "Segredos (gitleaks)" do CI, que varre o histórico.
+- Achado verdadeiro: trocar o segredo primeiro. Nunca usar `--no-verify`.
+
 ### Relatórios
 Relatórios só afirmam o que foi verificado. Antes de citar um teste, confirme que ele existe no
 arquivo e que aparece na saída do jest (cite o nome exato). Se um script de edição falhar no

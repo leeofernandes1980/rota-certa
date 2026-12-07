@@ -34,6 +34,17 @@ yarn-error.*
 
 # env files (segredos nunca vão para o git)
 .env*
+.env.*
+*.env
+
+# credenciais e pacotes do app (*.pem e *.key já estão acima)
+.npmrc
+credentials*.json
+*.credentials
+.credentials/
+service-account*.json
+*.apk
+*.aab
 
 # typescript
 *.tsbuildinfo
